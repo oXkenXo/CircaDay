@@ -112,7 +112,7 @@ export function TaskListPanel({
   };
 
   return (
-    <Panel id="jadwal" motif="dial" className="flex-1 flex flex-col">
+    <Panel id="jadwal" className="flex-1 flex flex-col">
       <div className="flex flex-col gap-4 flex-1 justify-between">
         <div className="flex flex-col gap-4">
           <div className="flex items-baseline justify-between gap-3">

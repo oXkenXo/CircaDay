@@ -7,10 +7,10 @@ import { CameraOff, MicOff } from "lucide-react";
  */
 export function PrivacyDiagram() {
   return (
-    <div className="rounded-[18px] bg-surface border border-border p-5 sm:p-6">
+    <div className="rounded-[4px] bg-surface border border-border p-5 sm:p-6">
       <div className="grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] items-center gap-5">
         {/* Kotak 1: Perangkatmu */}
-        <div className="rounded-[10px] border-[1.5px] border-ink bg-bg p-4 flex flex-col gap-1.5">
+        <div className="rounded-[4px] border-[1.5px] border-ink bg-bg p-4 flex flex-col gap-1.5">
           <p className="text-[16px] font-medium text-ink">Perangkatmu</p>
           <p className="text-[15px] text-ink-2 leading-[1.55]">
             Kamera, mikrofon, dan simulator energi berjalan lokal. Hasilnya
@@ -70,7 +70,7 @@ export function PrivacyDiagram() {
             </svg>
           </div>
 
-          <div className="flex items-center gap-2 rounded-[10px] border border-dashed border-accent-text px-3 py-2 text-[15px] text-accent-text">
+          <div className="flex items-center gap-2 rounded-[4px] border border-dashed border-accent-text px-3 py-2 text-[15px] text-accent-text">
             <CameraOff
               size={16}
               strokeWidth={1.75}
@@ -90,7 +90,7 @@ export function PrivacyDiagram() {
         </div>
 
         {/* Kotak 2: Saran AI */}
-        <div className="rounded-[10px] border-[1.5px] border-ink bg-bg p-4 flex flex-col gap-1.5">
+        <div className="rounded-[4px] border-[1.5px] border-ink bg-bg p-4 flex flex-col gap-1.5">
           <p className="text-[16px] font-medium text-ink">Saran AI</p>
           <p className="text-[15px] text-ink-2 leading-[1.55]">
             Hanya menerima ringkasan angka harian. Jika layanan AI sedang sibuk,

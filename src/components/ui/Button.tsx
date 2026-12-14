@@ -32,7 +32,7 @@ function getVariantClass(
       case "danger":
         return "h-12 px-6 rounded-full bg-transparent border border-accent text-accent hover:bg-accent/10";
       case "text":
-        return "min-h-11 px-1 text-on-stage btn-text-clean bg-transparent rounded-[6px]";
+        return "min-h-11 px-1 text-on-stage btn-text-clean bg-transparent rounded-[4px]";
       case "toggle":
         return active
           ? "h-12 px-6 rounded-full border border-on-stage bg-on-stage text-stage"
@@ -48,7 +48,7 @@ function getVariantClass(
     case "danger":
       return "h-12 px-6 rounded-full bg-surface border border-accent-text text-accent-text hover:bg-bg";
     case "text":
-      return "min-h-11 px-1 text-ink btn-text-clean bg-transparent rounded-[6px]";
+      return "min-h-11 px-1 text-ink btn-text-clean bg-transparent rounded-[4px]";
     case "toggle":
       return active
         ? "h-12 px-6 rounded-full border border-ink bg-ink text-on-ink"

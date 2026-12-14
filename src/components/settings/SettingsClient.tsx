@@ -10,7 +10,6 @@ import { AccountPanel } from "@/components/settings/AccountPanel";
 import { Button } from "@/components/ui/Button";
 import { Panel } from "@/components/ui/Panel";
 import { RollingNumber } from "@/components/ui/RollingNumber";
-import { SectionDivider } from "@/components/ui/SectionDivider";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { Sheet } from "@/components/ui/Sheet";
 import { Slider } from "@/components/ui/Slider";
@@ -245,7 +244,7 @@ export function SettingsClient() {
             className="scroll-mt-24 grid grid-cols-1 xl:grid-cols-12 gap-6 items-stretch"
           >
             <div className="xl:col-span-7 flex flex-col">
-              <Panel motif="grid-corner" className="flex-1 flex flex-col justify-between gap-5">
+              <Panel className="flex-1 flex flex-col justify-between gap-5">
                 <div className="flex flex-col gap-4">
                   <div className="flex items-baseline gap-2.5">
                     <span className="mono-slashed text-[14px] text-ink-2">
@@ -468,11 +467,11 @@ export function SettingsClient() {
             </div>
           </section>
 
-          <SectionDivider variant="ticks" />
+          <hr className="border-t border-border" />
 
           {/* 2. AI & Privasi + 3. Tampilan */}
           <div className="flex flex-col gap-6">
-            <Panel id="ai-privasi" motif="wave" className="scroll-mt-24">
+            <Panel id="ai-privasi" className="scroll-mt-24">
               <div className="flex flex-col gap-4">
                 <div className="flex items-baseline gap-2.5">
                   <span className="mono-slashed text-[14px] text-ink-2">
@@ -621,7 +620,7 @@ export function SettingsClient() {
               <AccountPanel />
             </div>
 
-            <SectionDivider variant="notch" />
+            <hr className="border-t border-border" />
 
             {/* 6. Hapus data (FR-42) — terpisah di paling bawah */}
             <div className="mt-4 scroll-mt-24">

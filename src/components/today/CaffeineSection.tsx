@@ -125,7 +125,7 @@ export function CaffeineSection({
   };
 
   return (
-    <Panel id="kopi" motif="wave" className="flex-1 flex flex-col">
+    <Panel id="kopi" className="flex-1 flex flex-col">
       <div className="flex flex-col gap-4 flex-1 justify-between">
         <div className="flex flex-col gap-3">
           <div className="flex items-baseline justify-between gap-2">

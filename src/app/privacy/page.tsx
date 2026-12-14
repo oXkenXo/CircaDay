@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { PrivacyDiagram } from "@/components/landing/PrivacyDiagram";
 import { PageTransition } from "@/components/shell/PageTransition";
-import { SectionDivider } from "@/components/ui/SectionDivider";
 
 export const metadata: Metadata = {
   title: "Privasi",
@@ -68,7 +67,7 @@ export default function PrivacyPage() {
             </p>
           </section>
 
-          <SectionDivider variant="ticks" />
+          <hr className="border-t border-border" />
 
           <section
             id="diagram-aliran"
@@ -151,7 +150,7 @@ export default function PrivacyPage() {
             </div>
           </section>
 
-          <SectionDivider variant="wave" />
+          <hr className="border-t border-border" />
 
           <section
             id="kontrol-hapus"

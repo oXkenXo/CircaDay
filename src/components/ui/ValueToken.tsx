@@ -27,7 +27,7 @@ export function ValueToken({
       ref={ref}
       type={type}
       aria-expanded={selected}
-      className={`btn-press lift-hover inline-flex items-baseline rounded-[10px] px-1.5 py-0.5 font-medium cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
+      className={`btn-press lift-hover inline-flex items-baseline rounded-[4px] px-1.5 py-0.5 font-medium cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
         selected
           ? "bg-ink text-on-ink no-underline"
           : "text-ink underline decoration-[1.5px] decoration-dashed underline-offset-[4px] hover:bg-band hover:decoration-solid"

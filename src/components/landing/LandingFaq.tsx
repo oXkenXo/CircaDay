@@ -42,7 +42,7 @@ export function LandingFaq() {
         return (
           <div
             key={item.q}
-            className="rounded-[14px] border border-border bg-surface overflow-hidden"
+            className="rounded-[4px] border border-border bg-surface overflow-hidden"
           >
             <button
               type="button"

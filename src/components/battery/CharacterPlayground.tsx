@@ -6,9 +6,10 @@ import {
   Character,
   type CharacterExpression,
 } from "@/components/battery/Character";
+import { RollingNumber } from "@/components/ui/RollingNumber";
 import type { Zone } from "@/lib/engine/engine";
 import { expressionOfEnergy, zoneOfEnergy } from "@/lib/hooks/useCharacterState";
-import { EASE_OUT } from "@/lib/motion";
+import { EASE_OUT, SPRING_SNAP } from "@/lib/motion";
 
 const EXPRESSIONS: readonly {
   expr: CharacterExpression;
@@ -73,9 +74,12 @@ interface CharacterPlaygroundProps {
 }
 
 /**
- * Momen interaktif "Kenalan dengan tokohmu" (G2 & Landing bagian 2):
- * Satu tokoh besar hidup (mengikuti kursor, air bit bergoyang saat diketuk,
- * tetap diam di tempat) + slider energi live + baris 8 ekspresi yang bisa diketuk.
+ * Momen interaktif "Kenalan dengan tokohmu" (DESIGN 8.4 & 9.5 — tidak ada yang kaku):
+ * - Indikator pilihan ekspresi meluncur dengan `layoutId` + `SPRING_SNAP`
+ * - Label & deskripsi memudar silang (`AnimatePresence mode="popLayout"` + blur 2px)
+ * - Angka energi selalu `RollingNumber`
+ * - Ganti ekspresi memicu bersamaan: morf wajah (M12), fisika air naik/turun, & interpolasi warna bit RGB
+ * - Wadah memakai radius tegas 4px (DESIGN 4.2).
  */
 export function CharacterPlayground({
   size = 156,
@@ -107,7 +111,7 @@ export function CharacterPlayground({
 
   return (
     <div className={`flex flex-col gap-6 ${className}`.trim()}>
-      {/* Baris atas: Tokoh besar interaktif + status ekspresi */}
+      {/* Baris atas: Tokoh besar interaktif + status ekspresi yang memudar silang */}
       <div className="flex flex-col sm:flex-row sm:items-center gap-5 sm:gap-7">
         <div className="shrink-0 self-center sm:self-auto">
           <Character
@@ -122,31 +126,54 @@ export function CharacterPlayground({
         </div>
 
         <div className="flex flex-col gap-2 min-w-0 flex-1">
-          <div className="flex items-baseline gap-3 flex-wrap">
-            <AnimatePresence mode="wait" initial={false}>
+          <div className="flex items-baseline gap-3 flex-wrap min-h-[32px]">
+            <AnimatePresence mode="popLayout" initial={false}>
               <motion.p
                 key={selectedExpr}
-                initial={reduced ? false : { opacity: 0, y: 4 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={reduced ? undefined : { opacity: 0, y: -3 }}
+                initial={
+                  reduced
+                    ? false
+                    : { opacity: 0, y: 4, filter: "blur(2px)" }
+                }
+                animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+                exit={
+                  reduced
+                    ? undefined
+                    : { opacity: 0, y: -3, filter: "blur(2px)" }
+                }
                 transition={
                   reduced
                     ? { duration: 0.01 }
-                    : { duration: 0.16, ease: EASE_OUT }
+                    : { duration: 0.2, ease: EASE_OUT }
                 }
                 className="font-display text-[28px] font-bold leading-none tracking-[-0.025em] text-on-stage"
               >
                 {selectedExpr}
               </motion.p>
             </AnimatePresence>
-            <span className="mono-slashed text-[15px] text-on-stage-2 tabular">
-              {energy}%
+            <span className="font-display text-[18px] font-bold text-on-stage-2 tabular">
+              <RollingNumber value={String(energy)} unit="%" />
             </span>
           </div>
 
-          <p className="text-[15px] leading-[1.55] text-on-stage-2 max-w-[44ch]">
-            {activePreset?.note}
-          </p>
+          <div className="min-h-[26px]">
+            <AnimatePresence mode="popLayout" initial={false}>
+              <motion.p
+                key={`note-${selectedExpr}`}
+                initial={reduced ? false : { opacity: 0, y: 3, filter: "blur(2px)" }}
+                animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+                exit={reduced ? undefined : { opacity: 0, y: -2, filter: "blur(2px)" }}
+                transition={
+                  reduced
+                    ? { duration: 0.01 }
+                    : { duration: 0.18, ease: EASE_OUT }
+                }
+                className="text-[15px] leading-[1.55] text-on-stage-2 max-w-[46ch]"
+              >
+                {activePreset?.note}
+              </motion.p>
+            </AnimatePresence>
+          </div>
 
           <p className="text-[14px] text-on-stage-2/90">
             Ketuk badannya agar air bit bergoyang, atau geser level energi di
@@ -155,8 +182,8 @@ export function CharacterPlayground({
         </div>
       </div>
 
-      {/* Slider energi live */}
-      <div className="rounded-[14px] bg-stage-well border border-stage-line px-4 py-3.5 flex flex-col gap-2.5">
+      {/* Slider energi live — radius tegas 4px */}
+      <div className="rounded-[4px] bg-stage-well border border-stage-line px-4 py-3.5 flex flex-col gap-2.5">
         <div className="flex items-baseline justify-between gap-3">
           <label
             htmlFor="char-playground-energy"
@@ -165,7 +192,7 @@ export function CharacterPlayground({
             Geser energi tokoh
           </label>
           <span className="font-display text-[18px] font-bold text-on-stage tabular">
-            {energy}%
+            <RollingNumber value={String(energy)} unit="%" />
           </span>
         </div>
         <input
@@ -187,9 +214,9 @@ export function CharacterPlayground({
         </div>
       </div>
 
-      {/* Baris 8 ekspresi yang bisa diketuk */}
+      {/* Baris 8 ekspresi dengan indikator pilihan meluncur (layoutId + SPRING_SNAP) */}
       <div
-        className="grid grid-cols-2 sm:grid-cols-4 gap-2.5"
+        className="grid grid-cols-2 sm:grid-cols-4 gap-2"
         role="group"
         aria-label="Delapan ekspresi tokoh baterai"
       >
@@ -201,23 +228,33 @@ export function CharacterPlayground({
               type="button"
               aria-pressed={active}
               onClick={() => handleSelectExpression(item)}
-              className={`btn-press flex items-center sm:flex-col justify-start sm:justify-center gap-3 sm:gap-1.5 rounded-[12px] px-3 py-2.5 min-h-11 border cursor-pointer transition-colors ${
+              className={`btn-press relative flex items-center sm:flex-col justify-start sm:justify-center gap-3 sm:gap-1.5 rounded-[4px] px-3 py-2.5 min-h-11 border cursor-pointer transition-colors duration-[var(--dur-select)] ${
                 active
-                  ? "bg-stage-well border-on-stage text-on-stage"
+                  ? "border-transparent text-on-stage"
                   : "border-stage-line text-on-stage-2 hover:border-on-stage-2 hover:text-on-stage"
               }`}
             >
-              <Character
-                zone={item.zone}
-                fill={item.fill}
-                size={46}
-                expression={item.expr}
-                blinking={false}
-                reactiveLiquid={false}
-                onStage
-              />
-              <span className="text-[14px] font-medium whitespace-nowrap">
-                {item.expr}
+              {active ? (
+                <motion.span
+                  layoutId="playground-expr-active"
+                  transition={reduced ? { duration: 0.01 } : SPRING_SNAP}
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 rounded-[4px] bg-stage-well border border-on-stage"
+                />
+              ) : null}
+              <span className="relative z-10 flex items-center sm:flex-col gap-3 sm:gap-1.5">
+                <Character
+                  zone={item.zone}
+                  fill={item.fill}
+                  size={46}
+                  expression={item.expr}
+                  blinking={false}
+                  reactiveLiquid={false}
+                  onStage
+                />
+                <span className="text-[14px] font-medium whitespace-nowrap">
+                  {item.expr}
+                </span>
               </span>
             </button>
           );

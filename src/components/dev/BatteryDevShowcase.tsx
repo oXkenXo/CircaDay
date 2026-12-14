@@ -13,7 +13,6 @@ import {
 import { Button } from "@/components/ui/Button";
 import { Panel } from "@/components/ui/Panel";
 import { RollingNumber } from "@/components/ui/RollingNumber";
-import { SectionDivider } from "@/components/ui/SectionDivider";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { Sheet } from "@/components/ui/Sheet";
 import { Slider } from "@/components/ui/Slider";
@@ -377,7 +376,7 @@ export function BatteryDevShowcase() {
         </div>
       </div>
 
-      <SectionDivider variant="ticks" accentDot />
+      <hr className="border-t border-border" />
 
       {/* =================================================================
           2. VARIAN `stage-hero` — Grid 5+7 (K4 ritme bergantian)
@@ -473,7 +472,7 @@ export function BatteryDevShowcase() {
         </div>
       </section>
 
-      <SectionDivider variant="wave" />
+      <hr className="border-t border-border" />
 
       {/* =================================================================
           3. VARIAN `stage-annotated` — 12 kolom penuh (K4)
@@ -507,7 +506,7 @@ export function BatteryDevShowcase() {
         </Stage>
       </section>
 
-      <SectionDivider variant="notch" />
+      <hr className="border-t border-border" />
 
       {/* =================================================================
           4. VARIAN `stage-compare` & GALERI 8 EKSPRESI TOKOH — Grid 6+6 sejajar (items-stretch)
@@ -548,7 +547,6 @@ export function BatteryDevShowcase() {
           <Panel
             id="dev-mini"
             title="Varian mini"
-            motif="wave"
             className="flex-1 flex flex-col"
           >
             <div className="flex flex-col gap-3 flex-1 justify-center">
@@ -579,7 +577,6 @@ export function BatteryDevShowcase() {
           </div>
           <Panel
             id="dev-character-8"
-            motif="dial"
             className="flex-1 flex flex-col"
           >
             <div className="flex flex-col gap-6 flex-1 justify-between">
@@ -650,7 +647,7 @@ export function BatteryDevShowcase() {
         </div>
       </section>
 
-      <SectionDivider variant="ticks" />
+      <hr className="border-t border-border" />
 
       {/* =================================================================
           5. KEADAAN INTERAKSI & KOMPONEN DASAR (DESIGN 10 & 11) — 12 kolom
@@ -664,7 +661,7 @@ export function BatteryDevShowcase() {
           </h2>
         </div>
 
-        <Panel id="dev-ui" motif="grid-corner">
+        <Panel id="dev-ui">
           <div className="flex flex-col gap-6">
             {/* Contoh Token nilai (Kalimat hari ini — DESIGN 10) */}
             <div className="pb-5 border-b border-border">

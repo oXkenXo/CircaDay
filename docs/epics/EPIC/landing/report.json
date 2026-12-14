@@ -2,7 +2,7 @@
   "desktop1440Light": {
     "innerWidth": 1440,
     "scrollWidth": 1425,
-    "scrollHeight": 5997,
+    "scrollHeight": 6167,
     "theme": "light",
     "sections": 7,
     "characterCount": 11,
@@ -10,11 +10,11 @@
     "minFont": 14,
     "sub14": []
   },
-  "fps4xHero": 88.9,
+  "fps4xHero": 141.5,
   "desktop1440Dark": {
     "innerWidth": 1440,
     "scrollWidth": 1425,
-    "scrollHeight": 6008,
+    "scrollHeight": 6167,
     "theme": "dark",
     "sections": 7,
     "characterCount": 11,
@@ -25,22 +25,22 @@
   "mobile375Light": {
     "innerWidth": 375,
     "scrollWidth": 375,
-    "scrollHeight": 9445,
+    "scrollHeight": 9389,
     "theme": "light",
     "sections": 7,
     "characterCount": 11,
-    "heroHeight": 1179,
+    "heroHeight": 1183,
     "minFont": 14,
     "sub14": []
   },
   "mobile375Dark": {
     "innerWidth": 375,
     "scrollWidth": 375,
-    "scrollHeight": 9491,
+    "scrollHeight": 9389,
     "theme": "dark",
     "sections": 7,
     "characterCount": 11,
-    "heroHeight": 1181,
+    "heroHeight": 1183,
     "minFont": 14,
     "sub14": []
   },

@@ -107,7 +107,7 @@ export function ToastHost() {
             onPointerLeave={handleResume}
             onFocus={handlePause}
             onBlur={handleResume}
-            className="pointer-events-auto flex items-center gap-4 bg-ink text-on-ink rounded-[12px] px-4 py-3 shadow-float max-w-[calc(100vw-32px)] sm:max-w-[440px]"
+            className="pointer-events-auto flex items-center gap-4 bg-ink text-on-ink rounded-[4px] px-4 py-3 shadow-float max-w-[calc(100vw-32px)] sm:max-w-[440px]"
           >
             <p className="text-[15px] leading-[1.4]">{toast.message}</p>
             {toast.actionLabel && toast.onAction ? (

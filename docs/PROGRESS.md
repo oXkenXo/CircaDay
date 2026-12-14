@@ -52,6 +52,14 @@ Diperbarui di akhir setiap sesi kerja (manusia atau AI). Urutan: status ringkas 
 
 ## Log harian
 
+### 2026-12-14 (H2) — Langkah 1 (Global + Landing): bentuk tegas 4px/4.7, tanpa motif/SectionDivider/nomor, gerak tidak kaku (G0–G4, 2 putaran)
+- **Dikerjakan**:
+  - Commit dokumen revisi (`1d1d061`), lalu menerapkan seluruh revisi 14 Des pada fondasi global & Landing (`/`):
+  - **Bentuk tegas (DESIGN 4.2, 4.7, 4.8)**: radius wadah `4px` (`Stage`, `Panel`, `Toast`, `ValueToken`, `TimeInput`, popover, tooltip, FAQ, Neraca, Sensor, PrivacyDiagram) dan `6px` (`Sheet`); sudut kanan atas terpotong `16px`/`12px` pada semua `Stage` (termasuk garis 1px miring utuh di malam); tepat 3 tanda khas 4.7 di Landing (sudut terpotong, blok offset `band` 12px di Hero `Stage`, kutub baterai 8×48px di CTA penutup `Stage` tanpa tokoh); hapus total `SectionDivider.tsx`, semua prop `motif`, dan semua nomor indeks `01`–`04`; pemisah bagian murni lewat pergantian latar lebar penuh `bg ↔ band`.
+  - **Gerak tidak kaku (DESIGN 9.4–9.6)**: `layoutId` + `SPRING_SNAP` di pemilih 8 ekspresi (`CharacterPlayground`) & faktor Neraca (`EnergyBalance`), interpolasi warna bit RGB mulus di `Character.tsx`, `RollingNumber` dengan `max(14px, 0.45em)`, dan `SensorFlowStage` berulang terus (jeda otomatis saat offscreen / tab tersembunyi / reduced motion).
+- **Verifikasi**: `npx vitest run` (127/127), `npx tsc --noEmit` (0 error), `npm run lint` (0 error/warning), `npm run build` (23/23 rute), Chrome CDP Putaran 2 (`consoleErrors: []`, `minFont: 14`, `sub14: []`, tinggi `6167px`, 4× CPU **`141,5 fps`**, overflow `375px` = `0px`). Review di `docs/epics/EPIC-review.md` & media di `docs/epics/EPIC/landing/`.
+- **Next step**: BERHENTI untuk review pemilik atas Langkah 1 sebelum lanjut ke Langkah 2 (`/hari-ini`).
+
 ### 2026-12-14 — Revisi aturan bentuk & gerak di dokumen (Claude Code / Opus)
 - Dikerjakan: radius wadah 4px; hapus motif vektor, `SectionDivider`, dan nomor indeks bagian; permainan bentuk
   (DESIGN 4.7) dan pemisah bagian (4.8); lokasi tokoh (8.4); "tidak ada yang kaku" (9.5); transisi halaman (9.6);

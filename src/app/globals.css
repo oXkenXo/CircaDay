@@ -48,6 +48,12 @@
   --scrim: rgba(31, 46, 41, 0.45);
   --shadow-float: 0 1px 2px rgba(31, 46, 41, 0.06), 0 8px 24px rgba(31, 46, 41, 0.10);
 
+  /* Token radius tegas — DESIGN.md 4.2 (revisi 14 Des) */
+  --radius-container: 4px;
+  --radius-sheet: 6px;
+  --radius-checkbox: 3px;
+  --radius-legend: 2px;
+
   /* Token gerak — DESIGN.md 9.1 */
   --dur-instant: 80ms;
   --dur-fast: 120ms;
@@ -276,18 +282,132 @@
 }
 
 /* =====================================================================
-   Panggung Instrumen (L3) & Anatomi Sel Baterai (DESIGN.md v2 bagian 4 & 7)
+   Panggung Instrumen (L3) & Bentuk Tegas 4.7 (DESIGN.md v2 revisi 14 Des)
+   - Wadah radius 4px + sudut kanan atas terpotong 16px (mobile 12px)
+   - Lapisan latar terpisah agar tooltip, popover, cincin fokus, & kutub tidak terpotong
    ===================================================================== */
 
 .stage-surface {
-  background-color: var(--stage);
   color: var(--on-stage);
-  box-shadow: var(--stage-edge);
 }
 
-/* Pada tema malam (stage #0D1311 di atas bg #141A1C), wajib garis 1px stage-line (DESIGN 15) */
-[data-theme="dark"] .stage-surface {
+.stage-chamfer-frame {
+  border-radius: var(--radius-container);
+  background-color: var(--stage);
+  box-shadow: var(--stage-edge);
+  clip-path: polygon(
+    0 0,
+    calc(100% - 12px) 0,
+    100% 12px,
+    100% 100%,
+    0 100%
+  );
+}
+
+@media (min-width: 768px) {
+  .stage-chamfer-frame {
+    clip-path: polygon(
+      0 0,
+      calc(100% - 16px) 0,
+      100% 16px,
+      100% 100%,
+      0 100%
+    );
+  }
+}
+
+/* Pada tema malam (stage #0D1311 di atas bg #141A1C), garis 1px stage-line utuh termasuk sisi miring (DESIGN 4.7 & 15) */
+[data-theme="dark"] .stage-chamfer-frame {
+  background-color: var(--stage-line);
+  box-shadow: none;
+}
+
+[data-theme="dark"] .stage-chamfer-frame::after {
+  content: "";
+  position: absolute;
+  inset: 1px;
+  border-radius: 3px;
+  background-color: var(--stage);
+  box-shadow: var(--stage-edge);
+  clip-path: polygon(
+    0 0,
+    calc(100% - 11.4px) 0,
+    100% 11.4px,
+    100% 100%,
+    0 100%
+  );
+}
+
+@media (min-width: 768px) {
+  [data-theme="dark"] .stage-chamfer-frame::after {
+    clip-path: polygon(
+      0 0,
+      calc(100% - 15.4px) 0,
+      100% 15.4px,
+      100% 100%,
+      0 100%
+    );
+  }
+}
+
+/* Kutub baterai panggung di sisi kanan (DESIGN 4.7: 8×48px, radius 0 4 4 0, >=1024px) */
+.stage-terminal {
+  background-color: var(--stage);
+  border-radius: 0 4px 4px 0;
+}
+
+[data-theme="dark"] .stage-terminal {
   border: 1px solid var(--stage-line);
+  border-left: none;
+}
+
+/* Panel utama opsional dengan sudut terpotong (DESIGN 4.7: maks 1 per halaman) */
+.panel-chamfer-frame {
+  border-radius: var(--radius-container);
+  background-color: var(--border);
+  clip-path: polygon(
+    0 0,
+    calc(100% - 12px) 0,
+    100% 12px,
+    100% 100%,
+    0 100%
+  );
+}
+
+.panel-chamfer-frame::after {
+  content: "";
+  position: absolute;
+  inset: 1px;
+  border-radius: 3px;
+  background-color: var(--surface);
+  clip-path: polygon(
+    0 0,
+    calc(100% - 11.4px) 0,
+    100% 11.4px,
+    100% 100%,
+    0 100%
+  );
+}
+
+@media (min-width: 768px) {
+  .panel-chamfer-frame {
+    clip-path: polygon(
+      0 0,
+      calc(100% - 16px) 0,
+      100% 16px,
+      100% 100%,
+      0 100%
+    );
+  }
+  .panel-chamfer-frame::after {
+    clip-path: polygon(
+      0 0,
+      calc(100% - 15.4px) 0,
+      100% 15.4px,
+      100% 100%,
+      0 100%
+    );
+  }
 }
 
 /* Cincin fokus di permukaan terang & panggung gelap */

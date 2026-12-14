@@ -233,7 +233,7 @@ export function AuthClient() {
       <div className="mx-auto w-full max-w-[1200px] px-4 md:px-6 lg:px-8">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-stretch">
           {/* Kiri 5 kolom: Keterangan akun opsional & jaminan privasi (tanpa tokoh sesuai G2) */}
-          <div className="lg:col-span-5 relative overflow-hidden rounded-[24px] bg-band border border-border p-7 sm:p-10 flex flex-col justify-between gap-8 min-h-[260px] lg:min-h-[520px]">
+          <div className="lg:col-span-5 relative overflow-hidden rounded-[4px] bg-band border border-border p-7 sm:p-10 flex flex-col justify-between gap-8 min-h-[260px] lg:min-h-[520px]">
             <div className="relative z-10 flex flex-col gap-4 max-w-[40ch]">
               <Link
                 href="/hari-ini"
@@ -285,7 +285,7 @@ export function AuthClient() {
 
           {/* Kanan 7 kolom: Form Masuk / Daftar + Masuk sebagai juri */}
           <div className="lg:col-span-7 flex flex-col justify-center">
-            <Panel motif="grid-corner" className="w-full flex-1 flex flex-col justify-between">
+            <Panel className="w-full flex-1 flex flex-col justify-between">
               <div className="flex flex-col gap-5">
                 <div className="self-start">
                   <SegmentedControl<"login" | "register">

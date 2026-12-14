@@ -28,7 +28,6 @@ import { TodaySentencePanel } from "@/components/today/TodaySentencePanel";
 import { Button } from "@/components/ui/Button";
 import { Panel } from "@/components/ui/Panel";
 import { RollingNumber } from "@/components/ui/RollingNumber";
-import { SectionDivider } from "@/components/ui/SectionDivider";
 import { Stage } from "@/components/ui/Stage";
 import {
   buildPrimaryCauseSentence,
@@ -1055,7 +1054,7 @@ export function TodayClient() {
       </Stage>
       </ViewTransition>
 
-      <SectionDivider variant="ticks" accentDot />
+      <hr className="border-t border-border" />
 
       {/* Panduan 3 langkah kunjungan pertama (E3b): Ceritakan harimu → lihat baterai → lakukan saran */}
       {hydratedDays && !hasSavedFirstCheckin && !isDemoMode ? (
@@ -1087,7 +1086,7 @@ export function TodayClient() {
         onOpenFullSheet={() => setCheckinOpen(true)}
       />
 
-      <SectionDivider variant="wave" />
+      <hr className="border-t border-border" />
 
       {/* =================================================================
           02–04. AREA KERJA TERBELAH 7/5 SEJAJAR (items-stretch, FRONTEND 8.1)
@@ -1141,12 +1140,12 @@ export function TodayClient() {
         </div>
       </section>
 
-      <SectionDivider variant="notch" />
+      <hr className="border-t border-border" />
 
       {/* =================================================================
           05. CEK KONDISIMU — Satu panel lebar penuh, 3 segmen dipisah garis 1px
          ================================================================= */}
-      <Panel id="cek-kondisi" motif="grid-corner">
+      <Panel id="cek-kondisi">
         <div className="flex flex-col gap-5">
           <div className="flex items-baseline gap-2.5">
             <span className="mono-slashed text-[14px] text-ink-2">05</span>

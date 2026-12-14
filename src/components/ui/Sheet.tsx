@@ -32,8 +32,8 @@ export function Sheet({
         <Dialog.Overlay className="sheet-overlay fixed inset-0 z-50 bg-scrim" />
         <Dialog.Content
           className={`sheet-content fixed z-50 bg-surface shadow-float flex flex-col overscroll-contain
-            inset-x-0 bottom-0 max-h-[90svh] rounded-t-[18px] pb-[env(safe-area-inset-bottom)]
-            sm:inset-auto sm:left-1/2 sm:top-1/2 sm:-translate-x-1/2 sm:-translate-y-1/2 sm:w-[calc(100%-32px)] ${maxWidthClass} sm:rounded-[18px] sm:pb-0`.trim()}
+            inset-x-0 bottom-0 max-h-[90svh] rounded-t-[6px] pb-[env(safe-area-inset-bottom)]
+            sm:inset-auto sm:left-1/2 sm:top-1/2 sm:-translate-x-1/2 sm:-translate-y-1/2 sm:w-[calc(100%-32px)] ${maxWidthClass} sm:rounded-[6px] sm:pb-0`.trim()}
         >
           <div className="sm:hidden flex justify-center pt-2.5 pb-1" aria-hidden="true">
             <span className="h-1 w-9 rounded-full bg-border" />
@@ -52,7 +52,7 @@ export function Sheet({
             </div>
             <Dialog.Close
               aria-label="Tutup"
-              className="hit inline-flex items-center justify-center rounded-[6px] text-ink cursor-pointer"
+              className="hit inline-flex items-center justify-center rounded-[4px] text-ink cursor-pointer"
             >
               <X className="w-5 h-5" strokeWidth={1.75} aria-hidden="true" />
             </Dialog.Close>

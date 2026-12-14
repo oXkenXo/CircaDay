@@ -19,7 +19,6 @@ import { PrivacyConsentView } from "@/components/sensors/PrivacyModal";
 import { Button } from "@/components/ui/Button";
 import { Panel } from "@/components/ui/Panel";
 import { RollingNumber } from "@/components/ui/RollingNumber";
-import { SectionDivider } from "@/components/ui/SectionDivider";
 import { Sheet } from "@/components/ui/Sheet";
 import { Stage } from "@/components/ui/Stage";
 import { toEngineInput } from "@/lib/adapters/toEngineInput";
@@ -609,7 +608,7 @@ export function RecoveryClient() {
   if (phase === "done" && selected) {
     return (
       <div className="mx-auto max-w-[720px] px-4 md:px-6 py-10 lg:py-16">
-        <Stage ariaLabel="Sesi pemulihan selesai" motif="dial">
+        <Stage ariaLabel="Sesi pemulihan selesai">
           <div className="flex flex-col items-center text-center gap-6 py-4">
             <div className="relative flex flex-col items-center">
               {/* M9: "+X%" melengkung naik lalu masuk ke tokoh */}
@@ -832,7 +831,7 @@ export function RecoveryClient() {
 
         {/* Kanan 7 kolom: 3 baris besar sesi (88px) + pembatas + strip tipis Suara latar */}
         <div className="col-span-4 md:col-span-8 lg:col-span-7 flex flex-col gap-5 justify-between">
-          <Panel id="daftar-protokol" motif="dial" className="flex-1 flex flex-col">
+          <Panel id="daftar-protokol" className="flex-1 flex flex-col">
             <div className="flex flex-col gap-4 flex-1">
               <div className="flex items-baseline gap-2.5">
                 <span className="mono-slashed text-[14px] text-ink-2">01</span>
@@ -892,7 +891,7 @@ export function RecoveryClient() {
             </div>
           </Panel>
 
-          <SectionDivider variant="wave" />
+          <hr className="border-t border-border" />
 
           {/* Strip tipis Suara latar (bukan panel berat kedua — FRONTEND.md 8.2) */}
           <AmbientPlayer />

@@ -48,7 +48,7 @@ export function TodaySentencePanel({
   const sleepRounded = Math.round(log.sleep_hours * 2) / 2;
 
   return (
-    <Panel id="kalimat-hari-ini" motif="grid-corner">
+    <Panel id="kalimat-hari-ini">
       <div className="flex flex-col gap-4">
         <div className="flex flex-wrap items-baseline justify-between gap-3">
           <div className="flex items-baseline gap-2.5">

@@ -63,7 +63,7 @@ export function RollingNumber({
   }
 
   const unitEl = unit ? (
-    <span className="inline-block align-top text-[0.45em] leading-none font-bold ml-[0.04em] mt-[0.06em]">
+    <span className="inline-block align-top text-[max(14px,0.45em)] leading-none font-bold ml-[0.04em] mt-[0.06em]">
       {unit}
     </span>
   ) : null;

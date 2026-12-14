@@ -628,7 +628,7 @@ export function Battery24({
               exit={reduced ? undefined : { opacity: 0, y: 2, scale: 0.98 }}
               transition={reduced ? { duration: 0.01 } : { duration: 0.16, ease: EASE_OUT }}
               style={{ left: `${tooltipPercentLeft}%` }}
-              className="sm:absolute sm:-top-2 sm:-translate-y-full sm:-translate-x-1/2 sm:w-max sm:max-w-[300px] mb-2 sm:mb-0 z-30 rounded-[12px] bg-surface text-ink border border-border shadow-float px-3.5 py-2.5 pointer-events-none"
+              className="sm:absolute sm:-top-2 sm:-translate-y-full sm:-translate-x-1/2 sm:w-max sm:max-w-[300px] mb-2 sm:mb-0 z-30 rounded-[4px] bg-surface text-ink border border-border shadow-float px-3.5 py-2.5 pointer-events-none"
             >
               <p className="text-[15px] font-medium text-ink tabular">
                 {formatHour(tooltipRow.clock)} · {formatPct(tooltipRow.energy)} ·{" "}
@@ -774,7 +774,7 @@ export function Battery24({
               >
                 <span
                   aria-hidden="true"
-                  className={`relative inline-flex items-center justify-center w-3 h-3 rounded-[3px] ${
+                  className={`relative inline-flex items-center justify-center w-3 h-3 rounded-[2px] ${
                     isStage
                       ? "border border-stage-line"
                       : "border border-border"

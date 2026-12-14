@@ -1,6 +1,7 @@
 "use client";
 
 import { RotateCcw } from "lucide-react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useMemo, useState } from "react";
 import { MiniBattery } from "@/components/battery/Battery24";
 import { RollingNumber } from "@/components/ui/RollingNumber";
@@ -12,10 +13,11 @@ import {
   zoneOf,
 } from "@/lib/engine/engine";
 import { ZONE_LABEL } from "@/lib/format";
+import { EASE_OUT, SPRING_SNAP } from "@/lib/motion";
 
 /**
- * Contoh hari kerja menengah (~47% saat tidur) agar baik faktor penguras
- * maupun pengisi sama-sama terlihat bergerak nyata dari mesin energi CircaDay.
+ * Contoh hari kerja menengah (34% saat tidur) agar baik faktor penguras
+ * maupun pengisi sama-sama terlihat bergerak dari mesin energi CircaDay.
  */
 const BASE_PRESET: EngineInput = {
   wakeHour: 7,
@@ -63,7 +65,7 @@ const FACTORS: readonly BalanceFactor[] = [
     shortSpec: "11 jam · HP off 23.00",
     side: "drain",
     reason:
-      "Durasi layar panjang dan menatap layar hingga jam tidur menguras baterai malam serta menekan kesiapan tidur.",
+      "Durasi layar panjang hingga jam tidur menguras baterai malam serta menekan kesiapan tidur.",
     apply: (base) =>
       applyWhatIf(
         { ...base, screenHours: 11, screenIntensity: "tinggi" },
@@ -144,12 +146,12 @@ const FACTORS: readonly BalanceFactor[] = [
 ];
 
 /**
- * Bagian 4 Landing: Neraca interaktif "Yang menguras dan mengisi" di atas Panggung (G3/G4/G5):
- * - Semua teks rata kiri (>= 14px), nol prosa rata kanan, nol overflow keluar Stage.
- * - Hover / ketuk / fokus faktor → baterai mini di tengah & angka energi berubah live lewat simulate().
- * - Mobile: baterai sticky di atas, diikuti dua daftar bertumpuk.
+ * Bagian 4 Landing: Neraca interaktif "Yang menguras dan mengisi" di atas Panggung (DESIGN 4.2 & 9.5):
+ * - Semua wadah radius tegas 4px, semua teks rata kiri (>= 14px), 0 overflow
+ * - Indikator pilihan meluncur halus (`layoutId` + `SPRING_SNAP`), angka `RollingNumber`, teks memudar silang.
  */
 export function EnergyBalance() {
+  const reduced = useReducedMotion();
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [pinnedId, setPinnedId] = useState<string | null>(null);
 
@@ -203,18 +205,23 @@ export function EnergyBalance() {
         onClick={() =>
           setPinnedId((cur) => (cur === factor.id ? null : factor.id))
         }
-        className={`btn-press !whitespace-normal w-full min-w-0 text-left rounded-[14px] border px-3.5 py-3 min-h-[56px] flex items-center justify-between gap-2.5 cursor-pointer transition-colors ${
-          isActive
-            ? isDrain
-              ? "bg-stage-well border-accent text-on-stage"
-              : "bg-stage-well border-stage-segar text-on-stage"
-            : "bg-stage-well/55 border-stage-line text-on-stage hover:border-on-stage-2"
-        }`}
+        className="btn-press relative !whitespace-normal w-full min-w-0 text-left rounded-[4px] border border-stage-line bg-stage-well/55 hover:border-on-stage-2 px-3.5 py-3 min-h-[56px] flex items-center justify-between gap-2.5 cursor-pointer transition-colors duration-[var(--dur-select)]"
       >
-        <div className="flex items-start gap-2.5 min-w-0 flex-1">
+        {isActive ? (
+          <motion.span
+            layoutId="neraca-active-row"
+            transition={reduced ? { duration: 0.01 } : SPRING_SNAP}
+            aria-hidden="true"
+            className={`pointer-events-none absolute inset-0 rounded-[4px] bg-stage-well border ${
+              isDrain ? "border-accent" : "border-stage-segar"
+            }`}
+          />
+        ) : null}
+
+        <div className="relative z-10 flex items-start gap-2.5 min-w-0 flex-1">
           <span
             aria-hidden="true"
-            className={`mt-1.5 h-2.5 w-2.5 rounded-[3px] shrink-0 ${
+            className={`mt-1.5 h-2.5 w-2.5 rounded-[2px] shrink-0 ${
               isDrain ? "bg-accent" : "bg-stage-segar"
             }`}
           />
@@ -229,7 +236,7 @@ export function EnergyBalance() {
         </div>
 
         <span
-          className={`mono-slashed text-[14px] font-medium shrink-0 tabular rounded-[6px] px-2 py-0.5 border ${
+          className={`relative z-10 mono-slashed text-[14px] font-medium shrink-0 tabular rounded-[4px] px-2 py-0.5 border ${
             isDrain
               ? "border-accent/60 bg-accent/15 text-on-stage"
               : "border-stage-segar/45 bg-stage-segar/10 text-stage-segar"
@@ -244,7 +251,6 @@ export function EnergyBalance() {
   return (
     <Stage
       ariaLabel="Neraca faktor yang menguras dan mengisi energi"
-      motif="none"
       className="!p-5 sm:!p-6"
     >
       <div className="flex flex-col gap-5 min-w-0">
@@ -268,7 +274,7 @@ export function EnergyBalance() {
                 className={`text-[14px] font-medium tabular ${
                   deltaBed > 0 || (deltaBed === 0 && deltaSleep >= 0)
                     ? "text-stage-segar"
-                    : "text-accent"
+                    : "text-on-stage"
                 }`}
               >
                 {deltaBed !== 0
@@ -276,13 +282,15 @@ export function EnergyBalance() {
                   : `Tidur ${deltaSleep > 0 ? `+${deltaSleep}` : deltaSleep}`}
               </span>
             ) : (
-              <span className="text-[14px] text-on-stage-2">Hari rata-rata</span>
+              <span className="text-[14px] text-on-stage-2">
+                Hari rata-rata
+              </span>
             )}
           </div>
           <MiniBattery result={shownResult} onStage />
         </div>
 
-        {/* Grid 3 kolom desktop: minmax(0,1fr) menjamin 0 overflow di kanan */}
+        {/* Grid 3 kolom desktop: minmax(0,1fr) menjamin 0 overflow */}
         <div className="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_172px_minmax(0,1fr)] gap-3.5 items-stretch min-w-0">
           {/* Kolom kiri: Pil penguras merah (rata kiri) */}
           <div className="flex flex-col gap-2.5 min-w-0">
@@ -290,7 +298,7 @@ export function EnergyBalance() {
               <span className="inline-flex items-center gap-2 text-[14px] font-medium text-on-stage">
                 <span
                   aria-hidden="true"
-                  className="h-2.5 w-2.5 rounded-[3px] bg-accent"
+                  className="h-2.5 w-2.5 rounded-[2px] bg-accent"
                 />
                 <span>Menguras energi</span>
               </span>
@@ -301,15 +309,30 @@ export function EnergyBalance() {
             </div>
           </div>
 
-          {/* Kolom tengah desktop: Baterai mini live + angka panggung */}
-          <div className="hidden md:flex flex-col items-stretch justify-between gap-4 rounded-[18px] bg-stage-well border border-stage-line p-4 text-left min-w-0">
+          {/* Kolom tengah desktop: Baterai mini live + angka RollingNumber (radius 4px) */}
+          <div className="hidden md:flex flex-col items-stretch justify-between gap-4 rounded-[4px] bg-stage-well border border-stage-line p-4 text-left min-w-0">
             <div className="flex flex-col gap-1 min-w-0">
-              <span className="text-[14px] text-on-stage-2 truncate">
-                {activeEntry ? activeEntry.factor.label : "Hari rata-rata"}
-              </span>
+              <div className="min-h-[20px]">
+                <AnimatePresence mode="popLayout" initial={false}>
+                  <motion.span
+                    key={activeEntry?.factor.id ?? "base"}
+                    initial={reduced ? false : { opacity: 0, filter: "blur(2px)" }}
+                    animate={{ opacity: 1, filter: "blur(0px)" }}
+                    exit={reduced ? undefined : { opacity: 0, filter: "blur(2px)" }}
+                    transition={
+                      reduced
+                        ? { duration: 0.01 }
+                        : { duration: 0.18, ease: EASE_OUT }
+                    }
+                    className="block text-[14px] text-on-stage-2 truncate"
+                  >
+                    {activeEntry ? activeEntry.factor.label : "Hari rata-rata"}
+                  </motion.span>
+                </AnimatePresence>
+              </div>
               <div className="flex items-baseline gap-1.5 flex-wrap">
                 <span
-                  className={`font-display text-[44px] font-bold leading-none tracking-[-0.03em] tabular ${
+                  className={`font-display text-[44px] font-bold leading-none tracking-[-0.03em] tabular transition-colors duration-[var(--dur-select)] ${
                     shownZone === "Kritis" ? "text-accent" : "text-on-stage"
                   }`}
                 >
@@ -329,10 +352,10 @@ export function EnergyBalance() {
             <div className="w-full flex flex-col gap-2.5 min-w-0">
               <div
                 aria-hidden="true"
-                className="w-full h-3 rounded-full bg-stage border border-stage-line overflow-hidden"
+                className="w-full h-2.5 rounded-[2px] bg-stage border border-stage-line overflow-hidden"
               >
                 <div
-                  className={`h-full rounded-full transition-[width,background-color] duration-[var(--dur-select)] ease-[var(--ease-out)] ${
+                  className={`h-full transition-[width,background-color] duration-[var(--dur-base)] ease-[var(--ease-out)] ${
                     shownZone === "Puncak"
                       ? "bg-stage-segar"
                       : shownZone === "Stabil"
@@ -351,24 +374,33 @@ export function EnergyBalance() {
               <div className="flex items-baseline justify-between gap-2">
                 <span className="text-on-stage-2">Siap tidur</span>
                 <span className="font-medium text-on-stage">
-                  {Math.round(shownResult.sleepReadiness)}
+                  <RollingNumber
+                    value={String(Math.round(shownResult.sleepReadiness))}
+                  />
                 </span>
               </div>
-              {activeEntry ? (
-                <p
+              <AnimatePresence mode="popLayout" initial={false}>
+                <motion.p
+                  key={activeEntry ? `delta-${activeEntry.factor.id}` : "delta-base"}
+                  initial={reduced ? false : { opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={reduced ? undefined : { opacity: 0 }}
+                  transition={{ duration: 0.16, ease: EASE_OUT }}
                   className={`font-medium ${
-                    deltaBed > 0 || (deltaBed === 0 && deltaSleep >= 0)
-                      ? "text-stage-segar"
-                      : "text-on-stage"
+                    activeEntry
+                      ? deltaBed > 0 || (deltaBed === 0 && deltaSleep >= 0)
+                        ? "text-stage-segar"
+                        : "text-on-stage"
+                      : "text-on-stage-2 font-normal"
                   }`}
                 >
-                  {deltaBed !== 0
-                    ? `${deltaBed > 0 ? `+${deltaBed}` : deltaBed} poin saat tidur`
-                    : `${deltaSleep > 0 ? `+${deltaSleep}` : deltaSleep} siap tidur`}
-                </p>
-              ) : (
-                <p className="text-on-stage-2">Dari mesin energi</p>
-              )}
+                  {activeEntry
+                    ? deltaBed !== 0
+                      ? `${deltaBed > 0 ? `+${deltaBed}` : deltaBed} poin saat tidur`
+                      : `${deltaSleep > 0 ? `+${deltaSleep}` : deltaSleep} siap tidur`
+                    : "Dari mesin energi"}
+                </motion.p>
+              </AnimatePresence>
             </div>
           </div>
 
@@ -378,7 +410,7 @@ export function EnergyBalance() {
               <span className="inline-flex items-center gap-2 text-[14px] font-medium text-on-stage">
                 <span
                   aria-hidden="true"
-                  className="h-2.5 w-2.5 rounded-[3px] bg-stage-segar"
+                  className="h-2.5 w-2.5 rounded-[2px] bg-stage-segar"
                 />
                 <span>Mengisi energi</span>
               </span>
@@ -390,34 +422,54 @@ export function EnergyBalance() {
           </div>
         </div>
 
-        {/* Keterangan bawah dinamis (rata kiri) */}
+        {/* Keterangan bawah dinamis dengan crossfade halus */}
         <div
           aria-live="polite"
-          className="pt-3.5 border-t border-stage-line flex flex-wrap items-center justify-between gap-3"
+          className="pt-3.5 border-t border-stage-line flex flex-wrap items-center justify-between gap-3 min-h-[44px]"
         >
-          <p className="text-[15px] text-on-stage-2 leading-[1.55] max-w-[60ch]">
-            {activeEntry
-              ? activeEntry.factor.reason
-              : "Arahkan kursor atau ketuk salah satu kebiasaan di atas untuk melihat baterai 24 jam berubah secara langsung."}
-          </p>
-          {pinnedId ? (
-            <button
-              type="button"
-              onClick={() => {
-                setPinnedId(null);
-                setHoveredId(null);
-              }}
-              className="btn-text-clean inline-flex items-center gap-1.5 min-h-11 px-1 text-[14px] font-medium text-on-stage cursor-pointer shrink-0"
+          <AnimatePresence mode="popLayout" initial={false}>
+            <motion.p
+              key={activeEntry?.factor.id ?? "reason-base"}
+              initial={reduced ? false : { opacity: 0, filter: "blur(2px)" }}
+              animate={{ opacity: 1, filter: "blur(0px)" }}
+              exit={reduced ? undefined : { opacity: 0, filter: "blur(2px)" }}
+              transition={
+                reduced
+                  ? { duration: 0.01 }
+                  : { duration: 0.18, ease: EASE_OUT }
+              }
+              className="text-[15px] text-on-stage-2 leading-[1.55] max-w-[60ch]"
             >
-              <RotateCcw
-                size={15}
-                strokeWidth={1.75}
-                absoluteStrokeWidth
-                aria-hidden="true"
-              />
-              <span>Reset contoh</span>
-            </button>
-          ) : null}
+              {activeEntry
+                ? activeEntry.factor.reason
+                : "Arahkan kursor atau ketuk salah satu kebiasaan di atas untuk melihat baterai 24 jam berubah secara langsung."}
+            </motion.p>
+          </AnimatePresence>
+          <AnimatePresence initial={false}>
+            {pinnedId ? (
+              <motion.button
+                key="reset-neraca"
+                type="button"
+                initial={reduced ? false : { opacity: 0, scale: 0.96 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={reduced ? undefined : { opacity: 0, scale: 0.96 }}
+                transition={{ duration: 0.16, ease: EASE_OUT }}
+                onClick={() => {
+                  setPinnedId(null);
+                  setHoveredId(null);
+                }}
+                className="btn-text-clean inline-flex items-center gap-1.5 min-h-11 px-1 text-[14px] font-medium text-on-stage cursor-pointer shrink-0"
+              >
+                <RotateCcw
+                  size={15}
+                  strokeWidth={1.75}
+                  absoluteStrokeWidth
+                  aria-hidden="true"
+                />
+                <span>Reset contoh</span>
+              </motion.button>
+            ) : null}
+          </AnimatePresence>
         </div>
       </div>
     </Stage>

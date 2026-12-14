@@ -89,7 +89,7 @@ export function WhatIfComparison() {
         </p>
       </div>
 
-      <Stage ariaLabel="Perbandingan baterai sebelum dan sesudah" motif="dial">
+      <Stage ariaLabel="Perbandingan baterai sebelum dan sesudah">
         <div className="flex flex-col gap-7">
           {/* Baris 1: Hari ini (sebelum — tanpa legenda duplikat) */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">

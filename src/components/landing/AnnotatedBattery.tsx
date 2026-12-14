@@ -119,7 +119,7 @@ export function AnnotatedBattery() {
   ];
 
   return (
-    <Stage ariaLabel="Anatomi baterai 24 sel" motif="none">
+    <Stage ariaLabel="Anatomi baterai 24 sel">
       <div className="flex flex-col gap-6">
         {/* Desktop & Tablet: SVG teknis tajam di atas panggung */}
         <div className="hidden md:block">
@@ -385,7 +385,7 @@ export function AnnotatedBattery() {
               <li key={item.label} className="flex items-start gap-3">
                 <span
                   aria-hidden="true"
-                  className={`mt-1.5 w-3.5 h-3.5 rounded-[3px] shrink-0 border border-stage-line ${item.swatch}`}
+                  className={`mt-1.5 w-3.5 h-3.5 rounded-[2px] shrink-0 border border-stage-line ${item.swatch}`}
                 />
                 <div>
                   <p className="text-[15px] font-medium text-on-stage">
@@ -404,7 +404,7 @@ export function AnnotatedBattery() {
             <span key={z.label} className="inline-flex items-center gap-2">
               <span
                 aria-hidden="true"
-                className={`relative w-3.5 h-3.5 rounded-[3px] border border-stage-line inline-flex items-center justify-center ${z.swatchClass}`}
+                className={`relative w-3.5 h-3.5 rounded-[2px] border border-stage-line inline-flex items-center justify-center ${z.swatchClass}`}
               >
                 {z.marker === "dash" ? (
                   <span className="w-2 h-[1.5px] rounded-full bg-on-stage/85" />

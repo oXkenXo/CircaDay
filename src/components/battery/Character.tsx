@@ -128,9 +128,37 @@ function injectSloshMomentum(colsV: number[], impulse: number) {
   }
 }
 
+function parseCssColorToRgb(color: string): [number, number, number] | null {
+  const hex = color.trim().match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i);
+  if (hex) {
+    const h = hex[1];
+    if (h.length === 3) {
+      return [
+        parseInt(h[0] + h[0], 16),
+        parseInt(h[1] + h[1], 16),
+        parseInt(h[2] + h[2], 16),
+      ];
+    }
+    return [
+      parseInt(h.slice(0, 2), 16),
+      parseInt(h.slice(2, 4), 16),
+      parseInt(h.slice(4, 6), 16),
+    ];
+  }
+  const rgb = color.match(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i);
+  if (rgb) {
+    return [Number(rgb[1]), Number(rgb[2]), Number(rgb[3])];
+  }
+  return null;
+}
+
 function readZoneColors(zone: Zone, onStage: boolean) {
   if (typeof window === "undefined") {
-    return { main: "currentColor", highlight: "currentColor" };
+    return {
+      main: "currentColor",
+      highlight: "currentColor",
+      rgb: null as [number, number, number] | null,
+    };
   }
   const styles = getComputedStyle(document.documentElement);
   const tok = ZONE_COLOR_TOKEN[zone];
@@ -142,7 +170,7 @@ function readZoneColors(zone: Zone, onStage: boolean) {
     styles.getPropertyValue("--on-stage").trim() ||
     styles.getPropertyValue("--surface").trim() ||
     "white";
-  return { main, highlight };
+  return { main, highlight, rgb: parseCssColorToRgb(main) };
 }
 
 /**
@@ -422,9 +450,11 @@ export function Character({
     colsH: new Array<number>(GRID_COLS).fill(0), // offset dalam satuan px internal (0..102)
     colsV: new Array<number>(GRID_COLS).fill(0),
     prevFill: fill,
-    // Warna token tercache (disinkronkan otomatis saat zona/tema berubah)
+    // Warna token tercache + interpolasi RGB mulus 220ms saat ganti zona/ekspresi (DESIGN 9.5)
     mainColor: "currentColor",
     highlightColor: "white",
+    curRgb: null as [number, number, number] | null,
+    targetRgb: null as [number, number, number] | null,
     // Tatapan mata & mulut
     eyeX: 0,
     eyeY: 0,
@@ -463,6 +493,12 @@ export function Character({
       const c = readZoneColors(zone, onStage);
       s.mainColor = c.main;
       s.highlightColor = c.highlight;
+      if (c.rgb) {
+        s.targetRgb = c.rgb;
+        if (!s.curRgb) {
+          s.curRgb = [c.rgb[0], c.rgb[1], c.rgb[2]];
+        }
+      }
     };
     refreshColors();
 
@@ -778,6 +814,16 @@ export function Character({
           );
         }
 
+        // Interpolasi warna bit RGB secara mulus (DESIGN 9.5: tidak ada perpindahan warna seketika)
+        let activeMainColor = s.mainColor;
+        if (s.curRgb && s.targetRgb) {
+          const blend = 1 - Math.pow(0.0018, dt);
+          s.curRgb[0] += (s.targetRgb[0] - s.curRgb[0]) * blend;
+          s.curRgb[1] += (s.targetRgb[1] - s.curRgb[1]) * blend;
+          s.curRgb[2] += (s.targetRgb[2] - s.curRgb[2]) * blend;
+          activeMainColor = `rgb(${Math.round(s.curRgb[0])}, ${Math.round(s.curRgb[1])}, ${Math.round(s.curRgb[2])})`;
+        }
+
         const canvas = canvasRef.current;
         if (canvas) {
           const ctx = canvas.getContext("2d");
@@ -799,7 +845,7 @@ export function Character({
               surfNormByCol,
               s.colsV,
               s.phase,
-              s.mainColor,
+              activeMainColor,
               s.highlightColor,
               true,
             );

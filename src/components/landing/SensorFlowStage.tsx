@@ -1,10 +1,10 @@
 "use client";
 
-import { ArrowDown, CameraOff, MicOff, RotateCcw } from "lucide-react";
+import { ArrowDown, CameraOff, MicOff } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { Stage } from "@/components/ui/Stage";
-import { EASE_OUT } from "@/lib/motion";
+import { EASE_IN_OUT, EASE_OUT, useTabVisible } from "@/lib/motion";
 
 // Peta wajah 15×16 dalam titik bit LED (0 = kosong, 1 = kontur wajah, 2 = mata/mulut landmark)
 const FACE_MASK: readonly string[] = [
@@ -27,112 +27,74 @@ const FACE_MASK: readonly string[] = [
 ];
 
 const NOISE_BARS = [
-  { id: "b1", base: 24, peak: 46 },
-  { id: "b2", base: 36, peak: 72 },
-  { id: "b3", base: 48, peak: 90 },
-  { id: "b4", base: 30, peak: 62 },
-  { id: "b5", base: 56, peak: 96 },
-  { id: "b6", base: 42, peak: 78 },
-  { id: "b7", base: 28, peak: 54 },
-  { id: "b8", base: 50, peak: 86 },
-  { id: "b9", base: 34, peak: 64 },
-  { id: "b10", base: 22, peak: 42 },
-  { id: "b11", base: 38, peak: 70 },
-  { id: "b12", base: 26, peak: 48 },
+  { id: "b1", min: 22, mid: 48, peak: 34, dur: 1.45 },
+  { id: "b2", min: 32, mid: 74, peak: 52, dur: 1.65 },
+  { id: "b3", min: 44, mid: 92, peak: 64, dur: 1.35 },
+  { id: "b4", min: 28, mid: 62, peak: 42, dur: 1.75 },
+  { id: "b5", min: 48, mid: 96, peak: 70, dur: 1.4 },
+  { id: "b6", min: 36, mid: 80, peak: 50, dur: 1.55 },
+  { id: "b7", min: 26, mid: 56, peak: 38, dur: 1.7 },
+  { id: "b8", min: 44, mid: 88, peak: 62, dur: 1.5 },
+  { id: "b9", min: 32, mid: 66, peak: 44, dur: 1.6 },
+  { id: "b10", min: 20, mid: 44, peak: 30, dur: 1.8 },
+  { id: "b11", min: 34, mid: 72, peak: 48, dur: 1.52 },
+  { id: "b12", min: 24, mid: 50, peak: 34, dur: 1.68 },
 ] as const;
 
 /**
- * Panggung animasi alur sensor & privasi (Landing bagian 6 & dipakai ulang di /privacy):
- * Susunan 2 tingkat lega (nol teks terhimpit):
- * - Tingkat 1 (Di perangkatmu): Wajah bit LED + garis sapu 10 dtk | Meter bising 12 bar 5 dtk
- * - Batas tengah: Garis putus merah "video & suara berhenti di sini" + Jalur hijau "angka saja ↓"
- * - Tingkat 2 (Saran AI): Payload angka JSON → rekomendasi nyata + jaminan Saran lokal
- * Diputar otomatis SEKALI saat masuk viewport + tombol "Putar ulang".
+ * Panggung peraga alur sensor & privasi (Landing bagian 6 & dipakai ulang di /privacy):
+ * - Sesuai DESIGN 9.4 (revisi 14 Des): animasi peraga (wajah LED disapu garis pindai,
+ *   12 bar bising, aliran "angka saja" ke Saran AI) TERUS bergerak berulang.
+ * - Berhenti otomatis saat keluar viewport (IntersectionObserver), tab tersembunyi
+ *   (useTabVisible), dan saat prefers-reduced-motion.
+ * - Semua wadah dalam memakai radius tegas 4px (DESIGN 4.2).
  */
 export function SensorFlowStage() {
   const reduced = useReducedMotion();
+  const tabVisible = useTabVisible();
   const rootRef = useRef<HTMLDivElement | null>(null);
-  const [playCount, setPlayCount] = useState(0);
-  const [hasEntered, setHasEntered] = useState(false);
+  const [inViewport, setInViewport] = useState(true);
 
   useEffect(() => {
-    if (reduced) {
-      const t = setTimeout(() => setHasEntered(true), 0);
-      return () => clearTimeout(t);
-    }
-    if (typeof IntersectionObserver === "undefined") {
-      const t = setTimeout(() => {
-        setHasEntered(true);
-        setPlayCount(1);
-      }, 0);
-      return () => clearTimeout(t);
-    }
+    if (typeof IntersectionObserver === "undefined") return;
     const el = rootRef.current;
     if (!el) return;
     const obs = new IntersectionObserver(
       (entries) => {
-        if (entries[0]?.isIntersecting) {
-          setHasEntered(true);
-          setPlayCount((c) => (c === 0 ? 1 : c));
-          obs.disconnect();
-        }
+        const entry = entries[0];
+        if (entry) setInViewport(entry.isIntersecting);
       },
-      { threshold: 0.25 },
+      { rootMargin: "80px 0px" },
     );
     obs.observe(el);
     return () => obs.disconnect();
-  }, [reduced]);
+  }, []);
 
-  const animateNow = !reduced && hasEntered && playCount > 0;
+  const isRunning = !reduced && tabVisible && inViewport;
 
   return (
     <div ref={rootRef} className="w-full">
       <Stage
-        ariaLabel="Animasi alur scan wajah 10 detik, cek bising 5 detik, dan batas privasi perangkat"
-        motif="none"
+        ariaLabel="Peraga alur scan wajah 10 detik, cek bising 5 detik, dan batas privasi perangkat"
         className="!p-5 sm:!p-6"
       >
         <div className="flex flex-col gap-4">
-          {/* Kepala instrumen + tombol Putar ulang */}
+          {/* Kepala instrumen tanpa titik berkedip (slop #10) */}
           <div className="flex flex-wrap items-center justify-between gap-3 pb-3.5 border-b border-stage-line">
-            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[14px] text-on-stage-2">
-              <span
-                aria-hidden="true"
-                className="h-2 w-2 rounded-full bg-stage-segar shrink-0"
-              />
-              <span className="font-medium text-on-stage">
-                Di perangkatmu (browser)
-              </span>
-              <span aria-hidden="true" className="text-stage-line">
-                ·
-              </span>
-              <span className="mono-slashed tabular">MediaPipe + Web Audio</span>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => {
-                setHasEntered(true);
-                setPlayCount((c) => c + 1);
-              }}
-              className="btn-press inline-flex items-center gap-1.5 h-10 px-3.5 rounded-full border border-stage-line bg-stage-well text-[14px] font-medium text-on-stage hover:border-on-stage-2 cursor-pointer transition-colors"
-            >
-              <RotateCcw
-                size={14}
-                strokeWidth={1.75}
-                absoluteStrokeWidth
-                aria-hidden="true"
-              />
-              <span>Putar ulang</span>
-            </button>
+            <span className="text-[14px] font-medium text-on-stage">
+              Di perangkatmu (browser)
+            </span>
+            <span className="mono-slashed text-[14px] text-on-stage-2 tabular">
+              MediaPipe + Web Audio
+            </span>
           </div>
 
-          <div key={playCount} className="flex flex-col gap-3.5">
+          <div className="flex flex-col gap-3.5">
             {/* TINGKAT 1: Dua sensor lokal berdampingan lega */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-              {/* Kartu A: Wajah titik bit LED + garis sapu */}
-              <div className="rounded-[16px] bg-stage-well border border-stage-line p-4 flex items-center gap-4">
-                <div className="relative rounded-[12px] bg-stage border border-stage-line p-2.5 overflow-hidden shrink-0 flex items-center justify-center">
+              {/* Kotak A: Wajah titik bit LED + garis sapu kontinu */}
+              <div className="rounded-[4px] bg-stage-well border border-stage-line p-4 flex items-center gap-4">
+                <div className="relative rounded-[4px] bg-stage border border-stage-line p-2.5 overflow-hidden shrink-0 flex items-center justify-center">
                   <svg
                     viewBox="0 0 120 128"
                     width="96"
@@ -152,7 +114,7 @@ export function SensorFlowStage() {
                             y={r * 8 + 1}
                             width={5.5}
                             height={5.5}
-                            rx={1.5}
+                            rx={1}
                             fill={
                               isLandmark
                                 ? "var(--stage-segar)"
@@ -165,26 +127,27 @@ export function SensorFlowStage() {
                     )}
                   </svg>
 
-                  {/* Garis sapu pindai bergerak sekali dari atas ke bawah */}
+                  {/* Garis sapu pindai terus berulang saat terlihat di viewport */}
                   <motion.div
                     aria-hidden="true"
-                    initial={
-                      animateNow ? { y: -6, opacity: 0 } : { y: 78, opacity: 0.65 }
-                    }
                     animate={
-                      animateNow
-                        ? { y: [-6, 112, 112], opacity: [0, 1, 0] }
-                        : { y: 78, opacity: 0.65 }
+                      isRunning
+                        ? { y: [4, 108, 4], opacity: [0.4, 1, 0.4] }
+                        : { y: 64, opacity: 0.65 }
                     }
                     transition={
-                      animateNow
-                        ? { duration: 1.9, ease: EASE_OUT }
+                      isRunning
+                        ? {
+                            duration: 2.6,
+                            repeat: Infinity,
+                            ease: EASE_IN_OUT,
+                          }
                         : { duration: 0.01 }
                     }
                     className="pointer-events-none absolute inset-x-1.5 top-0 h-[2px] bg-stage-segar"
                     style={{
                       boxShadow:
-                        "0 0 12px 2px color-mix(in srgb, var(--stage-segar) 75%, transparent)",
+                        "0 0 10px 2px color-mix(in srgb, var(--stage-segar) 70%, transparent)",
                     }}
                   />
                 </div>
@@ -202,8 +165,8 @@ export function SensorFlowStage() {
                 </div>
               </div>
 
-              {/* Kartu B: Cek bising ruangan 5 detik dengan 12 bar LED */}
-              <div className="rounded-[16px] bg-stage-well border border-stage-line p-4 flex flex-col justify-between gap-3">
+              {/* Kotak B: Cek bising ruangan 5 detik dengan 12 bar LED terus bergerak */}
+              <div className="rounded-[4px] bg-stage-well border border-stage-line p-4 flex flex-col justify-between gap-3">
                 <div className="flex items-baseline justify-between gap-2">
                   <span className="text-[15px] font-medium text-on-stage">
                     Cek bising 5 detik
@@ -215,36 +178,35 @@ export function SensorFlowStage() {
 
                 <div
                   aria-hidden="true"
-                  className="h-14 rounded-[10px] bg-stage border border-stage-line px-2.5 py-2 flex items-end gap-1.5"
+                  className="h-14 rounded-[4px] bg-stage border border-stage-line px-2.5 py-2 flex items-end gap-1.5"
                 >
                   {NOISE_BARS.map((bar, idx) => (
                     <motion.span
                       key={bar.id}
-                      initial={{ scaleY: bar.base / 100 }}
                       animate={
-                        animateNow
+                        isRunning
                           ? {
                               scaleY: [
-                                bar.base / 100,
+                                bar.min / 100,
+                                bar.mid / 100,
                                 bar.peak / 100,
-                                (bar.base + 14) / 100,
-                                (bar.peak * 0.85) / 100,
-                                bar.base / 100,
+                                bar.min / 100,
                               ],
                             }
-                          : { scaleY: (bar.peak * 0.72) / 100 }
+                          : { scaleY: (bar.mid * 0.72) / 100 }
                       }
                       transition={
-                        animateNow
+                        isRunning
                           ? {
-                              duration: 1.85,
-                              delay: idx * 0.05,
-                              ease: EASE_OUT,
+                              duration: bar.dur,
+                              repeat: Infinity,
+                              delay: idx * 0.08,
+                              ease: EASE_IN_OUT,
                             }
                           : { duration: 0.01 }
                       }
                       style={{ transformOrigin: "bottom" }}
-                      className={`flex-1 h-full rounded-[3px] ${
+                      className={`flex-1 h-full rounded-[2px] ${
                         idx === 2 || idx === 4 || idx === 7
                           ? "bg-stage-segar"
                           : "bg-stage-cukup"
@@ -259,9 +221,9 @@ export function SensorFlowStage() {
               </div>
             </div>
 
-            {/* BATAS PRIVASI: Video & suara berhenti vs Angka saja melintas */}
+            {/* BATAS PRIVASI: Dinding merah putus-putus vs Jalur "angka saja" terus mengalir */}
             <div className="grid grid-cols-1 sm:grid-cols-[1.35fr_auto] gap-3 items-center">
-              <div className="rounded-[12px] border border-dashed border-accent bg-stage-well px-4 py-2.5 flex items-center gap-3">
+              <div className="rounded-[4px] border border-dashed border-accent bg-stage-well px-4 py-2.5 flex items-center gap-3">
                 <div className="flex items-center gap-1.5 text-accent shrink-0">
                   <CameraOff
                     size={16}
@@ -281,38 +243,34 @@ export function SensorFlowStage() {
                 </span>
               </div>
 
-              <motion.div
-                initial={animateNow ? { opacity: 0.35, y: -4 } : false}
-                animate={{ opacity: 1, y: 0 }}
-                transition={
-                  animateNow
-                    ? { duration: 0.45, delay: 1.0, ease: EASE_OUT }
-                    : { duration: 0.01 }
-                }
-                className="inline-flex items-center justify-center gap-2 rounded-full border border-stage-segar/60 bg-stage-well px-4 py-2 text-[14px] font-medium text-stage-segar whitespace-nowrap"
-              >
+              <div className="inline-flex items-center justify-center gap-2 rounded-[4px] border border-stage-segar/60 bg-stage-well px-4 py-2 text-[14px] font-medium text-stage-segar whitespace-nowrap">
                 <span>angka saja</span>
-                <ArrowDown
-                  size={15}
-                  strokeWidth={1.75}
-                  absoluteStrokeWidth
+                <motion.span
                   aria-hidden="true"
-                />
-              </motion.div>
+                  animate={
+                    isRunning
+                      ? { y: [-2, 3, -2], opacity: [0.65, 1, 0.65] }
+                      : { y: 0, opacity: 1 }
+                  }
+                  transition={
+                    isRunning
+                      ? { duration: 1.8, repeat: Infinity, ease: EASE_OUT }
+                      : { duration: 0.01 }
+                  }
+                  className="inline-flex"
+                >
+                  <ArrowDown
+                    size={15}
+                    strokeWidth={1.75}
+                    absoluteStrokeWidth
+                  />
+                </motion.span>
+              </div>
             </div>
 
             {/* TINGKAT 2: Saran AI hanya menerima ringkasan angka */}
-            <motion.div
-              initial={animateNow ? { opacity: 0.45 } : false}
-              animate={{ opacity: 1 }}
-              transition={
-                animateNow
-                  ? { duration: 0.45, delay: 1.3, ease: EASE_OUT }
-                  : { duration: 0.01 }
-              }
-              className="rounded-[16px] bg-stage-well border border-stage-line p-4 grid grid-cols-1 sm:grid-cols-[auto_1fr] gap-4 items-center"
-            >
-              <div className="rounded-[10px] bg-stage border border-stage-line px-3.5 py-2.5 mono-slashed text-[14px] text-stage-segar leading-[1.55] tabular whitespace-nowrap">
+            <div className="rounded-[4px] bg-stage-well border border-stage-line p-4 grid grid-cols-1 sm:grid-cols-[auto_1fr] gap-4 items-center">
+              <div className="rounded-[4px] bg-stage border border-stage-line px-3.5 py-2.5 mono-slashed text-[14px] text-stage-segar leading-[1.55] tabular whitespace-nowrap">
                 lelah: 62
                 <br />
                 bising: sedang
@@ -332,7 +290,7 @@ export function SensorFlowStage() {
                   jam 15.00.”
                 </p>
               </div>
-            </motion.div>
+            </div>
           </div>
         </div>
       </Stage>

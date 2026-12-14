@@ -304,7 +304,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   style={{
                     transformOrigin: "var(--radix-popover-content-transform-origin)",
                   }}
-                  className="z-50 w-64 rounded-[12px] bg-surface border border-border shadow-float p-3 flex flex-col gap-1"
+                  className="z-50 w-64 rounded-[4px] bg-surface border border-border shadow-float p-3 flex flex-col gap-1"
                 >
                   <div className="px-2 py-2 border-b border-border">
                     {shownAccountName ? (
@@ -323,7 +323,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                       setAccountOpen(false);
                       setDemoConfirmOpen(true);
                     }}
-                    className="md:hidden text-left px-2 py-2.5 rounded-[8px] text-[15px] text-ink hover:bg-bg cursor-pointer"
+                    className="md:hidden text-left px-2 py-2.5 rounded-[4px] text-[15px] text-ink hover:bg-bg cursor-pointer"
                   >
                     Mode demo
                   </button>
@@ -332,7 +332,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                     <Link
                       href="/admin"
                       onClick={() => setAccountOpen(false)}
-                      className="px-2 py-2.5 rounded-[8px] text-[15px] text-ink hover:bg-bg no-underline"
+                      className="px-2 py-2.5 rounded-[4px] text-[15px] text-ink hover:bg-bg no-underline"
                     >
                       Panel admin
                     </Link>
@@ -358,7 +358,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                     <button
                       type="button"
                       onClick={requestSignOut}
-                      className="text-left px-2 py-2.5 rounded-[8px] text-[15px] text-accent-text hover:bg-bg cursor-pointer"
+                      className="text-left px-2 py-2.5 rounded-[4px] text-[15px] text-accent-text hover:bg-bg cursor-pointer"
                     >
                       Keluar
                     </button>
@@ -366,7 +366,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                     <Link
                       href="/auth"
                       onClick={() => setAccountOpen(false)}
-                      className="px-2 py-2.5 rounded-[8px] text-[15px] font-medium text-ink hover:bg-bg no-underline"
+                      className="px-2 py-2.5 rounded-[4px] text-[15px] font-medium text-ink hover:bg-bg no-underline"
                     >
                       Masuk atau daftar
                     </Link>

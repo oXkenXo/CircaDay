@@ -7,7 +7,7 @@ import { Character, type CharacterExpression } from "@/components/battery/Charac
 import { LandingHero } from "@/components/landing/LandingHero";
 import { AccountPanel } from "@/components/settings/AccountPanel";
 import { Button } from "@/components/ui/Button";
-import { SectionDivider } from "@/components/ui/SectionDivider";
+import { Panel } from "@/components/ui/Panel";
 import { Stage } from "@/components/ui/Stage";
 import { ValueToken } from "@/components/ui/ValueToken";
 import { DEFAULT_SCENARIOS } from "@/lib/cms/fallback";
@@ -186,15 +186,20 @@ describe("Komponen UI: Character 8 ekspresi & Stage + ValueToken (DESIGN v2)", (
     expect(screen.getByRole("button", { name: "07.00" }).getAttribute("aria-expanded")).toBe("true");
   });
 
-  it("merender 3 varian SectionDivider (ticks, wave, notch) sebagai role separator", () => {
-    render(
+  it("merender Stage bersudut terpotong (DESIGN 4.7) dan Panel radius tegas 4px tanpa motif", () => {
+    const { container } = render(
       <div>
-        <SectionDivider variant="ticks" accentDot />
-        <SectionDivider variant="wave" />
-        <SectionDivider variant="notch" />
+        <Stage ariaLabel="Panggung bentuk tegas" offsetBlock batteryTerminal>
+          <p>Isi panggung</p>
+        </Stage>
+        <Panel title="Panel tegas">
+          <p>Isi panel</p>
+        </Panel>
       </div>,
     );
-    expect(screen.getAllByRole("separator").length).toBe(3);
+    expect(container.querySelector(".stage-chamfer-frame")).toBeTruthy();
+    expect(container.querySelector(".stage-terminal")).toBeTruthy();
+    expect(container.querySelector(".rounded-\\[4px\\]")).toBeTruthy();
   });
 });
 

@@ -537,7 +537,7 @@ export function AdminClient() {
                     : { duration: 0.16, ease: EASE_OUT }
                 }
               >
-                <Panel motif="grid-corner">
+                <Panel>
                   <div className="flex flex-col gap-5">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div className="flex items-baseline gap-2.5">
@@ -688,7 +688,7 @@ export function AdminClient() {
                     : { duration: 0.16, ease: EASE_OUT }
                 }
               >
-                <Panel motif="dial">
+                <Panel>
                   <div className="flex flex-col gap-5">
                     <div className="flex items-baseline gap-2.5">
                       <span className="mono-slashed text-[14px] text-ink-2">
@@ -819,7 +819,7 @@ export function AdminClient() {
                     : { duration: 0.16, ease: EASE_OUT }
                 }
               >
-                <Panel motif="wave">
+                <Panel>
                   <div className="flex flex-col gap-5">
                     <div className="flex items-baseline gap-2.5">
                       <span className="mono-slashed text-[14px] text-ink-2">
@@ -1085,7 +1085,7 @@ export function AdminClient() {
                 className="flex flex-col gap-6"
               >
                 {dailyStats.length > 0 ? (
-                  <Panel motif="grid-corner">
+                  <Panel>
                     <div className="flex flex-col gap-4">
                       <div className="flex items-baseline gap-2.5">
                         <span className="mono-slashed text-[14px] text-ink-2">
@@ -1146,7 +1146,7 @@ export function AdminClient() {
                   </Panel>
                 ) : null}
 
-                <Panel motif="wave">
+                <Panel>
                   <div className="flex flex-col gap-4">
                     <div className="flex items-baseline gap-2.5">
                       <span className="mono-slashed text-[14px] text-ink-2">

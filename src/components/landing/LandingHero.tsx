@@ -129,11 +129,12 @@ export function LandingHero() {
             </div>
           </div>
 
-          {/* Kolom 6–12 (desktop): Bintang = Panggung instrumen stage-hero (G7 shared element) */}
-          <div className="col-span-4 md:col-span-8 lg:col-span-7 min-w-0">
+          {/* Kolom 6–12 (desktop): Bintang = Panggung instrumen + blok offset band 12px (DESIGN 4.7) */}
+          <div className="col-span-4 md:col-span-8 lg:col-span-7 min-w-0 lg:mb-3">
             <ViewTransition name="panggung" share="morph" default="none">
             <Stage
               ariaLabel="Simulator baterai contoh di halaman utama"
+              offsetBlock
               className="!p-5 sm:!p-7 lg:!p-8"
             >
               <div className="flex flex-col gap-4 sm:gap-5">
@@ -310,14 +311,13 @@ export function LandingHero() {
           </div>
         </div>
 
-        {/* Satu baris alur KONDISIMU → ENERGIMU → LAKUKAN INI (tautan anchor, bukan kartu) */}
+        {/* Satu baris alur KONDISIMU → ENERGIMU → LAKUKAN INI (tautan anchor tanpa nomor indeks, bukan kartu) */}
         <nav
           aria-label="Alur singkat memakai CircaDay"
-          className="pt-4 border-t border-border"
+          className="pt-5 border-t border-border"
         >
           <ol className="flex flex-col md:flex-row md:items-center gap-2 md:gap-5 text-[15px] text-ink-2">
             <li className="flex items-center gap-2">
-              <span className="mono-slashed text-[14px] text-ink-2">01</span>
               <a
                 href="#sensor"
                 className="font-medium text-ink link-clean whitespace-nowrap"
@@ -325,14 +325,13 @@ export function LandingHero() {
                 Ceritakan harimu
               </a>
               <span className="hidden lg:inline text-[14px] text-ink-2">
-                (rutinitas atau scan wajah 10 dtk)
+                (rutinitas atau scan wajah 10 detik)
               </span>
             </li>
             <li className="hidden md:flex items-center text-ink-2/60" aria-hidden="true">
               <ArrowRight size={15} strokeWidth={1.75} absoluteStrokeWidth />
             </li>
             <li className="flex items-center gap-2">
-              <span className="mono-slashed text-[14px] text-ink-2">02</span>
               <a
                 href="#cara-kerja"
                 className="font-medium text-ink link-clean whitespace-nowrap"
@@ -344,7 +343,6 @@ export function LandingHero() {
               <ArrowRight size={15} strokeWidth={1.75} absoluteStrokeWidth />
             </li>
             <li className="flex items-center gap-2">
-              <span className="mono-slashed text-[14px] text-ink-2">03</span>
               <a
                 href="#perubahan"
                 className="font-medium text-ink link-clean whitespace-nowrap"

@@ -5,6 +5,16 @@ Format: tanggal · keputusan · alasan · dampak.
 
 ---
 
+### 2026-12-14 · Langkah 1 (Global + Landing): implementasi bentuk tegas 4px/4.7, tanpa motif/divider/nomor, & gerak tidak kaku 9.4–9.6
+- **Keputusan**:
+  1. **Radius tegas 4px & sudut terpotong tanpa memotong tooltip (`globals.css`, `Stage.tsx`, `Panel.tsx`)**: `Stage` memisahkan lapisan latar ber-`clip-path` (`.stage-chamfer-frame`, potong kanan atas 16px desktop / 12px mobile + garis tepi miring 1px utuh di tema malam via `::after`) dari wadah konten `relative z-10`, sehingga tooltip baterai, popover, cincin fokus, dan kutub baterai (`batteryTerminal` 8×48px di CTA akhir) tidak pernah terpotong. `Panel` memakai `rounded-[4px]` murni tanpa `motif`; `Sheet`/`Toast`/`ValueToken`/`TimeInput`/`PrivacyDiagram` diselaraskan ke 4px/6px; `SectionDivider.tsx` dihapus seluruhnya dari repo.
+  2. **Interpolasi warna bit RGB 220ms di `Character.tsx` + `layoutId` `SPRING_SNAP` di `CharacterPlayground.tsx` & `EnergyBalance.tsx`**: warna 600 bit LED pada kanvas kini berinterpolasi RGB secara kontinu (`curRgb → targetRgb`) bersamaan dengan morf wajah M12 dan fisika air 1D, sehingga saat mengganti ekspresi atau menggeser slider melewati batas zona tidak ada 1 frame pun yang melompat.
+  3. **`SensorFlowStage.tsx` berulang terus (DESIGN 9.4)**: garis sapu wajah LED, 12 bar bising, dan aliran `"angka saja ↓"` kini berjalan kontinu (`repeat: Infinity`) dan otomatis menjeda saat keluar viewport (`IntersectionObserver`), tab tersembunyi (`useTabVisible`), atau `prefers-reduced-motion`.
+  4. **Batas bawah ukuran satuan `RollingNumber.tsx`**: satuan `%` memakai `text-[max(14px,0.45em)]` agar tetap proporsional 45% pada angka panggung besar (`104px`/`48px`) namun tidak pernah turun di bawah `14px` pada angka sedang (`18px`).
+  5. **Kinerja G6**: uji Chrome CDP dengan CPU 4× lebih lambat mencatat **`141,5 fps`** (`≥ 50 fps`), `minFont: 14`, `sub14: []`, `consoleErrors: []`, tinggi `1440px` = `6167px` (`+550px` dari `7342cfa`), overflow mobile `375px` = `0px`.
+- **Alasan**: Menjawab seluruh 9 keluhan pemilik proyek pada revisi 14 Des (`1d1d061`) dan memastikan standar visual + gerak tidak kaku berlaku seragam sebelum masuk Langkah 2 (`/hari-ini`).
+- **Dampak**: Seluruh 127/127 test, `tsc --noEmit`, `eslint`, dan `next build` (23/23 rute) hijau; review lengkap di `docs/epics/EPIC-review.md` dan media bukti di `docs/epics/EPIC/landing/`.
+
 ### 2026-12-14 · Revisi bentuk & gerak: sudut tegas, tanpa motif/SectionDivider/nomor indeks, tidak ada yang kaku
 - **Keputusan (permintaan pemilik proyek):**
   1. Radius wadah turun ke 4px (sheet/modal 6px). Tombol, penanda, baterai, sel, dan tokoh tetap bulat (DESIGN 4.2).

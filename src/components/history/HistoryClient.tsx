@@ -10,7 +10,6 @@ import { Character } from "@/components/battery/Character";
 import type { TrendPoint } from "@/components/history/TrendChart";
 import { Button } from "@/components/ui/Button";
 import { Panel } from "@/components/ui/Panel";
-import { SectionDivider } from "@/components/ui/SectionDivider";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { Sheet } from "@/components/ui/Sheet";
 import { SourceLabel } from "@/components/ui/SourceLabel";
@@ -296,7 +295,7 @@ export function HistoryClient() {
   if (entries.length === 0) {
     return (
       <div className="mx-auto max-w-[680px] px-4 md:px-6 py-14 lg:py-20">
-        <Panel motif="wave">
+        <Panel>
           <div className="py-6 flex flex-col items-center text-center gap-5">
             <Character
               zone="Stabil"
@@ -384,7 +383,7 @@ export function HistoryClient() {
       {/* =================================================================
           BINTANG (FRONTEND 8.5 & DESIGN 12): PANGGUNG PETA ENERGI 7×24
          ================================================================= */}
-      <Stage ariaLabel="Peta energi 7 hari kali 24 jam" motif="dial">
+      <Stage ariaLabel="Peta energi 7 hari kali 24 jam">
         <div className="flex flex-col gap-5">
           <div className="flex flex-wrap items-baseline justify-between gap-3">
             <div className="flex flex-col gap-1">
@@ -570,14 +569,14 @@ export function HistoryClient() {
         </div>
       </Stage>
 
-      <SectionDivider variant="ticks" accentDot />
+      <hr className="border-t border-border" />
 
       {/* =================================================================
           AREA TREN & RINGKASAN: SPLIT 8/4 SEJAJAR IMPAS (`items-stretch`)
          ================================================================= */}
       <div className="grid grid-cols-4 md:grid-cols-8 lg:grid-cols-12 gap-6 items-stretch">
         <div className="col-span-4 md:col-span-8 lg:col-span-8 flex flex-col">
-          <Panel id="tren-energi" motif="wave" className="flex-1 flex flex-col">
+          <Panel id="tren-energi" className="flex-1 flex flex-col">
             <div className="flex flex-col gap-4 flex-1 justify-between">
               <div className="flex items-baseline justify-between gap-3">
                 <div className="flex items-baseline gap-2.5">
@@ -616,7 +615,6 @@ export function HistoryClient() {
         <div className="col-span-4 md:col-span-8 lg:col-span-4 flex flex-col">
           <Panel
             id="ringkasan-angka"
-            motif="grid-corner"
             className="flex-1 flex flex-col"
           >
             <div className="flex flex-col gap-4 flex-1 justify-between">
@@ -668,7 +666,7 @@ export function HistoryClient() {
         </div>
       </div>
 
-      <SectionDivider variant="wave" />
+      <hr className="border-t border-border" />
 
       {/* =================================================================
           KOLOM SEMPIT 760px: POLA MINGGU INI (FR-27)
@@ -726,13 +724,13 @@ export function HistoryClient() {
         </Panel>
       </div>
 
-      <SectionDivider variant="notch" />
+      <hr className="border-t border-border" />
 
       {/* =================================================================
           ARSIP HARIAN LEBAR PENUH (FR-30) + TAUTAN SOROTAN PETA + M19
          ================================================================= */}
       <LayoutGroup id="history-archive">
-        <Panel id="arsip-harian" motif="dial">
+        <Panel id="arsip-harian">
           <div className="flex flex-col gap-4">
             <div className="flex items-baseline gap-2.5">
               <span className="mono-slashed text-[14px] text-ink-2">05</span>
