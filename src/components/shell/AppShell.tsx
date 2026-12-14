@@ -210,13 +210,13 @@ export function AppShell({ children }: { children: ReactNode }) {
         Lewati ke isi
       </a>
 
-      {/* Top Bar — 64px sticky (FRONTEND.md 7) */}
+      {/* Top Bar — 56px mobile, 64px desktop sticky (FRONTEND.md 7) */}
       <header
-        className={`sticky top-0 z-40 h-16 bg-bg transition-colors duration-[var(--dur-fast)] ${
+        className={`sticky top-0 z-40 h-14 md:h-16 bg-bg transition-colors duration-[var(--dur-fast)] ${
           scrolled ? "border-b border-border" : "border-b border-transparent"
         }`}
       >
-        <div className="mx-auto max-w-[1120px] h-full px-4 md:px-6 lg:px-8 flex items-center justify-between gap-4">
+        <div className="mx-auto max-w-[1200px] h-full px-4 md:px-6 lg:px-8 flex items-center justify-between gap-4">
           <div className="flex items-center gap-8">
             <Link
               href="/hari-ini"
@@ -258,7 +258,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <button
               type="button"
               onClick={() => setDemoConfirmOpen(true)}
-              className="hidden md:inline-flex items-center min-h-11 px-1 text-[15px] font-medium text-ink link-clean cursor-pointer"
+              className="hidden md:inline-flex items-center min-h-11 px-1 text-[15px] font-medium text-ink btn-text-clean cursor-pointer"
             >
               Mode demo
             </button>
@@ -357,7 +357,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       {/* Pita Mode Demo aktif (FRONTEND.md 8.1 & 13) */}
       {isDemoMode ? (
         <div className="bg-surface border-b border-border">
-          <div className="mx-auto max-w-[1120px] px-4 md:px-6 lg:px-8 py-2.5 flex flex-wrap items-center justify-between gap-3">
+          <div className="mx-auto max-w-[1200px] px-4 md:px-6 lg:px-8 py-2.5 flex flex-wrap items-center justify-between gap-3">
             <p className="text-[14px] text-ink">
               Sedang memakai data contoh 7 hari.
             </p>
@@ -382,7 +382,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       {/* Footer status sistem (FR-41) + disclaimer medis (FR-43) + Tentang CircaDay */}
       {!isAdminPage ? (
         <footer className="border-t border-border bg-bg pb-[calc(80px+env(safe-area-inset-bottom))] md:pb-8 pt-6">
-          <div className="mx-auto max-w-[1120px] px-4 md:px-6 lg:px-8 flex flex-col gap-1.5 text-[14px] text-ink-2">
+          <div className="mx-auto max-w-[1200px] px-4 md:px-6 lg:px-8 flex flex-col gap-1.5 text-[14px] text-ink-2">
             <p>
               Sensor: di perangkat · Saran:{" "}
               {aiSource === "ai" ? (

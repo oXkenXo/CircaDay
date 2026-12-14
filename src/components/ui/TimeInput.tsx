@@ -1,5 +1,6 @@
 "use client";
 
+import { ChevronDown } from "lucide-react";
 import { formatHour, QUARTER_HOUR_OPTIONS } from "@/lib/format";
 
 interface TimeInputProps {
@@ -36,19 +37,28 @@ export function TimeInput({
       <label htmlFor={id} className="text-[15px] font-medium text-ink">
         {label}
       </label>
-      <select
-        id={id}
-        value={normalized}
-        onChange={(e) => onChange(Number(e.target.value))}
-        aria-invalid={error ? true : undefined}
-        className="h-12 w-full rounded-[10px] border border-border bg-surface px-3 text-[15px] text-ink tabular cursor-pointer"
-      >
-        {options.map((opt) => (
-          <option key={opt} value={opt}>
-            {formatHour(opt)}
-          </option>
-        ))}
-      </select>
+      <div className="relative">
+        <select
+          id={id}
+          value={normalized}
+          onChange={(e) => onChange(Number(e.target.value))}
+          aria-invalid={error ? true : undefined}
+          className="h-12 w-full appearance-none rounded-[10px] border border-border bg-surface pl-3.5 pr-10 text-[15px] text-ink tabular cursor-pointer transition-colors hover:border-ink-2"
+        >
+          {options.map((opt) => (
+            <option key={opt} value={opt}>
+              {formatHour(opt)}
+            </option>
+          ))}
+        </select>
+        <ChevronDown
+          size={16}
+          strokeWidth={1.75}
+          absoluteStrokeWidth
+          aria-hidden="true"
+          className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-ink-2"
+        />
+      </div>
       {error ? (
         <p className="text-[14px] text-accent-text" role="alert">
           {error}

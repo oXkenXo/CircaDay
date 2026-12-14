@@ -3,9 +3,13 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Battery24 } from "@/components/battery/Battery24";
+import { Character, type CharacterExpression } from "@/components/battery/Character";
 import { LandingHero } from "@/components/landing/LandingHero";
 import { AccountPanel } from "@/components/settings/AccountPanel";
 import { Button } from "@/components/ui/Button";
+import { SectionDivider } from "@/components/ui/SectionDivider";
+import { Stage } from "@/components/ui/Stage";
+import { ValueToken } from "@/components/ui/ValueToken";
 import { DEFAULT_SCENARIOS } from "@/lib/cms/fallback";
 import { simulate } from "@/lib/engine/engine";
 import { useProfileStore } from "@/lib/stores/profileStore";
@@ -86,13 +90,18 @@ describe("Komponen UI: Battery24 (FRONTEND.md 9.1)", () => {
     expect(cells[0].getAttribute("tabindex")).toBe("0");
     expect(cells[1].getAttribute("tabindex")).toBe("-1");
 
-    // Roving tabindex: ArrowRight memindahkan fokus ke sel ke-2
+    // Roving tabindex: ArrowRight memindahkan fokus ke sel ke-2 dan clamp di ujung 0..23
+    fireEvent.keyDown(cells[0], { key: "ArrowLeft" });
+    expect(cells[0].getAttribute("tabindex")).toBe("0");
+
     fireEvent.keyDown(cells[0], { key: "ArrowRight" });
     expect(cells[1].getAttribute("tabindex")).toBe("0");
     expect(cells[0].getAttribute("tabindex")).toBe("-1");
 
-    // End memindahkan ke sel ke-24, Home kembali ke sel pertama
+    // End memindahkan ke sel ke-24 (clamp saat ArrowRight), Home kembali ke sel pertama
     fireEvent.keyDown(cells[1], { key: "End" });
+    expect(cells[23].getAttribute("tabindex")).toBe("0");
+    fireEvent.keyDown(cells[23], { key: "ArrowRight" });
     expect(cells[23].getAttribute("tabindex")).toBe("0");
     fireEvent.keyDown(cells[23], { key: "Home" });
     expect(cells[0].getAttribute("tabindex")).toBe("0");
@@ -100,6 +109,92 @@ describe("Komponen UI: Battery24 (FRONTEND.md 9.1)", () => {
     // Tabel aksesibilitas untuk pembaca layar memiliki 24 baris
     const tableRows = container.querySelectorAll("table.sr-only tbody tr");
     expect(tableRows.length).toBe(24);
+  });
+
+  it("penanda kopi, HP off, dan tidur siang bisa digeser lewat keyboard (role=slider, K9)", () => {
+    const preset = DEFAULT_SCENARIOS[0].payload;
+    const sim = simulate(preset);
+    const onCoffee = vi.fn();
+    const onScreenOff = vi.fn();
+    const onNap = vi.fn();
+
+    render(
+      <Battery24
+        result={sim}
+        compareResult={sim}
+        bedTime={preset.bedTime}
+        screenOffTime={23}
+        lastCaffeineTime={16}
+        napTime={13}
+        napMinutes={15}
+        whatIfActive
+        variant="full"
+        onCoffeeChange={onCoffee}
+        onScreenOffChange={onScreenOff}
+        onNapChange={onNap}
+      />,
+    );
+
+    const coffeeSlider = screen.getByRole("slider", {
+      name: "Jam kopi terakhir",
+    });
+    fireEvent.keyDown(coffeeSlider, { key: "ArrowLeft" });
+    expect(onCoffee).toHaveBeenCalledWith(15.75);
+    fireEvent.keyDown(coffeeSlider, { key: "ArrowLeft", shiftKey: true });
+    expect(onCoffee).toHaveBeenCalledWith(15);
+    fireEvent.keyDown(coffeeSlider, { key: "PageDown" });
+    expect(onCoffee).toHaveBeenCalledWith(15);
+    fireEvent.keyDown(coffeeSlider, { key: "Home" });
+    expect(onCoffee).toHaveBeenCalledWith(null);
+
+    const screenSlider = screen.getByRole("slider", { name: "Jam HP off" });
+    fireEvent.keyDown(screenSlider, { key: "ArrowLeft" });
+    expect(onScreenOff).toHaveBeenCalledWith(22.75);
+    fireEvent.keyDown(screenSlider, { key: "ArrowLeft", shiftKey: true });
+    expect(onScreenOff).toHaveBeenCalledWith(22);
+
+    const napSlider = screen.getByRole("slider", { name: "Durasi tidur siang" });
+    fireEvent.keyDown(napSlider, { key: "ArrowRight" });
+    expect(onNap).toHaveBeenCalledWith({ time: 13, minutes: 20 });
+  });
+});
+
+describe("Komponen UI: Character 8 ekspresi & Stage + ValueToken (DESIGN v2)", () => {
+  it("merender ID clipPath unik per instance dan seluruh 8 ekspresi DESIGN 8.2", () => {
+    const expressions: CharacterExpression[] = [
+      "Segar",
+      "Cukup",
+      "Lelah",
+      "Habis",
+      "Lega",
+      "Kaget",
+      "Berpikir",
+      "Malu",
+    ];
+    const { container } = render(
+      <Stage ariaLabel="Panggung uji">
+        {expressions.map((expr) => (
+          <Character key={expr} zone="Puncak" fill={85} size={96} expression={expr} />
+        ))}
+        <ValueToken selected>07.00</ValueToken>
+      </Stage>,
+    );
+    const clipPaths = container.querySelectorAll("clipPath");
+    expect(clipPaths.length).toBe(8);
+    expect(new Set(Array.from(clipPaths).map((c) => c.id)).size).toBe(8);
+    expect(container.querySelector(".stage-surface")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "07.00" }).getAttribute("aria-expanded")).toBe("true");
+  });
+
+  it("merender 3 varian SectionDivider (ticks, wave, notch) sebagai role separator", () => {
+    render(
+      <div>
+        <SectionDivider variant="ticks" accentDot />
+        <SectionDivider variant="wave" />
+        <SectionDivider variant="notch" />
+      </div>,
+    );
+    expect(screen.getAllByRole("separator").length).toBe(3);
   });
 });
 

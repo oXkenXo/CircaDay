@@ -6,9 +6,17 @@ import type { CaffeineSensitivity, Chronotype } from "@/lib/engine/engine";
 
 export type ThemePreference = "light" | "dark" | "auto";
 
+export interface ThemeTransitionOptions {
+  /** Titik asal gelombang transisi (otomatis diambil dari tombol aktif bila kosong) */
+  origin?: { x: number; y: number };
+  /** Callback sinkron (mis. flushSync state React) agar tombol & tema berganti dalam 1 frame */
+  onCommit?: () => void;
+}
+
 export function applyThemeToDocument(
   theme: ThemePreference,
   screenOffHour = 22,
+  options?: ThemeTransitionOptions,
 ): void {
   if (typeof window === "undefined") return;
   try {
@@ -26,14 +34,79 @@ export function applyThemeToDocument(
     resolved = currentDecimal >= screenOffHour || currentDecimal < 5 ? "dark" : "light";
   }
 
-  document.documentElement.dataset.theme = resolved;
-  const metaTheme = document.querySelector('meta[name="theme-color"]');
-  if (metaTheme) {
-    const bgToken = getComputedStyle(document.documentElement)
-      .getPropertyValue("--bg")
-      .trim();
-    if (bgToken) metaTheme.setAttribute("content", bgToken);
+  const root = document.documentElement;
+  const prevTheme = root.dataset.theme || "light";
+  const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+
+  const commit = () => {
+    options?.onCommit?.();
+    root.dataset.theme = resolved;
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) {
+      const bgToken = getComputedStyle(root)
+        .getPropertyValue("--bg")
+        .trim();
+      if (bgToken) metaTheme.setAttribute("content", bgToken);
+    }
+  };
+
+  // GPU Radial Clip-Path View Transition: sapuan mulus 520ms dari tombol aktif di kompositor GPU (60/120fps, 0 lag)
+  const docWithVT = document as Document & {
+    startViewTransition?: (cb: () => void) => { ready?: Promise<void> };
+  };
+  if (
+    prevTheme &&
+    prevTheme !== resolved &&
+    !reduceMotion &&
+    typeof docWithVT.startViewTransition === "function"
+  ) {
+    let x = options?.origin?.x;
+    let y = options?.origin?.y;
+    if (x === undefined || y === undefined) {
+      const activeEl = document.activeElement;
+      if (activeEl instanceof HTMLElement && activeEl !== document.body) {
+        const rect = activeEl.getBoundingClientRect();
+        if (rect.width > 0 && rect.height > 0) {
+          x = rect.left + rect.width / 2;
+          y = rect.top + rect.height / 2;
+        }
+      }
+    }
+    const cx = x ?? window.innerWidth * 0.85;
+    const cy = y ?? 80;
+    const endRadius = Math.hypot(
+      Math.max(cx, window.innerWidth - cx),
+      Math.max(cy, window.innerHeight - cy),
+    );
+
+    try {
+      const vt = docWithVT.startViewTransition(commit);
+      vt?.ready
+        ?.then(() => {
+          root.animate(
+            {
+              clipPath: [
+                `circle(0px at ${cx.toFixed(1)}px ${cy.toFixed(1)}px)`,
+                `circle(${endRadius.toFixed(1)}px at ${cx.toFixed(1)}px ${cy.toFixed(1)}px)`,
+              ],
+            },
+            {
+              duration: 520,
+              easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+              pseudoElement: "::view-transition-new(root)",
+            },
+          );
+        })
+        .catch(() => {
+          // Abaikan bila transisi dibatalkan oleh klik cepat berikutnya
+        });
+      return;
+    } catch {
+      // Fallback langsung bila transisi sebelumnya masih aktif
+    }
   }
+
+  commit();
 }
 
 interface ProfileState {

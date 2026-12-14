@@ -84,8 +84,8 @@ garis rambut. Kehangatan datang dari tokoh baterai, bahasa, dan gerak yang berpe
 | `ink` | `#1F2E29` | Teks utama, ikon, tombol utama | 13,1:1 di `bg` |
 | `ink-2` | `#546962` | Teks sekunder, label, metadata | 5,4:1 di `bg` |
 | `on-ink` | `#FFFFFF` | Teks di atas tombol `ink` | 14,7:1 |
-| `accent` | `#EE7F62` | Tanda mendesak kecil, sel Kehabisan di panggung, isi tokoh saat Kritis | — |
-| `accent-text` | `#B34A30` | Teks/angka mendesak di permukaan terang | 4,9:1 di `bg` |
+| `accent` | `#D9363E` | Merah pekat (*crimson*): tanda mendesak, sel Kehabisan di panggung, isi tokoh saat Kritis | ≥ 3,4:1 (angka besar di `stage`) |
+| `accent-text` | `#9E1B24` | Teks/angka mendesak merah pekat di permukaan terang | 7,3:1 di `bg` (WCAG AAA) |
 | `focus` | `#1F2E29` | Cincin fokus 2px + offset 2px di permukaan terang | — |
 
 ### 2.2 Token panggung (permukaan gelap)
@@ -110,13 +110,13 @@ Satu permukaan = satu ramp. **Legenda selalu duduk di permukaan yang sama dengan
 | Puncak | **Segar** | 70–100 | `#3E9A74` | `stage-segar` `#5CCB98` (8,0:1) |
 | Stabil | **Cukup** | 40–69 | `#7CC0A0` | `stage-cukup` `#3A8C6B` (4,0:1) |
 | Rendah | **Mulai lelah** | 25–39 | `#C4E3D3` | `stage-lelah` `#2B5546` (1,9:1, dibantu kilau + label) |
-| Kritis | **Kehabisan** | < 25 | `#F6C9BC` | `accent` `#EE7F62` (6,0:1) |
+| Kritis | **Kehabisan** | < 25 | `#DF4A52` | `accent` `#D9363E` (merah pekat) |
 | (tidur) | **Tidur** | — | `#E3EAF3` | `stage-tidur` `#1F2B33` + arsir miring `stage-line` |
 
-- Ramp panggung mengikuti intuisi **"makin terang, makin bertenaga"**, dan Kehabisan menyala koral. Ramp terang dipakai di permukaan putih (mini baterai di daftar, isi tokoh, pratinjau admin).
+- Ramp panggung mengikuti intuisi **"makin terang, makin bertenaga"**, dan Kehabisan menyala **merah pekat (*crimson*)**. Ramp terang dipakai di permukaan putih (mini baterai di daftar, isi tokoh, pratinjau admin).
 - Kode dan API tetap memakai istilah PRD (`Puncak`, `Stabil`, `Rendah`, `Kritis`). Label ramah hanya untuk UI.
 - Zona tidak pernah hanya disampaikan lewat warna: selalu ada legenda, tooltip, dan kalimat ringkasan.
-- Tidak ada warna lain. Ungu, biru-ungu, gradasi berwarna, dan warna "brand" tambahan dilarang. Satu-satunya gradasi yang boleh: kilau `sheen` (putih → transparan) di sel.
+- Tidak ada warna lain. Ungu, biru-ungu, gradasi pelangi, dan warna "brand" tambahan dilarang. Pendar *backlit* terkendali hanya diizinkan pada sel & bodi baterai panggung serta puncak bit tokoh memakai `color-mix()` dari token panggung (bukan neon di luar token).
 
 ### 2.4 Proporsi warna per layar
 Kira-kira **70% terang** (`bg`, `surface`) · **20% panggung** (`stage`) · **10% warna zona + koral**.
@@ -132,9 +132,9 @@ Font lewat `next/font/google`, di-host sendiri (CSP `font-src 'self'`). **Gabari
 |---|---|---|---|---|---|---|
 | **Angka panggung** (persen utama) | Gabarito | 104px | 64px | 700 | 0.9 | -0.045em |
 | Judul landing (hanya `/`) | Gabarito | 72px | 40px | 700 | 1.02 | -0.03em |
-| Judul halaman | Gabarito | 44px | 30px | 700 | 1.08 | -0.025em |
+| Judul halaman | Gabarito | 48px | 32px | 700 | 1.04 | -0.032em |
 | Angka sedang (Kesiapan tidur, hasil scan) | Gabarito | 40px | 32px | 700 | 1 | -0.03em |
-| Judul bagian | Gabarito | 24px | 20px | 700 | 1.25 | -0.012em |
+| Judul bagian | Gabarito | 26px | 21px | 700 | 1.2 | -0.022em |
 | Wordmark | Gabarito | 22px | 20px | 700 | 1 | -0.01em |
 | Teks lead (di bawah judul) | Lexend | 19px | 17px | 400 | 1.55 | -0.005em |
 | Teks utama | Lexend | 17px | 16px | 400 | 1.6 | 0 |
@@ -151,7 +151,7 @@ Aturan:
 - Format Indonesia: desimal koma (`4,3%`), jam titik (`16.00`), rentang en dash (`40–69`), minus asli `−`.
 - Panjang baris teks 45–68 karakter (`max-width: 64ch`). Judul `text-wrap: balance`, paragraf `text-wrap: pretty`.
 - Tanda kutip melengkung (“ ” ’), tautan bergaris bawah dengan offset 0.2em, tebal 1px.
-- Hierarki dibuat dari **kontras skala** (minimal 1,5× antar tingkat yang bersebelahan), bukan dari warna.
+- Hierarki dibuat dari **kontras skala** (minimal 1,5× antar tingkat yang bersebelahan) dan **permainan bobot editorial dua tingkat** pada judul (`font-bold text-ink` untuk frasa utama + `font-normal text-ink-2` untuk nuansa pendukung, dapat didampingi indeks tabular `.mono-slashed` `01`, `02`, dst.), bukan dari warna pelangi atau kapital semua.
 
 ---
 
@@ -292,7 +292,7 @@ Sketsa hanya menunjukkan **urutan dan hubungan**, bukan tata letak piksel. Janga
 | ④ | Penunjuk "Sekarang" | Segitiga 8px + garis 2px `on-stage` menembus tepi atas bodi. Label 14px `on-stage-2`. Hanya untuk tanggal hari ini. |
 | ⑤ | Bodi baterai | Tinggi **112px desktop / 80px mobile**. Garis 2px `on-stage-2`, radius 18px, padding 6px, isi `stage-well`. |
 | ⑥ | Tutup | 10×40px di kanan, `on-stage-2`, radius 0 6 6 0. |
-| — | Sel | 24 sel, `flex-1`, radius 6px, jarak 4px (mobile 2px). Warna ramp panggung. **Kilau**: garis 2px `sheen` di dalam sisi atas. **Sel tidur**: `stage-tidur` + arsir 45° 1px tiap 6px `stage-line`. **Sel terpilih**: outline 2px `focus-stage` offset 2px. |
+| — | Sel | 24 sel, `flex-1`, radius 6px, jarak 4px (mobile 2px). Warna ramp panggung penuh *edge-to-edge*. **Matriks bit LED hidup (GPU CSS)**: kisi 5px (`::after`) + gelombang gradasi cahaya berjalan naik via `translate3d` (`::before`, jeda berantai antar sel, kecepatan mengikuti zona) + pendar *backlit* `color-mix()` dari token panggung (bukan blok datar kaku seperti batu bata; mati otomatis saat `prefers-reduced-motion`). **Sel tidur**: `stage-tidur` + arsir 45° 1px tiap 6px `stage-line` (tetap tenang). **Sel terpilih**: outline 2px `focus-stage` offset 2px. |
 | ⑦ | Skala jam | Tick mayor tiap 3 jam (8px, `on-stage-2`), minor tiap jam (4px, `stage-line`). Label tiap 3 jam desktop / 6 jam mobile, 14px tabular. Dimulai dari jam bangun. |
 | ⑧ | Tokoh + angka sedang | Kolom 10–12 panggung. Tokoh bagian 8; di bawahnya "Kesiapan tidur" angka sedang + label. |
 | ⑨ | Penanda | Pegangan pil tinggi 36px, `surface` dengan teks `ink`, ikon 16px + jam. Garis putus-putus naik menembus bodi. Bisa diseret (M7), snap 15 menit, `role="slider"`. Penanda yang bertabrakan pindah ke baris kedua. |
@@ -314,11 +314,14 @@ Sketsa hanya menunjukkan **urutan dan hubungan**, bukan tata letak piksel. Janga
 
 Tokoh adalah **identitas dan suasana hati** CircaDay: logo, favicon, ikon PWA, OG image, keadaan kosong, dan "wajah" setiap perubahan energi. Digambar sendiri sebagai SVG.
 
-### 8.1 Bentuk
-- Badan 92 × 128, putih (`surface`), garis 2,5px `ink`, radius 16px. Tutup `ink` di atas, lebar 35%.
-- Isi dari bawah mengikuti energi saat tidur (min 8%), warna **ramp terang** (badannya putih), Kritis memakai `accent`. Permukaan isi punya garis 2px `sheen`.
-- Wajah: garis dan titik `ink` saja. Tanpa pipi, tangan, kaki, alis, gradasi, 3D.
-- Di panggung, badan putih menjadi titik terang kedua setelah angka. Itu disengaja.
+### 8.1 Bentuk & isi bit menyala
+- Badan 92 × 128, `surface`, garis 2,5px `ink` (saat duduk di panggung gelap `onStage`, tutup atas & garis badan memakai `on-stage-2` agar kontras tegas), radius 16px. Tutup di atas, lebar 35%.
+- **Isi energi 100% kumpulan bit menyala (`20×30` = 600 bit)** di dalam satu `<canvas>` DPR-tajam penuh *edge-to-edge* (tanpa celah pinggir, 0 beban 600 node DOM SVG; ikon mini `< 48px` tetap memakai blok SVG sederhana):
+  - Digerakkan fisika air dangkal 1D (20 kolom, pantul dinding kaca, konservasi volume) + gradasi dither Bayer 4×4 di puncak ombak + gelombang gradasi diagonal yang mengalir naik + spark bit mikro + pendar *glow* terkendali di puncak ombak.
+  - Reaktif terhadap kursor (aduk air tepat di kolom X kursor, tatapan mata ±5px & paralaks mulut 60fps, badan condong lembut).
+- Wajah: garis dan titik `ink` saja di lapisan atas kanvas (selalu tajam). Tanpa pipi, tangan, kaki, alis, stiker 3D.
+- **Saat dipencet/diklik**: tokoh tetap **diam di tempat** (tidak meloncat naik & tidak me-remount SVG; hanya tekan pegas mikro di tempat + percikan air lokal + morf mata/mulut `initial={false}` di posisinya).
+- Di panggung, badan terang menjadi titik terang kedua setelah angka. Itu disengaja.
 
 ### 8.2 Ekspresi (8)
 | Ekspresi | Kapan | Mata | Mulut |
@@ -384,8 +387,8 @@ Pegas Motion (`motion/react`, simpan sebagai konstanta di `src/lib/motion.ts`):
 | M9 | Bonus terbang | Sesi pemulihan selesai | "+8%" melengkung ke tokoh, lalu tokoh Lega (M12) | 480ms | fade |
 | M10 | Tokoh berkedip | Acak tiap 4–7 detik | Mata menutup–membuka; 15% kemungkinan kedip ganda | 140ms | **mati** |
 | M11 | Tokoh bernapas | Terus-menerus, hanya hero landing & panggung `/hari-ini` | Badan `scaleY 1 → 1.015`, origin bawah | 4s per siklus | **mati** |
-| M12 | Tokoh bereaksi | Energi tidur naik/turun ≥ 5 poin, zona berubah | Lega: lompat `translateY(-8px)` `bouncy` + ekspresi Lega 1,2s. Kaget: getar 2px sekali + ekspresi Kaget 0,9s. Lalu morf ke ekspresi zona baru. | 240–1200ms | ekspresi langsung |
-| M13 | Mata mengikuti | Pointer halus bergerak | Pupil bergeser maks 2px | 120ms | mati |
+| M12 | Tokoh bereaksi | Energi tidur naik/turun ≥ 5 poin, goyangan kursor, atau ketukan | Diam di tempat (tanpa remount SVG & tanpa loncat keluar sumbu): tekan pegas mikro `scale 1 → 1.03 → 1` + ekspresi Lega 1,2s (atau getar horizontal 2px + Kaget 0,9s) + percikan bit air lokal. Lalu morf diam di tempat (`initial={false}`) ke ekspresi zona baru. | 220–1200ms | ekspresi langsung |
+| M13 | Mata & badan mengikuti | Pointer halus bergerak | Mata (±5px) & mulut paralaks (0,52×) + badan condong lembut via pegas 60fps di rAF (0 re-render React), terkopel dengan slosh air 20 kolom | 60fps | mati |
 | M14 | Masuk halaman | Muat pertama halaman (bukan saat scroll) | Kepala → panggung → area kerja, `translateY(8px)` + opacity, jeda 60ms antar kelompok | ≤ 400ms | fade 120ms |
 | M15 | Tukar isi | Headline biasa ↔ Gimana kalau, saran baru | Crossfade dengan `blur(2px)` di tengah, `AnimatePresence mode="popLayout"` | 240ms | fade |
 | M16 | Centang | Tugas dicentang | Path centang tergambar 180ms, garis coret judul tergambar kiri → kanan 200ms | 380ms | langsung |
@@ -405,7 +408,9 @@ Pegas Motion (`motion/react`, simpan sebagai konstanta di `src/lib/motion.ts`):
 ### 9.4 Aturan gerak
 - Maks **satu** gerak yang menarik perhatian pada satu waktu. Gerak lain menunggu atau ditiadakan.
 - Semua gerak bisa disela: input baru membatalkan rangkaian yang berjalan dan langsung menampilkan keadaan akhir.
-- Yang boleh berulang terus hanya M10, M11, dan lingkaran napas saat sesi pemulihan. Semuanya berhenti saat tab tersembunyi (`visibilitychange`) dan saat `prefers-reduced-motion`.
+- Yang boleh berulang terus hanya M10, M11, aliran gelombang gradasi bit baterai/tokoh (GPU `translate3d` / kanvas 60fps), dan lingkaran napas saat sesi pemulihan. Semuanya berhenti saat tab tersembunyi (`visibilitychange`) dan saat `prefers-reduced-motion`.
+- **Tanpa elemen muncul mendadak saat klik tombol**: semua elemen kondisional yang muncul/hilang akibat aksi pengguna (tombol `Kembalikan`, pil `Tidur siang`, tooltip sel/penanda, label delta, ganti judul) wajib memakai `AnimatePresence` + transisi tinggi/posisi halus.
+- **Kartu berdampingan wajib sejajar & impas**: grid multi-kolom seperti `6+6` memakai `items-stretch` dan `flex-1` agar ujung atas dan bawah rata sejajar.
 - Tidak ada gerak yang dipicu scroll, parallax, marquee, atau animasi dekoratif di latar.
 - Animasi hanya `transform`, `opacity`, `clip-path`, `background-color`, `stroke-dashoffset`. Tidak menganimasikan `width/height/top/left`.
 - `will-change` hanya selama elemen bergerak, dilepas setelahnya.
@@ -448,7 +453,8 @@ Komponen shadcn/Radix boleh dipakai untuk perilaku dan aksesibilitas; **tampilan
 
 | Komponen | Tampilan |
 |---|---|
-| **Panggung** | `stage`, radius 28px (mobile 20), padding 32/20, `stage-edge`, grid 12 kolom di dalam. Tanpa bayangan. |
+| **Panggung** | `stage`, radius 28px (mobile 20), padding 32/20, `stage-edge`, grid 12 kolom di dalam, motif busur dial tipis 1px opsional (`motif="dial"`) dalam wadah `overflow-hidden` terpisah agar tooltip tidak terpotong. Tanpa bayangan. |
+| **Pembatas antar bagian** | `SectionDivider` (`ticks` skala jam, `wave` kurva sirkadian 1,25px, `notch` baterai mikro 4 sel) bergantian antar section dalam satu halaman; 100% token `border`/`band`/`ink-2`/`accent`. |
 | **Instrumen baterai** | Bagian 7. |
 | **Tombol utama** | Pil 48px, latar `ink`, teks `on-ink` 15/500, padding samping 24px. Di panggung: latar `on-stage`, teks `stage`. Maks satu per area. |
 | **Tombol sekunder** | Pil 48px, `surface`, garis 1px `border`, teks `ink`. Di panggung: transparan, garis `stage-line`, teks `on-stage`. |
@@ -458,14 +464,14 @@ Komponen shadcn/Radix boleh dipakai untuk perilaku dan aksesibilitas; **tampilan
 | **Kontrol bersegmen** | Wadah `band` radius pil, indikator `surface` meluncur (`layoutId`, `snap`). |
 | **Baris daftar** | Min 56px, garis 1px `border` di antaranya, kolom ikon tetap 20px. Tanpa kartu. |
 | **Checkbox** | 22px radius 6px garis 1,5px `ink`; tercentang M16. |
-| **Input** | 48px, radius 12px, label di atas (bukan placeholder), pesan error di bawah `accent-text` + M17. |
+| **Input & Select** | 48px, radius 12px, label di atas (bukan placeholder), pesan error di bawah `accent-text` + M17. Semua `<select>` wajib `appearance-none pl-3.5 pr-10` + ikon `ChevronDown` Lucide 16px di `right-3.5` (simetris, tidak mepet ujung kanan). |
 | **Slider** | Track 4px `border`, isi `ink`, thumb 24px putih garis 2px `ink`, nilai di kanan atas tabular. |
 | **Tooltip / popover** | L4, radius 12px, panah 8px, muncul dari `scale(.96)` + opacity, origin = pemicu. Tooltip berikutnya tanpa jeda. |
 | **Sheet / modal** | L4, radius 18px, latar belakang `rgba(31,46,41,.45)`. Sheet mobile bisa ditarik turun untuk menutup. |
 | **Toast** | Latar `ink`, teks `on-ink`, radius 12px, maks satu aksi teks ("Urungkan"). |
 | **Label sumber AI** | 14px `ink-2` "Dari AI" / "Saran lokal" di samping judul panel. Bukan pil berwarna. |
 | **Status sistem (FR-41)** | 14px `ink-2` di footer, tanpa titik berkedip. |
-| **Panel** | `surface`, garis 1px `border`, radius 18px, padding 24/16, tanpa bayangan, judul di dalam kiri atas. |
+| **Panel** | `surface`, garis 1px `border`, radius 18px, padding 24/16, tanpa bayangan, judul di dalam kiri atas, mendukung motif vektor teknis tipis 1px di sudut (`motif="dial" | "wave" | "grid-corner"`) dalam lapisan `overflow-hidden` terpisah. |
 | **Legenda** | Kotak 12px radius 3px + label 14px, satu baris, jarak 16px, di permukaan yang sama dengan baterainya. |
 | **Skeleton** | Bentuk sama dengan isi akhir, `band` polos, **tanpa shimmer**. Saran AI memuat → tokoh ekspresi Berpikir + "Menyusun saran…". |
 
@@ -554,7 +560,7 @@ Santai dan sopan seperti teman yang paham kesehatan, tanpa menggurui. Pakai **"k
 
 ## 15. Tema malam (FR-35, P2)
 
-Aktif otomatis setelah jam HP off atau dipilih manual. Gelap hangat, rendah cahaya biru. Pergantian tema instan, tanpa sapuan.
+Aktif otomatis setelah jam HP off atau dipilih manual. Gelap hangat, rendah cahaya biru. Pergantian tema memakai **GPU Radial Clip-Path View Transition** (`document.startViewTransition()` + `clip-path: circle(...)` 520ms `cubic-bezier(0.22, 1, 0.36, 1)` dari tombol aktif + `flushSync` atomik di kompositor GPU — bebas lag, **dilarang** memakai `html * { transition }` massal; instan saat `prefers-reduced-motion`).
 
 | Token | Hex | Catatan |
 |---|---|---|
@@ -565,9 +571,9 @@ Aktif otomatis setelah jam HP off atau dipilih manual. Gelap hangat, rendah caha
 | `ink` | `#E6EDEA` | 14,8:1 |
 | `ink-2` | `#9AA9A4` | 7,2:1 |
 | `on-ink` | `#141A1C` | — |
-| `accent` | `#E3876D` | — |
-| `accent-text` | `#F09A80` | 8,1:1 |
-| ramp terang `cell-*` | `#4E9C7C` · `#3B6E5A` · `#2D4A40` · `#6E4137` · `#232E3A` | segar → tidur |
+| `accent` | `#DC3C44` | Merah pekat malam |
+| `accent-text` | `#F27278` | 6,1:1 |
+| ramp terang `cell-*` | `#4E9C7C` · `#3B6E5A` · `#2D4A40` · `#B82B33` · `#232E3A` | segar → tidur |
 | `stage` | `#0D1311` | Hampir sama gelap dengan `bg` (1,1:1), jadi panggung malam **wajib** garis 1px `stage-line` |
 | `stage-well` | `#090E0C` | — |
 | `stage-line` | `#2C3A35` | — |

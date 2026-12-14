@@ -14,9 +14,9 @@ interface SheetProps {
 }
 
 /**
- * Sheet responsif berbasis Radix Dialog (DESIGN.md 8 & FRONTEND.md 9.3):
+ * Sheet responsif berbasis Radix Dialog (DESIGN.md 8 & FRONTEND.md 2 no. 2, 9.3):
  * mobile muncul dari bawah (radius atas 16px, max-h 90svh, safe-area);
- * desktop tampil sebagai dialog tengah 560px.
+ * desktop tampil sebagai dialog tengah 560px dari scale(0.95) + opacity: 0.
  */
 export function Sheet({
   open,
@@ -29,12 +29,11 @@ export function Sheet({
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50 bg-scrim transition-opacity duration-[var(--dur-base)] ease-[var(--ease-out)]" />
+        <Dialog.Overlay className="sheet-overlay fixed inset-0 z-50 bg-scrim" />
         <Dialog.Content
-          className={`fixed z-50 bg-surface shadow-float flex flex-col
-            inset-x-0 bottom-0 max-h-[90svh] rounded-t-[16px] pb-[env(safe-area-inset-bottom)]
-            sm:inset-auto sm:left-1/2 sm:top-1/2 sm:-translate-x-1/2 sm:-translate-y-1/2 sm:w-[calc(100%-32px)] ${maxWidthClass} sm:rounded-[16px] sm:pb-0
-            focus-visible:outline-none`.trim()}
+          className={`sheet-content fixed z-50 bg-surface shadow-float flex flex-col overscroll-contain
+            inset-x-0 bottom-0 max-h-[90svh] rounded-t-[18px] pb-[env(safe-area-inset-bottom)]
+            sm:inset-auto sm:left-1/2 sm:top-1/2 sm:-translate-x-1/2 sm:-translate-y-1/2 sm:w-[calc(100%-32px)] ${maxWidthClass} sm:rounded-[18px] sm:pb-0`.trim()}
         >
           <div className="sm:hidden flex justify-center pt-2.5 pb-1" aria-hidden="true">
             <span className="h-1 w-9 rounded-full bg-border" />
@@ -59,7 +58,7 @@ export function Sheet({
             </Dialog.Close>
           </div>
 
-          <div className="overflow-y-auto px-4 py-4 sm:px-6 sm:py-5">
+          <div className="overflow-y-auto overscroll-contain px-4 py-4 sm:px-6 sm:py-5">
             {children}
           </div>
         </Dialog.Content>

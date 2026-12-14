@@ -1,79 +1,134 @@
 @import "tailwindcss";
 
 /* =====================================================================
-   CircaDay Design Tokens — DESIGN.md (Siang bawaan + Malam [data-theme="dark"])
+   CircaDay Design Tokens — DESIGN.md v2 (“Panggung Instrumen”)
+   Halaman terang (L0 bg) + panggung instrumen gelap (L3 stage).
    Semua abu & tinta condong ke hijau (±150–160°), tanpa hex di komponen.
    ===================================================================== */
 
 :root {
   color-scheme: light;
+
+  /* Permukaan terang (DESIGN 2.1) */
   --bg: #F3F7F5;
+  --band: #E7F0EC;
   --surface: #FFFFFF;
   --border: #DDE5E1;
-  --band: #E7F0EC;
-  --dot: #CFE0D7;
   --ink: #1F2E29;
   --ink-2: #546962;
   --on-ink: #FFFFFF;
+  --accent: #D9363E;
+  --accent-text: #9E1B24;
+  --focus: #1F2E29;
+
+  /* Ramp zona terang — permukaan putih, mini baterai, isi tokoh (DESIGN 2.3 + merah pekat) */
   --cell-segar: #3E9A74;
   --cell-cukup: #7CC0A0;
   --cell-lelah: #C4E3D3;
-  --cell-habis: #F6C9BC;
+  --cell-habis: #DF4A52;
   --cell-tidur: #E3EAF3;
-  --accent: #EE7F62;
-  --accent-text: #B34A30;
-  --focus: #1F2E29;
-  --scrim: rgba(31, 46, 41, 0.4);
+
+  /* Permukaan panggung gelap (DESIGN 2.2) */
+  --stage: #18231F;
+  --stage-well: #111916;
+  --stage-line: #34453E;
+  --on-stage: #EEF4F1;
+  --on-stage-2: #A9BAB3;
+  --focus-stage: #EEF4F1;
+  --sheen: rgba(255, 255, 255, 0.22);
+  --stage-edge: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+
+  /* Ramp zona panggung — terang = bertenaga, Kehabisan = accent (DESIGN 2.3) */
+  --stage-segar: #5CCB98;
+  --stage-cukup: #3A8C6B;
+  --stage-lelah: #2B5546;
+  --stage-tidur: #1F2B33;
+
+  /* L4 Mengambang (DESIGN 4.4 & 11) */
+  --scrim: rgba(31, 46, 41, 0.45);
   --shadow-float: 0 1px 2px rgba(31, 46, 41, 0.06), 0 8px 24px rgba(31, 46, 41, 0.10);
 
-  /* Token gerak — FRONTEND.md 2 */
+  /* Token gerak — DESIGN.md 9.1 */
+  --dur-instant: 80ms;
   --dur-fast: 120ms;
   --dur-select: 180ms;
   --dur-base: 240ms;
-  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-  --ease-in-out: cubic-bezier(0.645, 0.045, 0.355, 1);
+  --dur-move: 320ms;
+  --dur-story: 480ms;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
 }
 
 [data-theme="dark"] {
   color-scheme: dark;
+
+  /* Tema malam (DESIGN 15) */
   --bg: #141A1C;
   --surface: #1B2326;
   --border: #2A3438;
   --band: #182023;
-  --dot: #24322E;
   --ink: #E6EDEA;
   --ink-2: #9AA9A4;
   --on-ink: #141A1C;
+  --accent: #DC3C44;
+  --accent-text: #F27278;
+  --focus: #E6EDEA;
+
   --cell-segar: #4E9C7C;
   --cell-cukup: #3B6E5A;
   --cell-lelah: #2D4A40;
-  --cell-habis: #6E4137;
+  --cell-habis: #B82B33;
   --cell-tidur: #232E3A;
-  --accent: #E3876D;
-  --accent-text: #F09A80;
-  --focus: #E6EDEA;
+
+  --stage: #0D1311;
+  --stage-well: #090E0C;
+  --stage-line: #2C3A35;
+  --on-stage: #EEF4F1;
+  --on-stage-2: #A9BAB3;
+  --focus-stage: #EEF4F1;
+  --sheen: rgba(255, 255, 255, 0.22);
+  --stage-edge: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+
+  --stage-segar: #5CCB98;
+  --stage-cukup: #3A8C6B;
+  --stage-lelah: #2B5546;
+  --stage-tidur: #1F2B33;
+
   --scrim: rgba(10, 14, 15, 0.6);
-  --shadow-float: 0 1px 2px rgba(0, 0, 0, 0.24), 0 8px 24px rgba(0, 0, 0, 0.36);
+  --shadow-float: 0 1px 2px rgba(0, 0, 0, 0.28), 0 8px 24px rgba(0, 0, 0, 0.42);
 }
 
 @theme inline {
   --color-bg: var(--bg);
+  --color-band: var(--band);
   --color-surface: var(--surface);
   --color-border: var(--border);
-  --color-band: var(--band);
-  --color-dot: var(--dot);
   --color-ink: var(--ink);
   --color-ink-2: var(--ink-2);
   --color-on-ink: var(--on-ink);
+  --color-accent: var(--accent);
+  --color-accent-text: var(--accent-text);
+  --color-focus: var(--focus);
+  --color-scrim: var(--scrim);
+
   --color-cell-segar: var(--cell-segar);
   --color-cell-cukup: var(--cell-cukup);
   --color-cell-lelah: var(--cell-lelah);
   --color-cell-habis: var(--cell-habis);
   --color-cell-tidur: var(--cell-tidur);
-  --color-accent: var(--accent);
-  --color-accent-text: var(--accent-text);
-  --color-focus: var(--focus);
-  --color-scrim: var(--scrim);
+
+  --color-stage: var(--stage);
+  --color-stage-well: var(--stage-well);
+  --color-stage-line: var(--stage-line);
+  --color-on-stage: var(--on-stage);
+  --color-on-stage-2: var(--on-stage-2);
+  --color-focus-stage: var(--focus-stage);
+  --color-sheen: var(--sheen);
+
+  --color-stage-segar: var(--stage-segar);
+  --color-stage-cukup: var(--stage-cukup);
+  --color-stage-lelah: var(--stage-lelah);
+  --color-stage-tidur: var(--stage-tidur);
 
   --font-display: var(--font-gabarito), system-ui, sans-serif;
   --font-sans: var(--font-lexend), system-ui, sans-serif;
@@ -82,11 +137,46 @@
   --shadow-float: var(--shadow-float);
 }
 
-html {
-  background-color: var(--bg);
-  color: var(--ink);
-  font-kerning: normal;
-  text-size-adjust: 100%;
+@layer base {
+  html {
+    background-color: var(--bg);
+    color: var(--ink);
+    font-kerning: normal;
+    text-size-adjust: 100%;
+  }
+
+  body {
+    background-color: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-lexend), system-ui, sans-serif;
+    font-size: 16px;
+    font-weight: 400;
+    line-height: 1.6;
+    overflow-x: clip;
+  }
+
+  @media (min-width: 1024px) {
+    body {
+      font-size: 17px;
+    }
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  button,
+  a,
+  input,
+  select,
+  textarea,
+  [role="slider"] {
+    touch-action: manipulation;
+  }
+
+  [id] {
+    scroll-margin-top: 72px;
+  }
 }
 
 @media (pointer: fine) {
@@ -95,68 +185,62 @@ html {
   }
 }
 
-button,
-a,
-input,
-select,
-textarea,
-[role="slider"] {
-  touch-action: manipulation;
-}
+/* =====================================================================
+   Skala tipografi mengalir — DESIGN.md v2 bagian 3
+   ===================================================================== */
 
-body {
-  background-color: var(--bg);
-  color: var(--ink);
-  font-family: var(--font-lexend), system-ui, sans-serif;
-  font-size: 16px;
-  font-weight: 400;
-  line-height: 1.6;
-  overflow-x: clip;
-}
-
-@media (min-width: 1024px) {
-  body {
-    font-size: 17px;
-  }
-}
-
-/* Skala judul mengalir — FRONTEND.md 5.2 no. 5 & DESIGN.md 3 */
-.text-landing-h1 {
+/* Angka panggung: 64px mobile → 104px desktop */
+.text-stage-num {
   font-family: var(--font-gabarito), system-ui, sans-serif;
-  font-size: clamp(2.5rem, 1.6rem + 3.6vw, 4.5rem);
+  font-size: clamp(4rem, 2.75rem + 4vw, 6.5rem);
   font-weight: 700;
-  line-height: 1.05;
-  letter-spacing: -0.025em;
-  text-wrap: balance;
-}
-
-.text-big-num {
-  font-family: var(--font-gabarito), system-ui, sans-serif;
-  font-size: clamp(2rem, 1.4rem + 1.9vw, 3rem);
-  font-weight: 700;
-  line-height: 1.08;
-  letter-spacing: -0.02em;
+  line-height: 0.9;
+  letter-spacing: -0.045em;
   font-variant-numeric: tabular-nums;
 }
 
+/* Judul landing: 40px mobile → 72px desktop */
+.text-landing-h1 {
+  font-family: var(--font-gabarito), system-ui, sans-serif;
+  font-size: clamp(2.5rem, 1.5rem + 3.2vw, 4.5rem);
+  font-weight: 700;
+  line-height: 1.02;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+/* Judul halaman: 32px mobile → 48px desktop (ritme editorial tegas) */
 .text-page-title {
   font-family: var(--font-gabarito), system-ui, sans-serif;
-  font-size: clamp(1.75rem, 1.25rem + 1.6vw, 2.5rem);
+  font-size: clamp(2rem, 1.5rem + 1.5vw, 3rem);
   font-weight: 700;
-  line-height: 1.1;
-  letter-spacing: -0.02em;
+  line-height: 1.04;
+  letter-spacing: -0.032em;
   text-wrap: balance;
 }
 
+/* Angka sedang (Kesiapan tidur, hasil scan): 32px mobile → 40px desktop */
+.text-med-num,
+.text-big-num {
+  font-family: var(--font-gabarito), system-ui, sans-serif;
+  font-size: clamp(2rem, 1.75rem + 0.8vw, 2.5rem);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Judul bagian: 21px mobile → 26px desktop */
 .text-section-title {
   font-family: var(--font-gabarito), system-ui, sans-serif;
-  font-size: clamp(1.25rem, 1.15rem + 0.3vw, 1.375rem);
+  font-size: clamp(1.3125rem, 1.15rem + 0.45vw, 1.625rem);
   font-weight: 700;
-  line-height: 1.27;
-  letter-spacing: -0.01em;
+  line-height: 1.2;
+  letter-spacing: -0.022em;
   text-wrap: balance;
 }
 
+/* Wordmark: 20px → 22px */
 .text-wordmark {
   font-family: var(--font-gabarito), system-ui, sans-serif;
   font-size: clamp(1.25rem, 1.15rem + 0.3vw, 1.375rem);
@@ -165,7 +249,23 @@ body {
   letter-spacing: -0.01em;
 }
 
-/* Angka tabular & kode dengan nol bergaris — FRONTEND.md 5.1 no. 7 */
+/* Teks lead di bawah judul: 17px → 19px */
+.text-lead {
+  font-size: clamp(1.0625rem, 1rem + 0.2vw, 1.1875rem);
+  font-weight: 400;
+  line-height: 1.55;
+  letter-spacing: -0.005em;
+}
+
+/* Label instrumen di panggung: 14px → 15px */
+.text-stage-label {
+  font-size: clamp(0.875rem, 0.84rem + 0.12vw, 0.9375rem);
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: 0.005em;
+}
+
+/* Angka tabular & kode dengan nol bergaris */
 .tabular {
   font-variant-numeric: tabular-nums;
 }
@@ -175,50 +275,235 @@ body {
   font-variant-numeric: slashed-zero tabular-nums;
 }
 
-/* Grid titik persegi di pita hero — DESIGN.md 4.2 */
-.hero-band-dots {
-  background-color: var(--band);
-  position: relative;
+/* =====================================================================
+   Panggung Instrumen (L3) & Anatomi Sel Baterai (DESIGN.md v2 bagian 4 & 7)
+   ===================================================================== */
+
+.stage-surface {
+  background-color: var(--stage);
+  color: var(--on-stage);
+  box-shadow: var(--stage-edge);
 }
 
-.hero-band-dots::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background-image: radial-gradient(circle, var(--dot) 1.5px, transparent 1.5px);
-  background-size: 16px 16px;
-  background-position: 0 0;
-  mask-image: linear-gradient(
-    to bottom,
-    rgba(0, 0, 0, 0.15) 0%,
-    rgba(0, 0, 0, 0.35) 18%,
-    rgba(0, 0, 0, 0.72) 44%,
-    rgba(0, 0, 0, 0.95) 72%,
-    rgba(0, 0, 0, 1) 100%
-  );
-  -webkit-mask-image: linear-gradient(
-    to bottom,
-    rgba(0, 0, 0, 0.15) 0%,
-    rgba(0, 0, 0, 0.35) 18%,
-    rgba(0, 0, 0, 0.72) 44%,
-    rgba(0, 0, 0, 0.95) 72%,
-    rgba(0, 0, 0, 1) 100%
-  );
+/* Pada tema malam (stage #0D1311 di atas bg #141A1C), wajib garis 1px stage-line (DESIGN 15) */
+[data-theme="dark"] .stage-surface {
+  border: 1px solid var(--stage-line);
 }
 
-/* Cincin fokus wajib 2px offset 2px — DESIGN.md 2.1 & FRONTEND.md 5.1 no. 11 */
+/* Cincin fokus di permukaan terang & panggung gelap */
 :focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 
-/* Target anchor tidak tertutup header sticky 64px — FRONTEND.md 4 no. 6 */
-[id] {
-  scroll-margin-top: 72px;
+.stage-surface :focus-visible {
+  outline: 2px solid var(--focus-stage);
+  outline-offset: 2px;
 }
 
-/* Area sentuh 44px via pseudo-element — FRONTEND.md 4 no. 2 */
+/* Animasi gelombang gradasi berjalan ke atas di balik kisi bit LED 5px (pure GPU transform, 0 repaint) */
+@keyframes cd-bits-flow {
+  0% {
+    transform: translate3d(0, 105%, 0);
+  }
+  100% {
+    transform: translate3d(0, -105%, 0);
+  }
+}
+
+/* Matriks bit LED padat 5px yang hidup (::before = gelombang gradasi naik, ::after = kisi 5px di atasnya) */
+.cell-sheen {
+  background-image: linear-gradient(
+    to bottom,
+    var(--sheen) 0px,
+    var(--sheen) 2px,
+    color-mix(in srgb, var(--sheen) 36%, transparent) 24%,
+    transparent 62%,
+    color-mix(in srgb, var(--stage-well) 24%, transparent) 100%
+  );
+}
+
+.cell-sheen::before {
+  content: "";
+  position: absolute;
+  inset: -20% 0;
+  pointer-events: none;
+  z-index: 1;
+  background-image: linear-gradient(
+    to top,
+    transparent 0%,
+    color-mix(in srgb, var(--on-stage) 16%, transparent) 30%,
+    color-mix(in srgb, var(--on-stage) 44%, transparent) 50%,
+    color-mix(in srgb, var(--on-stage) 16%, transparent) 70%,
+    transparent 100%
+  );
+  animation: cd-bits-flow var(--bit-dur, 3.8s) linear infinite;
+  animation-delay: var(--bit-delay, 0s);
+  will-change: transform;
+}
+
+.cell-sheen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  background-image:
+    repeating-linear-gradient(
+      to right,
+      transparent 0px,
+      transparent 3.5px,
+      color-mix(in srgb, var(--stage-well) 56%, transparent) 3.5px,
+      color-mix(in srgb, var(--stage-well) 56%, transparent) 5px
+    ),
+    repeating-linear-gradient(
+      to bottom,
+      transparent 0px,
+      transparent 3.5px,
+      color-mix(in srgb, var(--stage-well) 56%, transparent) 3.5px,
+      color-mix(in srgb, var(--stage-well) 56%, transparent) 5px
+    ),
+    repeating-conic-gradient(
+      from 0deg at 50% 50%,
+      color-mix(in srgb, var(--on-stage) 10%, transparent) 0deg 90deg,
+      transparent 90deg 180deg
+    );
+  background-size: 5px 100%, 100% 5px, 10px 10px;
+}
+
+.cell-glow-segar {
+  --bit-dur: 3.1s;
+  box-shadow:
+    0 0 16px -1px color-mix(in srgb, var(--stage-segar) 56%, transparent),
+    inset 0 0 10px color-mix(in srgb, var(--on-stage) 22%, transparent),
+    inset 0 1px 0 color-mix(in srgb, var(--on-stage) 38%, transparent);
+}
+
+.cell-glow-cukup {
+  --bit-dur: 4.1s;
+  box-shadow:
+    0 0 13px -1px color-mix(in srgb, var(--stage-cukup) 44%, transparent),
+    inset 0 0 8px color-mix(in srgb, var(--on-stage) 14%, transparent),
+    inset 0 1px 0 color-mix(in srgb, var(--on-stage) 26%, transparent);
+}
+
+.cell-glow-lelah {
+  --bit-dur: 5.4s;
+  box-shadow:
+    0 0 8px -2px color-mix(in srgb, var(--stage-lelah) 30%, transparent),
+    inset 0 1px 0 color-mix(in srgb, var(--on-stage) 14%, transparent);
+}
+
+.cell-glow-habis {
+  --bit-dur: 3.6s;
+  box-shadow:
+    0 0 15px -1px color-mix(in srgb, var(--accent) 52%, transparent),
+    inset 0 0 9px color-mix(in srgb, var(--on-stage) 18%, transparent),
+    inset 0 1px 0 color-mix(in srgb, var(--on-stage) 30%, transparent);
+}
+
+/* Pembeda non-warna untuk zona Kehabisan (arsir miring berlawanan 135° agar terbaca buta warna) */
+.cell-habis-pattern {
+  background-image:
+    repeating-linear-gradient(
+      45deg,
+      transparent 0px,
+      transparent 6px,
+      color-mix(in srgb, var(--stage-well) 28%, transparent) 6px,
+      color-mix(in srgb, var(--stage-well) 28%, transparent) 7.5px
+    ),
+    linear-gradient(
+      to bottom,
+      var(--sheen) 0px,
+      var(--sheen) 2px,
+      color-mix(in srgb, var(--sheen) 36%, transparent) 24%,
+      transparent 62%,
+      color-mix(in srgb, var(--stage-well) 24%, transparent) 100%
+    );
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .cell-glow-segar:hover,
+  .cell-glow-cukup:hover,
+  .cell-glow-lelah:hover,
+  .cell-glow-habis:hover {
+    filter: brightness(1.14);
+  }
+}
+
+/* Cekungan bodi baterai panggung dengan pendar halus sesuai zona aktif */
+.battery-well-stage {
+  box-shadow:
+    inset 0 2px 10px color-mix(in srgb, var(--stage-well) 85%, black),
+    0 0 26px -10px color-mix(in srgb, var(--stage-cukup) 26%, transparent);
+  transition: box-shadow var(--dur-select) var(--ease-out);
+}
+
+.battery-well-stage[data-zone="Puncak"] {
+  box-shadow:
+    inset 0 2px 10px color-mix(in srgb, var(--stage-well) 85%, black),
+    0 0 28px -8px color-mix(in srgb, var(--stage-segar) 38%, transparent);
+}
+
+.battery-well-stage[data-zone="Kritis"] {
+  box-shadow:
+    inset 0 2px 10px color-mix(in srgb, var(--stage-well) 85%, black),
+    0 0 28px -8px color-mix(in srgb, var(--accent) 34%, transparent);
+}
+
+.battery-well-stage[data-zone="Rendah"] {
+  box-shadow:
+    inset 0 2px 10px color-mix(in srgb, var(--stage-well) 85%, black),
+    0 0 18px -10px color-mix(in srgb, var(--stage-lelah) 24%, transparent);
+}
+
+/* Sel tidur berarsir 45° 1px tiap 6px stage-line (DESIGN 7) */
+.cell-sleep-hatch {
+  background-color: var(--stage-tidur);
+  background-image: repeating-linear-gradient(
+    -45deg,
+    transparent 0px,
+    transparent 5px,
+    var(--stage-line) 5px,
+    var(--stage-line) 6px
+  );
+}
+
+/* Sapuan kilau satu kali pada momen M3 (sel mengisi daya) */
+@keyframes cd-sheen-sweep {
+  0% {
+    transform: translateX(-140%);
+    opacity: 0;
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(160%);
+    opacity: 0;
+  }
+}
+
+.cell-charge-sweep::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: linear-gradient(
+    105deg,
+    transparent 20%,
+    var(--sheen) 50%,
+    transparent 80%
+  );
+  animation: cd-sheen-sweep 320ms var(--ease-out) forwards;
+  animation-delay: var(--charge-delay, 0ms);
+}
+
+/* =====================================================================
+   Interaksi, Tipografi, & Utilitas (DESIGN 10, 13 & FRONTEND 4–5)
+   ===================================================================== */
+
+/* Area sentuh ≥ 44px via pseudo-element */
 .hit {
   position: relative;
 }
@@ -229,7 +514,7 @@ body {
   inset: -10px;
 }
 
-/* Tab & nav tanpa geser layout saat aktif — FRONTEND.md 5.2 no. 1 */
+/* Tab & nav tanpa geser layout saat aktif */
 .tab-stable {
   display: inline-grid;
   align-items: center;
@@ -251,7 +536,7 @@ body {
   overflow: hidden;
 }
 
-/* Tautan bergaris bawah offset 0.2em — FRONTEND.md 5.2 no. 3 */
+/* Tautan berjalan bergaris bawah offset 0.2em */
 .link-clean {
   text-decoration: underline;
   text-underline-offset: 0.2em;
@@ -264,16 +549,53 @@ body {
   }
 }
 
-/* Tombol tekan scale(0.97) — FRONTEND.md 2 no. 1 */
+/* Tombol teks: tanpa garis bawah saat diam, garis bawah + geser chevron 2px saat hover desktop */
+.btn-text-clean {
+  text-decoration: none;
+  text-underline-offset: 0.2em;
+  text-decoration-thickness: 1.5px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .btn-text-clean:hover {
+    text-decoration: underline;
+  }
+  .btn-text-clean:hover .btn-chevron {
+    transform: translateX(2px);
+  }
+}
+
+.btn-text-clean:focus-visible {
+  text-decoration: underline;
+}
+
+.btn-chevron {
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+
+/* M1 Tekan scale(0.97) */
 .btn-press {
   white-space: nowrap;
   transition: transform var(--dur-fast) var(--ease-out),
     background-color var(--dur-fast) var(--ease-out),
-    border-color var(--dur-fast) var(--ease-out);
+    border-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
 }
 
 .btn-press:active:not(:disabled) {
   transform: scale(0.97);
+}
+
+/* M2 Angkat -1px pada hover pointer halus */
+@media (hover: hover) and (pointer: fine) {
+  .lift-hover {
+    transition: transform var(--dur-fast) var(--ease-out),
+      background-color var(--dur-fast) var(--ease-out),
+      border-color var(--dur-fast) var(--ease-out);
+  }
+  .lift-hover:hover {
+    transform: translateY(-1px);
+  }
 }
 
 @supports (text-box-trim: trim-both) {
@@ -283,14 +605,12 @@ body {
   }
 }
 
-/* Akronim small caps — FRONTEND.md 5.2 no. 6 */
 abbr.acronym {
   font-variant-caps: all-small-caps;
   text-decoration: none;
   letter-spacing: 0.02em;
 }
 
-/* Superskrip tanpa merenggangkan baris — FRONTEND.md 5.2 no. 4 */
 sup {
   line-height: 0;
   position: relative;
@@ -298,13 +618,11 @@ sup {
   top: -0.5em;
 }
 
-/* Tanda kutip menggantung — FRONTEND.md 5.1 no. 17 */
 .hanging-quote {
   hanging-punctuation: first;
   text-indent: -0.4em;
 }
 
-/* Judul baris maks 2 baris — FRONTEND.md 5.2 no. 10 */
 .clamp-2 {
   display: -webkit-box;
   -webkit-box-orient: vertical;
@@ -312,34 +630,103 @@ sup {
   overflow: hidden;
 }
 
-/* Paragraf rapi tanpa widow — Lampiran B no. 12 */
-p {
-  text-wrap: pretty;
-}
-
-/* Kolom sempit — FRONTEND.md 5.2 no. 9 */
 .hyphen-narrow {
   hyphens: auto;
 }
 
-/* Pemilihan teks sesuai palet */
+/* Pemilihan teks memakai warna band (DESIGN 13.11) */
 ::selection {
-  background-color: var(--cell-lelah);
+  background-color: var(--band);
   color: var(--ink);
 }
 
-/* Hormati prefers-reduced-motion — FRONTEND.md 2 */
+.stage-surface ::selection {
+  background-color: var(--stage-line);
+  color: var(--on-stage);
+}
+
+/* Animasi masuk Sheet / Modal (scale 0.96 + opacity 0) */
+@keyframes cd-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes cd-sheet-up {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes cd-dialog-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.sheet-overlay[data-state="open"] {
+  animation: cd-fade-in var(--dur-base) var(--ease-out);
+}
+
+.sheet-content[data-state="open"] {
+  animation: cd-sheet-up var(--dur-base) var(--ease-out);
+}
+
+@media (min-width: 640px) {
+  .sheet-content[data-state="open"] {
+    animation: cd-dialog-pop var(--dur-base) var(--ease-out);
+  }
+}
+
+.scroll-quiet {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+
+/* Transisi tema Siang ↔ Malam via GPU View Transitions API (radial clip-path 520ms di kompositor GPU) */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+  z-index: 1;
+}
+
+::view-transition-new(root) {
+  z-index: 2;
+}
+
+/* Hormati prefers-reduced-motion — DESIGN 9.2 & 9.4 */
 @media (prefers-reduced-motion: reduce) {
+  .cell-charge-sweep::after,
+  .cell-sheen::before {
+    animation: none;
+    display: none;
+  }
+  .lift-hover:hover {
+    transform: none;
+  }
   *,
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 120ms !important;
+    transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
-  }
-
-  .btn-press:active:not(:disabled) {
-    transform: none;
   }
 }

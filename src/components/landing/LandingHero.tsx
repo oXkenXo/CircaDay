@@ -68,7 +68,7 @@ export function LandingHero() {
   return (
     <section
       aria-labelledby="landing-h1"
-      className="hero-band-dots min-h-[calc(100svh-64px)] border-b border-border flex items-center"
+      className="bg-band min-h-[calc(100svh-64px)] border-b border-border flex items-center"
     >
       <div className="relative z-10 mx-auto w-full max-w-[1120px] px-4 md:px-6 lg:px-8 py-10 lg:py-14 flex flex-col gap-8">
         {/* Teks pembuka */}

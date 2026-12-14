@@ -522,7 +522,7 @@ export function TodayClient() {
   return (
     <div className="flex flex-col">
       {/* PITA HERO (DESIGN.md 4.1 & 4.2 + FRONTEND.md 8.1) */}
-      <section className="hero-band-dots border-b border-border py-8 lg:py-12">
+      <section className="bg-band border-b border-border py-8 lg:py-12">
         <div className="relative z-10 mx-auto max-w-[1120px] px-4 md:px-6 lg:px-8 flex flex-col gap-6">
           {/* Baris judul + tokoh */}
           <div className="flex items-start justify-between lg:justify-start gap-4 lg:gap-7">

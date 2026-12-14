@@ -79,7 +79,7 @@ export function Slider({
         <RadixSlider.Thumb
           aria-label={label}
           aria-valuetext={valueText}
-          className="block h-[22px] w-[22px] rounded-full bg-surface border-2 border-ink cursor-pointer disabled:cursor-not-allowed"
+          className="block h-6 w-6 rounded-full bg-surface border-2 border-ink cursor-grab active:cursor-grabbing transition-transform duration-[var(--dur-fast)] ease-[var(--ease-out)] hover:scale-110 active:scale-[1.15] disabled:cursor-not-allowed"
         />
       </RadixSlider.Root>
 

@@ -49,6 +49,13 @@ Kalau pemasangan gagal atau tool-mu tidak mendukung skill, berhenti dan beri tah
 - Validasi semua input dengan Zod; skema di `src/lib/schemas/` dipakai klien & server.
 - Waktu = jam desimal (23.5 = 23.30). UI dan pesan error berbahasa Indonesia.
 - UI: hanya token DESIGN.md (tanpa hex di komponen), tanpa `dangerouslySetInnerHTML`, lolos 20 indikator slop FRONTEND.md bagian 3.
+- Standar visual & interaksi hasil review E1 v2 (berlaku untuk semua epic E2–E8, rincian di `DESIGN.md`):
+  - Aksen & zona `Kehabisan` memakai **merah pekat (*crimson*)** (`--accent` / `--accent-text` / `--cell-habis`).
+  - Baterai 24 sel memakai **matriks bit LED 5px hidup + pendar backlit token + gelombang gradasi naik** (GPU CSS `translate3d`, bukan blok datar diam); tokoh baterai memakai **kanvas 600 bit (`20×30`) penuh *edge-to-edge* + fisika air dangkal 1D + gelombang gradasi naik**, dan **tetap diam di tempat saat diklik** (`initial={false}`, tanpa remount SVG).
+  - Pembatas antar bagian dalam satu halaman memakai `SectionDivider` (`ticks` / `wave` / `notch`); kartu (`Panel`/`Stage`) memakai motif vektor teknis 1px di sudut (`motif`) dalam lapisan `overflow-hidden` terpisah, dan kartu berdampingan wajib `items-stretch` agar sejajar impas.
+  - Judul memakai **tipografi editorial dua bobot** (`bold text-ink` + `normal text-ink-2` + nomor indeks `.mono-slashed` bila relevan).
+  - Hindari elemen muncul mendadak saat tombol diklik (wajib `AnimatePresence` + transisi mulus); `<select>` wajib `appearance-none` + `ChevronDown` Lucide di `right-3.5`.
+  - Transisi tema Siang ↔ Malam wajib memakai **GPU Radial Clip-Path View Transition** (`applyThemeToDocument` dengan `startViewTransition` + `flushSync`, **bukan** `html * { transition }` yang lag).
 - Ikuti prioritas P0 → P1 → P2 dan aturan pemotongan README 13.1. Jangan menambah fitur di luar PRD tanpa mencatatnya di DECISIONS.
 
 ## Perintah
