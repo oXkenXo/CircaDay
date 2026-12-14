@@ -709,6 +709,10 @@ export function RecoveryClient() {
             <h1 className="text-page-title text-ink">
               Isi ulang <span className="font-normal text-ink-2">energi</span>
             </h1>
+            <p className="text-[15px] text-ink-2">
+              Halaman ini untuk mengisi ulang energimu dengan sesi singkat yang
+              diverifikasi di perangkat.
+            </p>
             <p className="text-[16px] text-ink-2 leading-[1.55] max-w-[44ch]">
               Sesi singkat sekitar 30 detik. Energimu naik sesuai jenis sesi,
               maksimal {K.R_harian_max}% per hari.

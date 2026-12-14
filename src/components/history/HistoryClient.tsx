@@ -339,13 +339,19 @@ export function HistoryClient() {
     <div className="mx-auto w-full max-w-[1200px] px-4 md:px-6 lg:px-8 pt-6 lg:pt-10 pb-16 flex flex-col gap-10 lg:gap-12">
       {/* Baris kepala + filter 7/30 hari + Unduh CSV */}
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-baseline gap-3">
-          <h1 className="text-page-title text-ink">
-            Riwayat <span className="font-normal text-ink-2">energi</span>
-          </h1>
-          {isDemoMode ? (
-            <span className="text-[14px] text-ink-2">Data contoh</span>
-          ) : null}
+        <div className="flex flex-col gap-1">
+          <div className="flex items-baseline gap-3">
+            <h1 className="text-page-title text-ink">
+              Riwayat <span className="font-normal text-ink-2">energi</span>
+            </h1>
+            {isDemoMode ? (
+              <span className="text-[14px] text-ink-2">Data contoh</span>
+            ) : null}
+          </div>
+          <p className="text-[15px] text-ink-2">
+            Halaman ini untuk melihat pola energi harianmu selama 7 sampai 30
+            hari terakhir.
+          </p>
         </div>
 
         <div className="flex items-center justify-between sm:justify-end gap-2.5 w-full sm:w-auto">

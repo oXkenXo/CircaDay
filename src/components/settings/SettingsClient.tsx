@@ -178,6 +178,9 @@ export function SettingsClient() {
           Pengaturan{" "}
           <span className="font-normal text-ink-2">profil &amp; privasi</span>
         </h1>
+        <p className="text-[15px] text-ink-2">
+          Halaman ini untuk mengatur profilmu, tampilan, dan kontrol data.
+        </p>
         <p className="text-[16px] text-ink-2 max-w-[56ch]">
           Semua perubahan profil dan tampilan tersimpan otomatis di perangkatmu.
         </p>

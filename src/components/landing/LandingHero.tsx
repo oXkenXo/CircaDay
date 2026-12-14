@@ -102,17 +102,32 @@ export function LandingHero() {
               id="landing-h1"
               className="font-display font-bold text-[clamp(2.15rem,1.4rem+2.1vw,3.4rem)] leading-[1.08] tracking-[-0.03em] text-ink text-balance"
             >
-              Lihat kapan energimu habis,{" "}
+              Atur jadwal harianmu{" "}
               <span className="font-normal text-ink-2">
-                sebelum benar-benar habis.
+                sesuai energi, bukan sebaliknya.
               </span>
             </h1>
 
             {/* Sub-judul tampil di desktop/tablet langsung di bawah H1 */}
-            <p className="hidden md:block text-[17px] leading-[1.6] text-ink-2 max-w-[44ch]">
-              CircaDay menghitung baterai energimu dari tidur, kopi, layar, dan
-              tugas. Geser jam kopinya, lihat bedanya.
+            <p className="hidden md:block text-[17px] leading-[1.6] text-ink-2 max-w-[52ch]">
+              Isi jam tidur, kopi, waktu layar, dan tugas hari ini, atau scan
+              wajahmu 10 detik. CircaDay menghitung energimu per jam, memberi
+              tahu kapan kamu mulai drop, lalu menyarankan jam terbaik untuk
+              tugas berat, kopi terakhir, dan istirahat.
             </p>
+
+            {/* Tiga keterangan kecil tentang produk */}
+            <ul className="hidden md:flex flex-wrap items-center gap-x-3 gap-y-1 text-[14px] text-ink-2">
+              <li>Untuk mahasiswa &amp; pekerja digital</li>
+              <li aria-hidden="true" className="text-border">
+                ·
+              </li>
+              <li>Tanpa akun</li>
+              <li aria-hidden="true" className="text-border">
+                ·
+              </li>
+              <li>Bukan alat medis</li>
+            </ul>
 
             {/* CTA desktop/tablet di sisi kiri */}
             <div className="hidden md:flex flex-wrap items-center gap-x-6 gap-y-3 pt-1">
@@ -265,7 +280,7 @@ export function LandingHero() {
                       ) : null}
                     </AnimatePresence>
                     <span className="text-[14px] text-on-stage-2">
-                      Contoh: tidur 5 jam, kopi sore, layar larut.
+                      Contoh: Raka, mahasiswa — tidur 5 jam, kopi jam 16.00.
                     </span>
                   </div>
 
@@ -301,9 +316,22 @@ export function LandingHero() {
                 Lihat contoh hari yang melelahkan
               </Link>
             </div>
+            <div className="md:hidden flex flex-wrap items-center gap-x-3 gap-y-1 text-[14px] text-ink-2">
+              <span>Untuk mahasiswa &amp; pekerja digital</span>
+              <span aria-hidden="true" className="text-border">
+                ·
+              </span>
+              <span>Tanpa akun</span>
+              <span aria-hidden="true" className="text-border">
+                ·
+              </span>
+              <span>Bukan alat medis</span>
+            </div>
             <p className="text-[15px] leading-[1.6] text-ink-2 pt-1">
-              CircaDay menghitung baterai energimu dari tidur, kopi, layar, dan
-              tugas. Geser jam kopinya, lihat bedanya.
+              Isi jam tidur, kopi, waktu layar, dan tugas hari ini, atau scan
+              wajahmu 10 detik. CircaDay menghitung energimu per jam, memberi
+              tahu kapan kamu mulai drop, lalu menyarankan jam terbaik untuk
+              tugas berat, kopi terakhir, dan istirahat.
             </p>
           </div>
         </div>

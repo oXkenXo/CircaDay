@@ -270,7 +270,7 @@ describe("Komponen UI: LandingHero (FRONTEND.md 8.0)", () => {
     const { container } = render(<LandingHero />);
 
     expect(screen.getByRole("heading", { level: 1 }).textContent).toContain(
-      "Lihat kapan energimu habis",
+      "Atur jadwal harianmu sesuai energi",
     );
     expect(screen.getByText("Coba geser")).toBeTruthy();
     expect(container.querySelectorAll('[role="group"] button[aria-label]').length).toBe(

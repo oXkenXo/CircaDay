@@ -52,6 +52,16 @@ Diperbarui di akhir setiap sesi kerja (manusia atau AI). Urutan: status ringkas 
 
 ## Log harian
 
+### 2026-12-14 (H2) — Epic E3b (Landing & alur lebih informatif: kondisi → energi → tindakan) selesai ([CL])
+- **Dikerjakan**:
+  - **Landing `/`**: alur cerita baru KONDISIMU → ENERGIMU → LAKUKAN INI — hero baru (judul "Atur jadwal harianmu sesuai energi, bukan sebaliknya", sub-judul 2 kalimat, keterangan "Untuk mahasiswa & pekerja digital · Tanpa akun · Bukan alat medis", label "Contoh: Raka, mahasiswa"), bagian **Masalahnya** (3 situasi persona README 1.3), **Cara kerja** (3 langkah bernomor + contoh baterai hidup dari mesin), **Sensor di perangkatmu** (scan wajah & cek bising sebagai fitur utama dengan visual bergaya panggung E4 + penjelasan MediaPipe/mikrofon bahasa biasa), **Bisa dipakai untuk** (4 pertanyaan nyata + tautan fitur), bagian 01–05 lama dipertahankan dengan jargon diganti bahasa biasa, FAQ 4 pertanyaan di bagian privasi, CTA akhir. Nav top bar diarahkan ke `#cara-pakai` & `#sensor`.
+  - **`/hari-ini`**: panduan 3 langkah `TodayGuide` di atas form kunjungan pertama (bisa ditutup, `localStorage` `circaday:v1:guideDismissed`) + tombol "Pakai contoh hari" (preset "Begadang & Ngopi Sore" via `handleApplyScenario` yang ada); keterangan tombol sensor diganti "10 detik · di perangkat" / "5 detik · di perangkat"; kartu **"Lakukan sekarang"** (`ActNowCard`) tepat di bawah baterai berisi 1–3 tindakan teratas dari insight/fallback yang ada, tiap tindakan punya tombol ke fiturnya — tanpa logika baru.
+  - **4 halaman**: satu kalimat "Halaman ini untuk …" di bawah judul `/hari-ini`, `/recovery`, `/history`, `/settings`. Kamera tetap mati otomatis setelah scan (FR-12, tidak diubah).
+  - **Audit**: `web-design-guidelines` (7 temuan, semua ditangani) & `unslop` (8 temuan, 6 ditangani, 2 false-positive/disengaja) tercatat lengkap di `docs/epics/E3b-review.md`.
+- **File utama**: `src/app/page.tsx`, `src/components/landing/{LandingHero,LandingTopBar,LandingStory,LandingSensors,LandingUseCases,LandingFaq}.tsx`, `src/components/today/{TodayClient,TodayGuide,ActNowCard}.tsx`, `src/components/{recovery/RecoveryClient,history/HistoryClient,settings/SettingsClient}.tsx`, `src/components/components.test.tsx`, `docs/epics/{E3b-review.md,E3b/}`.
+- **Hasil uji**: `npx vitest run` **127/127** (1 test diperbarui: judul hero); `npx tsc --noEmit` 0 error; `npm run lint` 0 error/warning; `npm run build` 23/23 rute. Screenshot 1440 & 375 landing + /hari-ini di `docs/epics/E3b/`. Tes 5 detik lulus (detail di E3b-review.md).
+- **Next step**: Lanjut E7 (`/admin`) — WIP sudah di-commit sebelum E3b.
+
 ### 2026-12-14 (H2) — Epic E6 (`/auth`, `/settings`, `/privacy`) selesai G0–G4 dalam 2 putaran (Antigravity / Gemini)
 - **Dikerjakan**:
   - **Putaran 1**: Membangun ulang `/auth` 6/6 split (lanskap bukit + `Character` 160px `Malu` saat fokus kata sandi & mengintip saat `Tampilkan sandi`), `/settings` 3/12 daftar lompat sticky + Kalimat profil interaktif `ValueToken` + pratinjau `Stage` live + GPU Radial Clip-Path theme transition (`applyThemeToDocument` + `flushSync`), hapus `tracking-widest` di `AccountPanel`, serta `/privacy` 3/12 TOC sticky + `PrivacyDiagram` + tabel data.

@@ -5,6 +5,15 @@ Format: tanggal · keputusan · alasan · dampak.
 
 ---
 
+### 2026-12-14 · Epic E3b (landing & alur informatif): konten baru tanpa logika baru
+- **Keputusan**:
+  1. Landing `/` ditata ulang menjadi alur cerita **KONDISIMU → ENERGIMU → LAKUKAN INI**: hero baru (judul, sub-judul 2 kalimat, 3 keterangan kecil, label "Contoh: Raka"), lalu 4 bagian baru (`LandingStory` = Masalahnya + Cara kerja 3 langkah, `LandingSensors` = scan wajah & cek bising sebagai fitur utama, `LandingUseCases` = 4 pertanyaan nyata, `LandingFaq` = 4 FAQ di dalam bagian privasi). Bagian 01–05 lama (baterai 24 sel, faktor, what-if, privasi) dipertahankan; nomor indeks digeser (04 = what-if, 05 = privasi); jargon diganti bahasa biasa.
+  2. Kartu **"Lakukan sekarang"** (`ActNowCard.tsx`) dirender di dalam `Stage` `/hari-ini` tepat di bawah baterai: tindakan utama = `insight.suggestedAction` (tersimpan, atau `fallbackInsight` lokal — fungsi yang sama dengan fallback InsightPanel) + maks 2 tindakan pemetaan fitur yang sudah ada. **Tidak ada logika engine/AI baru.**
+  3. Panduan kunjungan pertama `TodayGuide.tsx` (3 langkah, bisa ditutup, `localStorage` kunci `circaday:v1:guideDismissed`) + tombol **"Pakai contoh hari"** yang memanggil `handleApplyScenario(DEFAULT_SCENARIOS[0])` ("Begadang & Ngopi Sore") — mekanisme preset yang sudah ada, tanpa preset baru. Muncul hanya bila `!hasSavedFirstCheckin && !isDemoMode`.
+  4. Satu kalimat "Halaman ini untuk …" ditambahkan di bawah judul `/hari-ini`, `/recovery`, `/history`, `/settings`.
+- **Alasan**: Teman developer tidak paham tujuan aplikasi dalam 5 detik dan tidak menyadari scan wajah & deteksi bising (ML). Ini murni konten, panduan, dan penataan ulang sesuai brief E3b.
+- **Dampak**: 1 unit test diperbarui (judul hero baru); `Battery24` dipakai ulang di bagian "Cara kerja" dengan `hideLegend`; tidak ada perubahan engine, schema, API, atau token visual.
+
 ### 2026-12-14 · Epic E3 (/ Landing): `hideLegend` pada `Battery24` & perbandingan 3 tuas What-If jujur dari mesin
 - **Keputusan**:
   1. Menambahkan prop opsional `hideLegend?: boolean` pada `Battery24.tsx` (default `false`) agar dua baterai bertumpuk pada `WhatIfComparison` (`stage-compare`) hanya menampilkan satu legenda utuh di bagian bawah panggung tanpa duplikasi.

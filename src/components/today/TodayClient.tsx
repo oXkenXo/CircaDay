@@ -17,11 +17,13 @@ import { Battery24, MiniBattery } from "@/components/battery/Battery24";
 import { Character } from "@/components/battery/Character";
 import { FatigueScanDialog } from "@/components/sensors/FatigueScanDialog";
 import { NoiseCheckDialog } from "@/components/sensors/NoiseCheckDialog";
+import { ActNowCard, type ActNowAction } from "@/components/today/ActNowCard";
 import { CaffeineSection } from "@/components/today/CaffeineSection";
 import { CheckinSheet } from "@/components/today/CheckinSheet";
 import { DetailSheet } from "@/components/today/DetailSheet";
 import { InsightPanel } from "@/components/today/InsightPanel";
 import { TaskListPanel } from "@/components/today/TaskListPanel";
+import { TodayGuide } from "@/components/today/TodayGuide";
 import { TodaySentencePanel } from "@/components/today/TodaySentencePanel";
 import { Button } from "@/components/ui/Button";
 import { Panel } from "@/components/ui/Panel";
@@ -39,7 +41,9 @@ import {
   requestAiSchedule,
 } from "@/lib/ai/client";
 import type { AiInsightOutput } from "@/lib/ai/schemas";
+import { fallbackInsight, DEFAULT_ENERGY_TIPS } from "@/lib/ai/fallback/insight";
 import type { CmsScenario } from "@/lib/cms/fallback";
+import { DEFAULT_SCENARIOS } from "@/lib/cms/fallback";
 import { generateDemoSeed } from "@/lib/demo/seed";
 import {
   applyWhatIf,
@@ -600,8 +604,114 @@ export function TodayClient() {
 
   const shownBedPct = Math.round(shownResult.energyAtBed);
 
+  // E3b B3: tindakan teratas "Lakukan sekarang" — ambil dari insight tersimpan
+  // (atau fallback lokal yang sama), lalu petakan ke tombol fitur. Tanpa logika baru.
+  const actNowActions = useMemo(() => {
+    const awakeRows = baseResult.rows.filter((r) => r.phase === "awake");
+    const currentZone =
+      awakeRows[awakeRows.length - 1]?.zone ?? zoneOf(baseResult.energyAtBed, K);
+    const effectiveInsight: AiInsightOutput =
+      savedInsight ??
+      fallbackInsight(
+        {
+          zone: currentZone,
+          metrics: {
+            sleepHours: effectiveLog.sleep_hours,
+            targetSleepHours: profile.targetSleepHours,
+            screenHours: effectiveLog.screen_hours,
+            caffeineAtBed: baseResult.caffeineAtBed,
+            caffeineCutoff: baseResult.caffeineCutoff,
+            sleepReadiness: baseResult.sleepReadiness,
+            avgEnergy: baseResult.avgEnergy,
+            energyAtBed: baseResult.energyAtBed,
+            heavyTaskCount: todayTasks.filter(
+              (t) => t.mental_load === "heavy" && !t.is_deferred,
+            ).length,
+            ...(effectiveLog.fatigue_score !== null
+              ? { fatigueScore: effectiveLog.fatigue_score }
+              : {}),
+            ...(effectiveLog.noise_category
+              ? { noiseCategory: effectiveLog.noise_category }
+              : {}),
+            factorTotals: sumFactorTotals(baseResult),
+          },
+        },
+        cms.energyTips.length > 0 ? cms.energyTips : DEFAULT_ENERGY_TIPS,
+      );
+
+    // Tindakan utama dari insight, dalam bahasa yang menyebut hasil (DESIGN 14).
+    const primaryLabel: Record<AiInsightOutput["suggestedAction"], string> = {
+      recovery: "Sesi pemulihan 30 detik",
+      caffeine_cutoff: "Coba geser jam kopi terakhir",
+      screen_off: "HP off lebih awal",
+      reschedule: "Susun ulang jadwal tugas",
+      nap: "Tidur siang 20 menit",
+    };
+    const action = effectiveInsight.suggestedAction;
+
+    // Tindakan kedua: jam kopi terakhir dari mesin (selalu relevan bila kopi hari ini).
+    const items: ActNowAction[] = [];
+    if (action !== "caffeine_cutoff" && effectiveLog.caffeine_entries.length > 0) {
+      items.push({
+        key: "caffeine",
+        label: "Kopi terakhir sebelum jam kopi",
+        href: "/hari-ini#cek-kondisi",
+        onWhatIf: () => {
+          handleInsightAction("caffeine_cutoff");
+        },
+      });
+    }    if (action !== "recovery") {
+      items.push({
+        key: "recovery",
+        label: "Sesi pemulihan 30 detik",
+        href: "/recovery",
+      });
+    }
+    if (action !== "reschedule" && todayTasks.length > 0) {
+      items.push({
+        key: "reschedule",
+        label: "Susun ulang jadwal tugas",
+        href: "/hari-ini#jadwal",
+      });
+    }
+
+    return [
+      {
+        key: `primary-${action}`,
+        label: primaryLabel[action],
+        href:
+          action === "recovery"
+            ? "/recovery"
+            : action === "reschedule"
+              ? "/hari-ini#jadwal"
+              : "/hari-ini",
+        onWhatIf:
+          action === "caffeine_cutoff" || action === "screen_off" || action === "nap"
+            ? () => {
+                handleInsightAction(action);
+              }
+            : undefined,
+      },
+      ...items,
+    ].slice(0, 3);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    savedInsight,
+    baseResult,
+    K,
+    effectiveLog,
+    profile,
+    todayTasks,
+    cms.energyTips,
+  ]);
+
   return (
     <div className="mx-auto w-full max-w-[1200px] px-4 md:px-6 lg:px-8 pt-4 lg:pt-6 pb-16 flex flex-col gap-10 lg:gap-14">
+      {/* E3b B4: satu kalimat "Halaman ini untuk …" */}
+      <p className="text-[15px] text-ink-2 max-w-[64ch] -mb-6 lg:-mb-8">
+        Halaman ini untuk mengisi harimu, melihat baterai energi 24 jam, dan
+        mengambil saran yang bisa langsung kamu lakukan.
+      </p>
       {/* =================================================================
           BINTANG (K1): PANGGUNG INSTRUMEN 12 KOLOM (DESIGN.md v2 & FRONTEND 8.1)
          ================================================================= */}
@@ -887,6 +997,18 @@ export function TodayClient() {
           )}
         </div>
 
+        {/* E3b B3: kartu "Lakukan sekarang" tepat di bawah baterai */}
+        {hydratedDays ? (
+          <ActNowCard
+            actions={actNowActions}
+            caffeineCutoffLabel={
+              effectiveLog.caffeine_entries.length > 0
+                ? formatHour(baseResult.caffeineCutoff)
+                : null
+            }
+          />
+        ) : null}
+
         {/* Baris ringkas simulasi Gimana kalau + tombol Kembalikan (AnimatePresence nol loncatan) */}
         <AnimatePresence initial={false}>
           {whatIfActive ? (
@@ -927,6 +1049,25 @@ export function TodayClient() {
       </Stage>
 
       <SectionDivider variant="ticks" accentDot />
+
+      {/* Panduan 3 langkah kunjungan pertama (E3b): Ceritakan harimu → lihat baterai → lakukan saran */}
+      {hydratedDays && !hasSavedFirstCheckin && !isDemoMode ? (
+        <>
+          <TodayGuide />
+          <div className="flex flex-wrap items-center gap-4">
+            <Button
+              variant="secondary"
+              onClick={() => handleApplyScenario(DEFAULT_SCENARIOS[0])}
+            >
+              Pakai contoh hari
+            </Button>
+            <p className="text-[15px] text-ink-2">
+              Belum mau isi manual. Contoh hari “Begadang &amp; Ngopi Sore”
+              mengisi baterai dengan hari yang melelahkan.
+            </p>
+          </div>
+        </>
+      ) : null}
 
       {/* =================================================================
           01. KALIMAT HARI INI (FR-05 & FR-08, lebar penuh 12 kolom)
@@ -1023,8 +1164,8 @@ export function TodayClient() {
                   <p className="text-[15px] text-ink-2 mt-0.5 tabular">
                     {effectiveLog.fatigue_score !== null &&
                     effectiveLog.fatigue_time !== null
-                      ? `10 detik · terakhir ${effectiveLog.fatigue_score}`
-                      : "10 detik · kamera atau manual"}
+                      ? `10 detik · di perangkat · terakhir ${effectiveLog.fatigue_score}`
+                      : "10 detik · di perangkat"}
                   </p>
                 </div>
               </div>
@@ -1056,8 +1197,8 @@ export function TodayClient() {
                   <p className="text-[15px] text-ink-2 mt-0.5 tabular">
                     {effectiveLog.noise_category &&
                     effectiveLog.noise_time !== null
-                      ? `5 detik · terakhir: ${effectiveLog.noise_category.toLowerCase()}`
-                      : "5 detik · mikrofon atau manual"}
+                      ? `5 detik · di perangkat · terakhir: ${effectiveLog.noise_category.toLowerCase()}`
+                      : "5 detik · di perangkat"}
                   </p>
                 </div>
               </div>
