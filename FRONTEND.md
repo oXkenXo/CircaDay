@@ -187,7 +187,7 @@ Setiap halaman wajib lolos daftar ini sebelum selesai. Kolom kanan = apa yang di
 | 19 | Bagian yang fade-in saat di-scroll | Konten langsung tampil. |
 | 20 | Efek dithering/noise/grain | Permukaan datar. |
 
-**Tambahan (revisi 14 Des, ikut dicek di G3):** radius wadah besar (> 6px) di setiap kartu; motif vektor di sudut kartu;
+**Tambahan (revisi 14 Des, ikut dicek di G3):** radius wadah besar (> 6px) di setiap kartu; motif vektor di dalam/sudut kartu (vektor kreatif hanya di ruang sepi sesuai peta DESIGN 4.9);
 `SectionDivider` atau ornamen bervektor di tengah garis pemisah; lebih dari satu grid kartu seragam per halaman; kolom
 sempit di tengah layar lebar; tokoh di luar lokasi DESIGN 8.4; nomor indeks bagian ("01", "04"); perubahan keadaan
 tanpa transisi (lihat DESIGN 9.5). Gantinya: DESIGN 4.2, 4.7, 4.8, 8.4, 9.5.

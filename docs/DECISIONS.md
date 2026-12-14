@@ -5,6 +5,16 @@ Format: tanggal · keputusan · alasan · dampak.
 
 ---
 
+### 2026-12-14 · Vektor kreatif kembali, tapi hanya di ruang sepi (DESIGN 4.9)
+- **Keputusan (permintaan pemilik proyek):** vektor garis buatan sendiri boleh dipakai lagi, tidak di kartu/panel/
+  panggung, melainkan di ruang kosong yang terasa sepi. 7 varian dari dunia CircaDay (sirkadian, skala-jam, orbit,
+  sel-terurai, jejak-bit, gelombang-suara, rasi-wajah), maks 2 per halaman, peta tetap per halaman, tidak ada di
+  /hari-ini, /settings, /admin. Tergambar sekali lalu bergerak sangat pelan berulang.
+- **Alasan:** vektornya disukai; yang terasa "AI" adalah penempatannya di setiap kartu dan pengulangannya di setiap
+  halaman.
+- **Dampak:** komponen baru `AccentVector`; melonggarkan larangan motif dari entri "Revisi bentuk & gerak", khusus
+  untuk ruang sepi.
+
 ### 2026-12-14 · Langkah 1 (Global + Landing): implementasi bentuk tegas 4px/4.7, tanpa motif/divider/nomor, & gerak tidak kaku 9.4–9.6
 - **Keputusan**:
   1. **Radius tegas 4px & sudut terpotong tanpa memotong tooltip (`globals.css`, `Stage.tsx`, `Panel.tsx`)**: `Stage` memisahkan lapisan latar ber-`clip-path` (`.stage-chamfer-frame`, potong kanan atas 16px desktop / 12px mobile + garis tepi miring 1px utuh di tema malam via `::after`) dari wadah konten `relative z-10`, sehingga tooltip baterai, popover, cincin fokus, dan kutub baterai (`batteryTerminal` 8×48px di CTA akhir) tidak pernah terpotong. `Panel` memakai `rounded-[4px]` murni tanpa `motif`; `Sheet`/`Toast`/`ValueToken`/`TimeInput`/`PrivacyDiagram` diselaraskan ke 4px/6px; `SectionDivider.tsx` dihapus seluruhnya dari repo.

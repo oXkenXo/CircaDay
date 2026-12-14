@@ -210,6 +210,7 @@ Hanya satu: **lanskap bukit satu hue** (3 lapis `cell-lelah` → `cell-cukup` �
 Dipakai di penutup landing, panel kiri `/auth`, 404, dan gambar OG 1200×630. Tidak di halaman kerja.
 Grid titik di pita hero sempat dipakai lalu **dihapus** (14 Des) karena mengganggu. Tidak dipakai juga: grain, halftone,
 dithering, blob, glassmorphism, gradasi berwarna, foto blur, blueprint grid, contour lines.
+Garis vektor aksen yang **boleh** dipakai diatur terpisah di 4.9 (hanya di ruang sepi, bukan di kartu).
 
 ### 4.6 Jarak (dasar 4px, ritme 8px)
 `4 · 8 · 12 · 16 · 24 · 32 · 48 · 64 · 96 · 128`
@@ -230,7 +231,8 @@ yang sama: baterai dan alat ukur. Maks **3 tanda khas per halaman**; tiap tanda 
 | **Blok offset** | Persegi `band` tanpa radius, ukuran sama dengan panggung, digeser 12px ke kanan-bawah di belakangnya | Maks **satu per halaman**, di belakang bintang halaman (≥1024px) | Ini bentuk, bukan bayangan (4.4 tetap berlaku). Malam: `band` malam. |
 | **Tepi berundak** | Tepi atas bagian berlatar `band`/`stage` lebar penuh dibuat 3 anak tangga setinggi 8px, lebar anak tangga = 1 kolom grid | Maks satu per halaman, pada pergantian latar | `clip-path` atau SVG polos satu warna. Tidak di halaman kerja padat (`/admin`). |
 
-**Dilarang:** motif vektor di sudut kartu (busur dial, gelombang, grid-corner), ornamen di tengah garis pemisah, blob,
+**Dilarang:** motif vektor di dalam/di sudut kartu, panel, atau panggung (busur dial, gelombang, grid-corner; vektor kreatif
+hanya di ruang sepi, lihat 4.9), ornamen di tengah garis pemisah, blob,
 lingkaran dekoratif, gradasi bentuk, bentuk yang tidak berasal dari baterai/alat ukur.
 
 ### 4.8 Pemisah antar bagian
@@ -239,6 +241,52 @@ lingkaran dekoratif, gradasi bentuk, bentuk yang tidak berasal dari baterai/alat
    Ini pemisah utama dan paling kuat. Boleh memakai tepi berundak (4.7) maks sekali.
 2. **Ruang**: jarak antar bagian 96px desktop / 64px mobile (4.6) tanpa garis, bila dua bagian berlatar sama.
 3. **Garis rambut polos**: 1px `border` selebar wadah 1200px, tanpa ornamen, tanpa label. Hanya bila 1 dan 2 tidak cukup.
+
+### 4.9 Vektor kreatif (aksen di ruang sepi, revisi 14 Des)
+Garis vektor buatan sendiri **boleh** dipakai untuk menghidupkan area yang terasa sepi, dengan syarat ketat.
+Tujuannya memberi rasa "dibuat dengan tangan", bukan menghias setiap sudut.
+
+**Di mana boleh:** hanya di **ruang kosong di luar wadah**: margin samping judul bagian, celah di sebelah blok teks
+pendek, latar hero di luar panggung, bagian berlatar `band`/`stage` lebar penuh, keadaan kosong, 404.
+**Di mana dilarang:** di dalam atau di sudut kartu, Panel, Panggung, sheet, toast; di belakang teks atau data
+(tidak boleh menurunkan kontras); di halaman kerja padat; sebagai pembatas bagian.
+
+**Kosakata (semua dari dunia CircaDay, garis 1–1,5px, token saja):**
+| Varian | Bentuk | Cocok untuk |
+|---|---|---|
+| `sirkadian` | Kurva gelombang 24 jam dengan titik kecil matahari di puncak dan bulan di lembah | Hero landing |
+| `skala-jam` | Busur dial dengan 24 tick, tick tiap 6 jam lebih panjang | Riwayat |
+| `orbit` | Lintasan elips tipis dengan dua titik (matahari, bulan) | Pemulihan |
+| `sel-terurai` | 4–6 sel baterai garis tepi yang lepas dan berserakan miring | 404, auth |
+| `jejak-bit` | Titik bit LED membentuk pola gelombang yang memudar | Privasi |
+| `gelombang-suara` | Bar/garis amplitudo vertikal tipis | Bagian sensor landing |
+| `rasi-wajah` | Titik-titik landmark wajah yang dihubungkan garis rambut | Bagian sensor landing |
+
+**Variasi & jumlah (agar tidak "ada di mana-mana"):**
+- Maks **2 vektor per halaman**, tidak boleh varian yang sama dua kali di satu halaman.
+- **Tidak di setiap halaman.** Peta tetap:
+
+| Halaman | Vektor |
+|---|---|
+| Landing | `sirkadian` (latar hero, di luar panggung) + `rasi-wajah` atau `gelombang-suara` (bagian sensor) |
+| `/recovery` | `orbit` |
+| `/history` | `skala-jam` (samping judul) |
+| `/auth` | `sel-terurai` (area lanskap) |
+| `/privacy` | `jejak-bit` |
+| 404 / error | `sel-terurai` |
+| `/hari-ini`, `/settings`, `/admin` | **tidak ada** (halaman kerja) |
+
+**Warna & bobot:** garis `border` (di `bg`/`band`) atau `stage-line` (di `stage`); aksen titik kecil boleh
+`cell-segar`/`accent` maks 2 titik. Tidak boleh lebih menonjol dari panggung: uji picingkan mata, vektor harus
+"hilang" lebih dulu.
+
+**Gerak (tetap tidak kaku):** tergambar sekali saat pertama tampil (`stroke-dashoffset`, 900–1200ms), lalu bergerak
+sangat pelan berulang (siklus ≥ 8 detik, geser/denyut ≤ 8px atau opacity ±10%). Berhenti di luar viewport, saat tab
+tersembunyi, dan saat reduced motion (tampil statis). Tanpa parallax scroll.
+
+**Teknis:** satu komponen `AccentVector variant=...`, SVG inline `aria-hidden`, `pointer-events-none`, posisi
+absolut di dalam bagian ber-`overflow-hidden` (tidak boleh membuat scroll horizontal). Di < 768px disembunyikan bila
+menabrak konten.
 
 ---
 
@@ -659,7 +707,7 @@ Sebelum halaman dianggap selesai (bukti di tabel G3 FRONTEND):
 - [ ] Satu bintang per lipatan; tes picingkan mata lolos (13.20).
 - [ ] Grid 12 kolom; pembagian kolom hanya dari 5.2; A1–A12 lolos.
 - [ ] Lapisan benar: maks 1 panggung per lipatan, tidak ada panel di dalam panel, bayangan hanya L4.
-- [ ] Bentuk tegas: radius wadah ≤ 6px; tanpa motif vektor dan tanpa `SectionDivider`; maks 3 tanda khas 4.7; pemisah sesuai 4.8.
+- [ ] Bentuk tegas: radius wadah ≤ 6px; tanpa motif vektor di kartu dan tanpa `SectionDivider`; vektor kreatif hanya sesuai peta 4.9; maks 3 tanda khas 4.7; pemisah sesuai 4.8.
 - [ ] Tokoh hanya di lokasi 8.4; maks satu tokoh besar per halaman.
 - [ ] Tidak ada yang kaku (9.5): rekaman 0,25× tanpa frame lompat; transisi antar halaman sesuai 9.6; tanpa nomor indeks bagian.
 - [ ] Instrumen baterai memakai anatomi bagian 7 lengkap (kilau, arsir tidur, penunjuk sekarang, skala bertingkat).
