@@ -1,6 +1,20 @@
 (function () {
   try {
-    var pref = localStorage.getItem("circaday:v1:theme") || "light";
+    // Sumber kebenaran utama: state theme di store profil (yang dibaca switch UI).
+    // Fallback: kunci lama "circaday:v1:theme" yang ditulis applyThemeToDocument.
+    var pref = "light";
+    try {
+      var raw = localStorage.getItem("circaday:v1:profile");
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        var t = parsed && parsed.state && parsed.state.theme;
+        if (t === "light" || t === "dark" || t === "auto") pref = t;
+      }
+    } catch {}
+    if (pref === "light") {
+      var legacy = localStorage.getItem("circaday:v1:theme");
+      if (legacy === "dark" || legacy === "auto" || legacy === "light") pref = legacy;
+    }
     var theme = "light";
     if (pref === "dark") {
       theme = "dark";

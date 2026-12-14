@@ -219,7 +219,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <div className="mx-auto max-w-[1200px] h-full px-4 md:px-6 lg:px-8 flex items-center justify-between gap-4">
           <div className="flex items-center gap-8">
             <Link
-              href="/hari-ini"
+              href="/?tentang=1"
               className="inline-flex items-center gap-2.5 text-ink no-underline"
             >
               <Character zone="Puncak" fill={78} size={24} />

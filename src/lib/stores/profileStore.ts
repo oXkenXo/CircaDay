@@ -171,6 +171,18 @@ export const useProfileStore = create<ProfileState>()(
     {
       name: "circaday:v1:profile",
       storage: createJSONStorage(() => localStorage),
+      // E3c: setelah hydrasi, selaraskan tampilan dengan tema tersimpan agar
+      // switch dan tampilan tidak saling melawan (bug siang↔malam).
+      onRehydrateStorage: () => (state) => {
+        if (!state) return;
+        const rawOff = Number(
+          window.localStorage.getItem("circaday:v1:screenOff") ?? "22",
+        );
+        applyThemeToDocument(
+          state.theme,
+          Number.isFinite(rawOff) ? rawOff : 22,
+        );
+      },
     },
   ),
 );
