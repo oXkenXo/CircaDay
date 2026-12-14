@@ -5,6 +5,14 @@ Format: tanggal · keputusan · alasan · dampak.
 
 ---
 
+### 2026-12-14 · Epic E2 (/hari-ini): normalisasi tampilan istilah zona & auto-resync DPR kanvas Character
+- **Keputusan**:
+  1. `InsightPanel.tsx` menormalisasi tampilan kata legacy `"Kritis"` / `"Puncak"` / `"Stabil"` dari respons fallback menjadi `"Kehabisan"` / `"Segar"` / `"Cukup"` di lapisan tampilan UI tanpa mengubah kontrak JSON API atau unit test backend.
+  2. Warna angka panggung crimson (`text-accent`) dibatasi khusus saat zona tidur `Kehabisan` (`shownZoneAtBed === "Kritis"`), sedangkan `Mulai lelah` tetap `text-on-stage` (putih) agar aksen merah benar-benar bermakna darurat (`DESIGN.md` 7.1).
+  3. Loop rAF `Character.tsx` mendeteksi perubahan `window.devicePixelRatio` secara dinamis dan menyinkronkan ulang `canvas.width`/`height` + `ctx.setTransform(dpr, ...)`, mencegah artefak blur saat perpindahan layar 1x ↔ 2x atau emulasi mobile.
+- **Alasan**: Temuan nyata dari inspeksi screenshot Putaran 1 E2 (`1440-demo.png`, `1440-siang.png`, `360.png`).
+- **Dampak**: Seluruh halaman yang memakai `Character` (E2–E7) otomatis mendapat perbaikan ketajaman DPR=2, dan kamus bahasa `DESIGN.md` 14 konsisten di seluruh `/hari-ini`.
+
 ### 2026-12-14 · Epic E1 v2: cairan reaktif Character, pembatas SectionDivider, & packing 3 jalur garis waktu
 - **Keputusan**:
   1. Isi energi pada `Character.tsx` menggunakan **kanvas DPR-tajam penuh *edge-to-edge* berisi 600 bit menyala (`20×30`)** yang digerakkan fisika air dangkal 1D (20 kolom, pantul dinding, konservasi volume) + gradasi Bayer 4×4 + pendar puncak ombak (0 beban 600 node DOM SVG, <0,25ms/frame di 60fps, berhenti penuh saat `prefers-reduced-motion` atau tab tersembunyi). Pada bodi 24 sel `Battery24` (`globals.css` `.cell-sheen`), tiap sel menyala memakai matriks bit LED 5px murni GPU CSS (~160 bit/sel, ~3.800 bit seluruh baterai, 0 node DOM ekstra) dengan pendar terkendali dari token panggung.

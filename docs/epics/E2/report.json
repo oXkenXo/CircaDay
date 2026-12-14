@@ -1,0 +1,77 @@
+{
+  "checks": [
+    {
+      "label": "1440-siang-bawaan",
+      "innerWidth": 1440,
+      "scrollWidth": 1425,
+      "overflow": -15,
+      "stageBottom": 718,
+      "stageHeight": 630,
+      "flushDiff": 0,
+      "hasKesiapanFull": true,
+      "minFont": 14,
+      "minFontEl": "Kesiapan tidur"
+    },
+    {
+      "label": "1024-siang",
+      "innerWidth": 1024,
+      "scrollWidth": 1009,
+      "overflow": -15,
+      "stageBottom": 703,
+      "stageHeight": 615,
+      "flushDiff": 0,
+      "hasKesiapanFull": true,
+      "minFont": 14,
+      "minFontEl": "Kesiapan tidur"
+    },
+    {
+      "label": "768-siang",
+      "innerWidth": 768,
+      "scrollWidth": 753,
+      "overflow": -15,
+      "stageBottom": 707,
+      "stageHeight": 627,
+      "flushDiff": 304,
+      "hasKesiapanFull": true,
+      "minFont": 14,
+      "minFontEl": "Kesiapan tidur"
+    },
+    {
+      "label": "375-siang",
+      "innerWidth": 375,
+      "scrollWidth": 375,
+      "overflow": 0,
+      "stageBottom": 767,
+      "stageHeight": 695,
+      "flushDiff": 352,
+      "hasKesiapanFull": true,
+      "minFont": 14,
+      "minFontEl": "Energimu saat tidur 23.00"
+    },
+    {
+      "label": "360-siang",
+      "innerWidth": 360,
+      "scrollWidth": 360,
+      "overflow": 0,
+      "stageBottom": 767,
+      "stageHeight": 695,
+      "flushDiff": 374,
+      "hasKesiapanFull": true,
+      "minFont": 14,
+      "minFontEl": "Energimu saat tidur 23.00"
+    },
+    {
+      "label": "1440-demo",
+      "innerWidth": 1440,
+      "scrollWidth": 1425,
+      "overflow": -15,
+      "stageBottom": 785,
+      "stageHeight": 654,
+      "flushDiff": 0,
+      "hasKesiapanFull": true,
+      "minFont": 14,
+      "minFontEl": "Kesiapan tidur"
+    }
+  ],
+  "consoleErrors": []
+}

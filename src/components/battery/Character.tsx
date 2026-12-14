@@ -764,10 +764,19 @@ export function Character({
           const ctx = canvas.getContext("2d");
           if (ctx) {
             const dpr = Math.min(2, window.devicePixelRatio || 1);
+            const cssW = Math.max(24, Math.round((size * 70) / 128));
+            const cssH = Math.max(36, Math.round((size * 102) / 128));
+            const targetW = Math.round(cssW * dpr);
+            const targetH = Math.round(cssH * dpr);
+            if (canvas.width !== targetW || canvas.height !== targetH) {
+              canvas.width = targetW;
+              canvas.height = targetH;
+              ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            }
             drawGlowingBitsFrame(
               ctx,
-              canvas.width / dpr,
-              canvas.height / dpr,
+              cssW,
+              cssH,
               surfNormByCol,
               s.colsV,
               s.phase,
@@ -784,7 +793,7 @@ export function Character({
 
     rafId = requestAnimationFrame(step);
     return () => cancelAnimationFrame(rafId);
-  }, [canFollow, useLiquidSim]);
+  }, [canFollow, size, useLiquidSim]);
 
   const handlePointerEnter = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!useLiquidSim && !canFollow) return;

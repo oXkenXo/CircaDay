@@ -15,7 +15,10 @@ export function SourceLabel({ source }: SourceLabelProps) {
   const label = source === "ai" ? "Dari AI" : "Saran lokal";
 
   return (
-    <span aria-live="polite" className="inline-flex text-[14px] text-ink-2">
+    <span
+      aria-live="polite"
+      className="inline-flex text-[14px] text-ink-2 whitespace-nowrap shrink-0"
+    >
       <AnimatePresence mode="popLayout" initial={false}>
         <motion.span
           key={label}

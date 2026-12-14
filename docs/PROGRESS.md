@@ -7,7 +7,7 @@ Diperbarui di akhir setiap sesi kerja (manusia atau AI). Urutan: status ringkas 
 - **Fase**: Backend (F0–F11 + tugas BE kecil FE6 & FE9) dan seluruh Frontend (FE0–FE11) selesai dibangun, diaudit (`web-design-guidelines` + `unslop` + `DESIGN.md` 11 + `FRONTEND.md` 19), dan terverifikasi (`npx vitest run` 124/124 di 11 file test termasuk jsdom React component test, `tsc --noEmit` 0 error, `eslint` 0 error/warning, `npm run build` 22/22 rute, HTTP live `next start` 200/307 sukses, 0 hex di `src/components/**`, 0 `dangerouslySetInnerHTML`, 0 secret di `.next/static`)
 - **Next step**: (1) Unduh & letakkan file MediaPipe di `public/mediapipe/` bila ingin uji kamera live (lihat daftar file resmi pada laporan akhir); (2) jalankan uji visual browser 360/768/1024/1440px + Lighthouse mobile (Chrome remote debugging belum aktif di sesi ini); (3) setup Supabase (`schema.sql` + `.env.local`) dan jalankan uji manual BACKEND.md 15 & demo juri README 12.2 untuk mencentang checklist FR
 - **Tugas BE kecil yang tertunda**: Selesai (`POST /api/auth/demo` mereset sandi & `full_name` juri via `auth.admin.updateUserById`; `middleware.ts` mengalihkan `/` → `/hari-ini` 307 jika cookie `cd_seen=1` tanpa `?tentang=1`, keduanya lulus unit test & HTTP live)
-- **UI**: Mode otomatis di branch `fe/auto-malam`: **E1-fix** selesai G0–G4 (`docs/epics/E1-fix-review.md`, 61,1 FPS di Chrome CDP, 0 error, 3,49 MB media bukti). Lanjut E2 (`/hari-ini`).
+- **UI**: Mode otomatis di branch `fe/auto-malam`: **E1-fix** (`a43cb08`) & **E2 (`/hari-ini`)** selesai G0–G4 dalam 2 putaran (`docs/epics/E2-review.md`, `flushDiff: 0`, 0 error, 2,66 MB media bukti). Lanjut E3 (`/` landing).
 - **UI kode (dari review 14 Des)**: selesai — grid titik (`--dot`, `--color-dot`, `.hero-band-dots`) dihapus bersih di seluruh `src/**` (`0` referensi tersisa); pita hero memakai `band` polos.
 - **Blocker**: –
 
@@ -51,6 +51,15 @@ Diperbarui di akhir setiap sesi kerja (manusia atau AI). Urutan: status ringkas 
 - [ ] FR-18 Dikte Suara · [ ] FR-34 Ekspor PDF · [ ] FR-35 Tema Adaptif (token gelap + `theme-init.js` + `/settings` siap) · [ ] FR-36 Notifikasi (sakelar `/settings` bila didukung) · [ ] FR-40 Audit Log & Users (API + `/admin` siap) · [ ] FR-44 PWA
 
 ## Log harian
+
+### 2026-12-14 (H2) — Epic E2 (`/hari-ini` Simulator Utama) selesai G0–G4 dalam 2 putaran (Antigravity / Gemini)
+- **Dikerjakan**:
+  - **Putaran 1**: Membangun ulang `/hari-ini` sesuai `DESIGN.md` v2 + `FRONTEND.md` 8.1: `Stage` 12 kolom (`stage-full`, `RollingNumber` 104/64px, `Character` 600 bit LED `onStage`, `Kesiapan tidur` utuh, `Gimana kalau` + popover `Pilih skenario` dengan pratinjau `MiniBattery` langsung, garis waktu seret langsung Kopi/HP off/Tidur siang), `SectionDivider` (`ticks`/`wave`/`notch`), `TodaySentencePanel` (`01 Kalimat hari ini` dengan `ValueToken` + popover satu kontrol + micro-journal sebaris), area kerja 7/5 `items-stretch` (`TaskListPanel` K6/K7/M16, `InsightPanel` + `SourceLabel`, `CaffeineSection` tanpa `Zap` + 3 tombol tambah cepat), dan panel `05 Cek kondisimu` 12 kolom 3 segmen.
+  - **Putaran 2 (perbaikan 8/10 kelemahan inspeksi G2)**: Memisahkan warna crimson angka panggung khusus zona `Kehabisan` (`isCritical`), menambah auto-resync DPR pada kanvas `Character.tsx` (menghilangkan buram DPR=2 di mobile `360px`/`375px`), merapikan header panggung mobile tanpa potong `line-clamp-2` (tinggi panggung turun 60px), merapikan judul `03 Saran untukmu` + `SourceLabel` `whitespace-nowrap`, menormalisasi istilah `Kritis` → `Kehabisan` di tampilan saran lokal, menjadikan 3 tombol `Tambah cepat` Kopi simetris `grid-cols-3`, menghapus duplikasi label popover durasi tidur, dan melekatkan koma/titik `ValueToken` (`whitespace-nowrap`).
+- **File utama**: `src/components/today/{TodayClient,TodaySentencePanel,TaskListPanel,CaffeineSection,InsightPanel}.tsx`, `src/components/battery/Character.tsx`, `src/components/ui/SourceLabel.tsx`, `docs/epics/{E2-brief,E2-review}.md`, `docs/epics/E2/`.
+- **Hasil uji**: `npx vitest run` **127/127**; `npx tsc --noEmit` 0 error; `npm run lint` 0 error/warning; `npm run build` 23/23 rute; Chrome CDP 11 screenshot (`1440/1024/768/375/360`, siang/malam/gimana/demo/popover/reduced) + 3 GIF gerak (`2,66 MB`), `flushDiff: 0`, `overflow <= 0`, `minFont: 14`, `consoleErrors: []`.
+- **Masalah / Sisa**: 2 catatan kecil untuk review besok tercatat di `docs/epics/E2-review.md` (#9–#10).
+- **Next step**: Epic E3 (`/` landing page).
 
 ### 2026-12-14 (H2) — Epic E1 v2 (“Panggung Instrumen” DESIGN.md v2) selesai G0–G4 dalam 2 putaran + 4 GIF gerak (Antigravity / Gemini)
 - **Dikerjakan**:
