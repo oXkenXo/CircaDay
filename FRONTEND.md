@@ -112,14 +112,11 @@ Aturan:
 
 ## 2. Aturan animasi (20)
 
-Token gerak (taruh di `globals.css`):
-```
---dur-fast: 120ms;     /* hover, tekan */
---dur-select: 180ms;   /* pilih, toggle, buka tooltip */
---dur-base: 240ms;     /* masuk/keluar panel, sheet */
---ease-out: cubic-bezier(0.23, 1, 0.32, 1);
---ease-in-out: cubic-bezier(0.645, 0.045, 0.355, 1);
-```
+> **DESIGN.md v2 bagian 9 "Gerak hidup" adalah sumber utama gerak** (token, pegas `snap`/`bouncy`/`soft`, katalog momen M1–M20,
+> rangkaian pembuka per halaman). Aturan di bawah tetap berlaku sebagai aturan dasar; jika berbeda, DESIGN.md v2 menang.
+> Tidak ada halaman yang boleh hanya memakai transisi warna: momen yang disebut DESIGN 9.2/12 untuk halaman itu wajib ada.
+
+Token gerak: pakai daftar lengkap di DESIGN.md 9.1 (`--dur-instant` … `--dur-story`, `--ease-out`, `--ease-in-out`, pegas Motion di `src/lib/motion.ts`).
 
 | # | Aturan | Di CircaDay |
 |---|---|---|
@@ -127,7 +124,7 @@ Token gerak (taruh di `globals.css`):
 | 2 | Muncul dari `scale(0.95)` + `opacity: 0`, **jangan pernah** dari `scale(0)` | Sheet, popover, tooltip, toast, hasil scan. |
 | 3 | Tooltip: setelah satu terbuka, tooltip berikutnya tampil **tanpa jeda dan tanpa animasi** | Tooltip sel baterai saat kursor/arah panah berpindah sel. Radix `delayDuration` 0 setelah yang pertama (`skipDelayDuration`). |
 | 4 | `transform-origin` popover = posisi pemicu | Pakai `var(--radix-popover-content-transform-origin)` / `--radix-tooltip-content-transform-origin`. |
-| 5 | Animasi UI di bawah 300ms; pilihan 180ms | Lihat token. Sesi pemulihan & lingkaran napas adalah pengecualian karena mengikuti ritme napas. |
+| 5 | Animasi UI di bawah 300ms; pilihan 180ms | Lihat token. Pengecualian: sesi pemulihan & lingkaran napas (ritme napas), momen bercerita M3/M8/M9/M12 dan rangkaian pembuka DESIGN 9.3 (berbatas waktu dan bisa disela). |
 | 6 | Tidak ada animasi pada apa pun yang digerakkan tombol panah | Perpindahan sel terpilih di baterai, thumb slider, tab. Langsung pindah. |
 | 7 | Lewati animasi hover pada item yang banyak/memenuhi area | Baris tugas, baris riwayat, baris tabel admin: hanya ganti latar instan, tanpa transisi gerak. |
 | 8 | Hover berkedip? Gerakkan **anak**, bukan elemen yang di-hover | Tombol teks "Lihat detail": geser ikon chevron di dalamnya, bukan tombolnya. |
@@ -147,14 +144,14 @@ Token gerak (taruh di `globals.css`):
 Tambahan wajib:
 - **`prefers-reduced-motion: reduce`** → semua gerak diganti fade 120ms atau tanpa animasi; digit langsung berganti; lengkung dihilangkan.
 - Perubahan warna sel baterai: transisi `background-color` 180ms `--ease-out`, **tanpa** gerak/skala. Di mode slider aktif (sedang digeser) transisi dimatikan agar terasa langsung (< 16 ms).
-- Tidak ada animasi saat halaman di-scroll (lihat slop no. 19), tidak ada animasi yang berulang terus kecuali lingkaran napas saat sesi berjalan.
+- Tidak ada animasi saat halaman di-scroll (lihat slop no. 19), tidak ada animasi yang berulang terus kecuali lingkaran napas saat sesi berjalan, tokoh berkedip (M10), dan tokoh bernapas (M11) — ketiganya berhenti saat tab tersembunyi dan saat `prefers-reduced-motion`.
 
 ### 2.1 Efek khusus (dari daftar "10 efek yang tidak ditambahkan AI kecuali diminta")
 Hanya efek yang **menjelaskan data atau menghidupkan tokoh** yang dipakai. Semuanya mati saat `prefers-reduced-motion`.
 
 | Efek | Keputusan | Penerapan |
 |---|---|---|
-| Mata yang mengikuti | **Dipakai** | Mata (titik) tokoh di pita hero bergeser maks 2px ke arah kursor, `ease-out` 120ms. Hanya pointer halus (desktop); di HP mata diam. Tidak berlaku saat ekspresi terpejam (Kehabisan) dan saat tokoh < 64px. |
+| Mata yang mengikuti | **Dipakai** | Mata (titik) tokoh di panggung hero bergeser maks 2px ke arah kursor, `ease-out` 120ms. Hanya pointer halus (desktop); di HP mata diam. Tidak berlaku saat ekspresi terpejam (Kehabisan) dan saat tokoh < 64px. |
 | Heat map | **Dipakai** | `/history` panel "Peta energi minggu ini": 7 baris hari × 24 kolom jam, tiap kotak = warna zona (token sel yang sama dengan baterai), radius 3px. Hover/fokus = tooltip `Sen 16.00 · 22% · Kehabisan`. Ada ringkasan teks di bawahnya. Bagian dari FR-31, bukan fitur baru. |
 | Zoom ke layar | **Dipakai** | Klik baris arsip riwayat: mini baterai membesar menjadi baterai detail (Motion `layoutId`, 240ms `ease-in-out`), isi detail muncul setelahnya. Satu-satunya tempat. |
 | Pergantian musim | **Diadaptasi** | Diwakili tema malam setelah HP off (bagian 14). Pergantian tema tetap instan, tanpa animasi sapuan. |
@@ -179,7 +176,7 @@ Setiap halaman wajib lolos daftar ini sebelum selesai. Kolom kanan = apa yang di
 | 8 | Kata "quiet/tenang" sebagai hiasan suasana | "Tenang" hanya sebagai kategori bising resmi (5.2). |
 | 9 | Bagian bernomor "01 / 02 / 03" | Tidak ada penomoran dekoratif. Langkah sesi pemulihan memakai teks "Langkah 2 dari 3". |
 | 10 | Titik hijau berkedip "live" | Status sistem = teks diam di footer. |
-| 11 | Cahaya buram/glow di belakang hero | Pita `band` + grid titik halus (DESIGN.md 4.2), tanpa glow. |
+| 11 | Cahaya buram/glow di belakang hero | Panggung `stage` polos (DESIGN 4.1) di atas `bg` polos, tanpa glow dan tanpa pola latar. |
 | 12 | Font Instrument Serif (atau serif dekoratif) | Gabarito + Lexend saja. |
 | 13 | Border kiri berwarna pada kotak | Tidak ada. Pembeda pakai label teks. |
 | 14 | Tiga kartu ikon berjajar ("Cepat · Aman · Pintar") | Landing (8.0) menjelaskan lewat baterai beranotasi dan daftar bergaris, bukan blok kartu fitur. |
@@ -385,6 +382,10 @@ tabel "lipatan pertama" tiap halaman.**
 
 Semua sketsa di bawah memakai urutan **atas → bawah** untuk mobile. Desktop menjelaskan perbedaannya saja.
 
+> **DESIGN.md v2 berlaku untuk semua halaman di bagian 8:** hero data duduk di **panggung gelap** (`stage`, DESIGN 4.1 & 7),
+> bukan di pita `band` atau panel putih. Pembagian kolom hanya dari DESIGN 5.2, kerapian A1–A12, dan daftar
+> "maksimal tiap halaman" DESIGN 12 wajib dipenuhi. Sketsa ASCII di bawah = urutan dan hubungan, bukan piksel.
+
 ### 8.0 `/` — Landing
 
 **Tugas halaman ini:** dalam 5 detik pengunjung (dan juri) paham CircaDay dan **sudah mencoba**. Hero-nya adalah
@@ -398,10 +399,10 @@ ketelitian**, bukan dari efek.
 
 #### Desktop 1440×900 — lipatan pertama
 ```
-┌ TOP BAR (64px, transparan di atas pita) ─────────────────────────────────────────────┐
+┌ TOP BAR (64px, di atas `bg`) ─────────────────────────────────────────────┐
 │ [tokoh] CircaDay                                   Cara kerja   Privasi  [Buka simulator]
-├ HERO (band + grid titik), 12 kolom, tinggi = 100svh − 64px, isi di tengah vertikal ───┤
-│ kolom 1–5                          │ kolom 6–12: INSTRUMEN (panel surface, radius 16)   │
+├ HERO (`bg` polos), 12 kolom, tinggi = 100svh − 64px, isi di tengah vertikal ───┤
+│ kolom 1–5                          │ kolom 6–12: INSTRUMEN (PANGGUNG stage, r 28)       │
 │                                    │ ┌──────────────────────────────────────────────┐  │
 │ Lihat kapan                        │ │ [Tokoh 120]  Energimu tinggal 4%              │  │
 │ energimu habis,                    │ │              saat tidur jam 00.00             │  │
@@ -418,7 +419,7 @@ ketelitian**, bukan dari efek.
 ```
 - Kolom teks di **kiri**, rata atas dengan tepi atas instrumen. h1 4 baris pada 72px tidak boleh: atur lebar kolom
   agar h1 3–4 baris dengan `text-wrap: balance`, maksimal tinggi blok teks = tinggi instrumen.
-- Instrumen adalah **satu panel putih** (bukan kartu bertumpuk) dengan padding 32px. Di dalamnya tidak ada panel lain.
+- Instrumen adalah **satu panggung gelap** (`stage`, radius 28, padding 32, DESIGN 7 varian `stage-hero`), bukan kartu bertumpuk. Di dalamnya tidak ada panel lain. Angka 4% memakai **angka panggung** (DESIGN 3) dan tokoh 200px (mobile 120px).
 - **Seluruh instrumen dan tombol "Buka simulator" terlihat tanpa scroll** di 1440×900, 1280×800, dan 1024×768.
 
 #### Mobile 375×812 — lipatan pertama
@@ -448,7 +449,7 @@ Lihat contoh hari yang melelahkan
   - Saat diseret: label waktu muncul di atas penanda (`13.30`), sel/headline/tokoh dihitung ulang setiap frame (< 16 ms, tanpa transisi warna).
   - Aksesibilitas: `role="slider"`, `aria-label="Jam kopi terakhir"`, `aria-valuetext="13.30"`, panah kiri/kanan = 15 menit, `PageUp/PageDown` = 1 jam, `Home` = "Tanpa kopi". Area sentuh 48px.
   - Setelah pertama kali diseret: muncul baris kecil di bawah baterai `Naik 14 poin dari 4%.` (teks, bukan badge) dan petunjuk "← seret" hilang permanen (sessionStorage).
-- Tokoh 120px (mobile 72px): isi, ekspresi, dan mata (2.1) mengikuti hasil.
+- Tokoh 200px desktop / 120px mobile (DESIGN 8.3): isi, ekspresi, mata (2.1), kedip M10, napas M11, dan reaksi M12 mengikuti hasil. Rangkaian pembuka = DESIGN 9.3.
 - Hero tidak menulis ke store. "Buka simulator" → `/hari-ini`. "Lihat contoh hari yang melelahkan" → `/hari-ini?demo=1`.
 
 #### Bagian 2 — "Satu hari, 24 sel" (lebar penuh, latar `surface` selebar layar)
@@ -520,7 +521,7 @@ HP off di garis waktu → sel berubah warna saat itu juga → headline berganti 
 #### Desktop 1440×900 — lipatan pertama
 ```
 ┌ TOP BAR 64 ──────────────────────────────────────────────────────────────────────────┐
-├ PITA HERO (band + grid titik), 12 kolom ─────────────────────────────────────────────┤
+├ PANGGUNG (stage, r 28), 12 kolom ────────────────────────────────────────────┤
 │ kolom 1–8                                              │ kolom 9–12 (rata kanan)      │
 │ Energimu tinggal 4% saat tidur jam 23.00  (h1 40px)    │        [Tokoh 128]           │
 │ Kopi jam 4 sore dan HP sampai larut paling banyak      │  Kesiapan tidur   70         │  angka Gabarito 32
@@ -540,6 +541,7 @@ HP off di garis waktu → sel berubah warna saat itu juga → headline berganti 
 │ HP off jam [22.00], dan rasanya [biasa saja].                     Tambah catatan       │
 └───────────────────────────────────────────────────────────────────────────────────────┘
 ```
+- Seluruh blok di atas (headline, tokoh, baterai, garis waktu, legenda) duduk di **satu panggung gelap** 12 kolom (DESIGN 7 varian `stage-full`). Headline tampil sebagai label instrumen + **angka panggung** + kata zona (DESIGN 7 ①②③); `<h1>` tetap berisi kalimat utuh untuk pembaca layar. Tokoh 144px.
 - Lipatan pertama 1440×900 wajib memuat: headline, tokoh, kesiapan tidur, tombol "Gimana kalau", baterai, garis waktu, legenda (K1).
 - Di bawah baterai **hanya** garis waktu + satu baris legenda/ringkasan (K5). Ringkasan zona yang panjang dipotong satu baris dengan elipsis di layar; versi lengkapnya ada di `sr-only` dan "Lihat detail".
 
@@ -615,7 +617,7 @@ Kesiapan tidur 70 · Lihat detail
 - **Saran untukmu (FR-26):** judul saran Gabarito 22px, 2–3 kalimat 17px, satu tombol sekunder yang berfungsi (mis. "Coba kopi lebih awal" → menyalakan Gimana kalau dengan penanda kopi di jam yang disarankan; "Mulai napas 30 detik" → `/recovery?protokol=…`). Label sumber + "Perbarui saran" (cache 10 menit).
 - **Kopi hari ini (FR-06):** baris entri (nama, mg rata kanan, jam, hapus 44px). **Tambah cepat**: 3 tombol sekunder kecil (tinggi 40px, area 44px) berisi 3 item katalog yang paling sering dipakai — satu ketukan menambah kopi di **jam sekarang** lalu animasi lengkung ke sel jamnya. "Lainnya…" membuka combobox katalog + "Isi sendiri". Di bawah: `Sisa kafein saat tidur 62 mg · Batas kopi 14.00` (satu baris).
 - **Cek kondisimu (FR-11/14/13):** satu panel, tiga segmen dipisah garis tegak 1px (bukan tiga kartu). Tiap segmen: ikon 24px, nama 17px/500, durasi + hasil terakhir 15px `ink-2`, tombol teks "Mulai". Mobile: tiga baris bergaris.
-- **Mobile urutan:** pita hero → kalimat hari ini → Jadwal → Saran → Kopi → Cek kondisimu.
+- **Mobile urutan:** panggung → kalimat hari ini → Jadwal → Saran → Kopi → Cek kondisimu.
 
 #### Pilih skenario (FR-23)
 Popover berisi preset dari CMS (`Begadang & Ngopi Sore`, `Hari Kerja Padat`, `Ritme Ideal`); tiap pilihan menampilkan **mini baterai** preset itu + satu kalimat, sehingga pilihannya terlihat sebelum diklik. Memilih = mengisi check-in, kopi, dan tugas dalam satu klik, lalu toast `Skenario “Begadang & Ngopi Sore” dipakai. [Batalkan]`. CMS gagal → `lib/cms/fallback.ts` tanpa pesan.
@@ -918,8 +920,8 @@ Lebih padat, token sama. Layout: judul "Panel admin" + tabs (Konten, Konstanta, 
 
 **Data masuk:** `result` dari `simulate()` (dan opsional `compare` dari `applyWhatIf()`), `bedTime`, `caffeineCutoff`, `screenOffTime`, entri kafein.
 
-**Struktur visual**
-- Wadah: `surface`, garis 2,5px `ink`, radius 16px, padding 8px (mobile 6px), tinggi 96/72px. Tutup baterai di kanan 8×32px `ink` radius 0 4 4 0.
+**Struktur visual** — **DESIGN.md v2 bagian 7 (anatomi instrumen) menggantikan detail visual di bawah** untuk varian panggung: bodi 112/80px garis `on-stage-2`, isi `stage-well`, ramp panggung, kilau `sheen`, sel tidur berarsir, penunjuk "Sekarang", skala jam bertingkat, penanda pil. Poin di bawah tetap berlaku untuk perilaku dan varian `mini`.
+- Wadah (varian `mini`): `surface`, garis 1,5px `ink`, radius 6px. Tutup baterai di kanan.
 - 24 sel (`rows[0..23]`, dimulai dari jam bangun). Sel = `flex-1`, radius 6px, jarak 4px (mobile 2px). Warna = token zona `rows[i].zone`; `phase === "tidur"` → `cell-tidur`.
 - Sel saat ini (jam sekarang, hanya untuk tanggal hari ini): garis atas 3px `ink` di dalam sel + label kecil "Sekarang" di atas baterai.
 - Sel terpilih: outline 2px `ink` offset 2px (zona Kehabisan: `accent`).
@@ -938,8 +940,9 @@ Lebih padat, token sama. Layout: judul "Panel admin" + tabs (Konten, Konstanta, 
 **Varian**
 | Varian | Pakai | Beda |
 |---|---|---|
-| `full` | `/hari-ini` | Semua di atas |
-| `hero` | Landing `/` | Seperti `full`, interaktif, data dari preset; tinggi 112px desktop |
+| `full` (= DESIGN `stage-full`) | `/hari-ini` | Semua di atas, di panggung |
+| `hero` (= `stage-hero`) | Landing `/` | Seperti `full`, interaktif, data dari preset; tinggi 112px desktop |
+| `annotated` / `compare` | Landing bagian 2 & 4, mode Gimana kalau | DESIGN 7 `stage-annotated` / `stage-compare` (sel hantu) |
 | `mini` | Arsip riwayat, pratinjau admin | Tinggi 24px, garis 1,5px, radius 6px, sel radius 2px jarak 1px, tanpa interaksi, `aria-hidden` + teks ringkas di baris |
 | `static` | Detail riwayat | Tooltip aktif, tanpa mode banding |
 
@@ -1140,8 +1143,8 @@ Urutan wajib E1 → E2 dulu (halaman emas). Epic lain mengikuti kualitas E2.
 |---|---|---|
 | **G0 Brief** | Tulis brief (maks 1 halaman): bintang halaman, komposisi per breakpoint (1440, 1024, 768, 375) dalam sketsa, momen khas, aturan yang paling berisiko dilanggar, skenario uji UX dari tabel 20.1. **Tidak menulis kode.** | Pengguna membalas "lanjut" |
 | **G1 Bangun** | Bangun hanya isi epic. Komponen bersama boleh diubah setelah disebut di brief. | Build, tsc, lint, test hijau |
-| **G2 Lihat sendiri** | Buka halaman di browser. Screenshot 1440×900, 1024×768, 768×1024, 375×812, plus keadaan kosong, memuat, error, mode gelap jika ada. Uji keyboard penuh dan `prefers-reduced-motion`. | Screenshot dilampirkan ke pengguna |
-| **G3 Kritik** | Jalankan skill `impeccable` (critique/audit), `ui-ux-pro-max`, `unslop`. Isi **tabel bukti**: setiap aturan K1–K10, slop 1–20, aturan UI 1–10, tipografi 1–10 → `lolos` + bukti (`file:baris` atau nama screenshot) atau `gagal` + rencana. Tulis **10 kelemahan** halaman sendiri (visual dan UX: alur, beban pikir, pesan error, kejelasan), perbaiki minimal 5 teratas, ulangi G2. Jalankan skenario uji UX dan laporkan jumlah klik/ketukan nyata. | Tabel bukti tanpa `gagal` pada K1–K10 dan slop |
+| **G2 Lihat sendiri** | Buka halaman di browser. Screenshot 1440×900, 1024×768, 768×1024, 375×812, plus keadaan kosong, memuat, error, mode gelap jika ada. **Rekam video/GIF pendek (3–8 detik) setiap momen gerak** yang dipakai halaman (DESIGN 9.2, mis. M3 sel mengisi daya, M7 seret penanda, M12 reaksi tokoh, rangkaian pembuka 9.3). Uji keyboard penuh dan `prefers-reduced-motion` (rekam juga versi reduced). | Screenshot + rekaman dilampirkan ke pengguna |
+| **G3 Kritik** | Jalankan skill `impeccable` (critique/audit), `ui-ux-pro-max`, `unslop`. Isi **tabel bukti**: setiap aturan K1–K10, slop 1–20, aturan UI 1–10, tipografi 1–10, **kerapian A1–A12, momen gerak DESIGN 9.2, daftar DESIGN 12 untuk halaman ini, polesan DESIGN 13** → `lolos` + bukti (`file:baris` atau nama screenshot) atau `gagal` + rencana. Tulis **10 kelemahan** halaman sendiri (visual dan UX: alur, beban pikir, pesan error, kejelasan), perbaiki minimal 5 teratas, ulangi G2. Jalankan skenario uji UX dan laporkan jumlah klik/ketukan nyata. | Tabel bukti tanpa `gagal` pada K1–K10 dan slop |
 | **G4 Serah** | Laporan singkat: sebelum/sesudah, sisa kelemahan, yang perlu diputuskan pengguna. Update PROGRESS & DECISIONS. | Pengguna bilang oke → commit `feat(fe): E{n} …` |
 
 Aturan tambahan:
@@ -1153,7 +1156,7 @@ Aturan tambahan:
 ### 20.3 Prompt pembuka epic (salin, ganti `{E#}`)
 ```text
 Kerjakan epic {E#} CircaDay sesuai FRONTEND.md bagian 20. Hanya epic ini.
-1. Baca AGENTS.md, docs/PROGRESS.md, DESIGN.md, FRONTEND.md (bagian 2–7 termasuk "Komposisi", bagian halaman untuk epic ini, 9, 20, Lampiran B).
+1. Baca AGENTS.md, docs/PROGRESS.md, DESIGN.md v2 (seluruhnya, terutama 4, 5, 7, 9, 10, 12, 13), FRONTEND.md (bagian 2–7 termasuk "Komposisi", bagian halaman untuk epic ini, 9, 20, Lampiran B).
 2. Pakai skill di .agents/skills (impeccable, ui-ux-pro-max, vercel-react-best-practices, web-design-guidelines, unslop). Kalau tidak bisa dipakai, berhenti dan lapor.
 3. Mulai dari G0: tulis brief lalu BERHENTI menunggu saya membalas "lanjut". Jangan menulis kode sebelum itu.
 4. Setelah "lanjut": G1 → G2 → G3 → (ulang G1–G3 minimal sekali) → G4. Lampirkan screenshot dan tabel bukti.
@@ -1181,7 +1184,7 @@ Kamus singkat supaya manusia dan AI memakai arti yang sama. Kolom kanan **wajib 
 | # | Istilah | Arti singkat | Di CircaDay |
 |---|---|---|---|
 | 1 | Kerning | Jarak antar pasangan huruf tertentu (mis. "AV") | `font-kerning: normal` (bawaan font). Jangan dimatikan. |
-| 2 | Optical centre | Titik tengah yang *terlihat* tengah, bukan tengah matematis | Ikon segitiga/panah di tombol bulat digeser 1px; tokoh baterai di pita hero sejajar dengan tinggi huruf kapital judul, bukan kotak teksnya. |
+| 2 | Optical centre | Titik tengah yang *terlihat* tengah, bukan tengah matematis | Ikon segitiga/panah di tombol bulat digeser 1px; tokoh baterai di panggung sejajar dengan tinggi huruf kapital judul, bukan kotak teksnya. |
 | 3 | Tabular numbers | Semua digit lebar sama sehingga angka tidak "goyang" | `tabular-nums` di semua angka (DESIGN.md 3), wajib untuk digit bergulir dan tabel. |
 | 4 | Layout shift | Elemen melompat karena isi lain baru dimuat | Kerangka setinggi isi akhir, `aspect-ratio` gambar/video, tab dengan lebar tebal dicadangkan (5.2 no. 1). CLS < 0,1. |
 | 5 | Tracking | Jarak huruf untuk seluruh teks (`letter-spacing`) | Hanya judul & angka besar Gabarito (−0,01 s/d −0,02em). Teks Lexend 0. Tidak ada tracking lebar pada label. |

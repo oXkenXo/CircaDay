@@ -5,6 +5,21 @@ Format: tanggal · keputusan · alasan · dampak.
 
 ---
 
+### 2026-12-14 · DESIGN.md v2: arah "panggung instrumen", grid 12 kolom, kepribadian gerak
+- **Keputusan**: DESIGN.md ditulis ulang menjadi v2. (1) Data energi utama tampil di **panggung gelap** `stage` di atas halaman terang (arah B, dipilih dari dua mockup A/B). (2) Token baru: `stage`, `stage-well`, `stage-line`, `on-stage`, `on-stage-2`, `focus-stage`, `sheen`, `stage-edge`, dan **ramp panggung** `stage-segar/cukup/lelah/tidur` (terang = energi; Kehabisan = `accent`). Ramp terang lama tetap untuk permukaan putih. (3) Angka panggung 104/64px, tokoh lebih besar dengan 8 ekspresi. (4) Grid 12 kolom wajib, pembagian kolom terbatas, aturan kerapian A1–A12, jarak antar bagian 96/64px. (5) Kepribadian gerak "Gerak hidup": pegas `snap/bouncy/soft`, katalog momen M1–M20, rangkaian pembuka per halaman; tokoh berkedip (M10) dan bernapas (M11) menjadi pengecualian aturan "tidak ada animasi berulang". (6) Daftar "maksimal tiap halaman" dan 20 polesan tingkat desainer. (7) G2 wajib rekaman video/GIF untuk setiap momen gerak.
+- **Alasan**: UI v1 dinilai biasa, kaku, tidak modern, berantakan, dan kurang interaktif; target tim juara 1 termasuk Best Visual Aesthetics. Panggung gelap memberi satu titik fokus kuat dan membuat warna zona menyala tanpa glow; ramp pastel lama terbalik secara intuitif di latar gelap.
+- **Dampak**: Pekerjaan E1 (Battery24, Character, token di `globals.css`) perlu diperbarui ke v2 sebelum E2. FRONTEND.md disinkronkan (bagian 2, 3 no. 11, 8.0, 8.1, 9.1, 20.2, 20.3). Arah bisa dikembalikan ke A (instrumen terang) dengan mengganti token panggung, tanpa mengubah struktur.
+
+### 2026-12-14 · Epic E1: penanda garis waktu (`PhoneOff`), clamp navigasi sel, & `@layer base`
+- **Keputusan**:
+  1. Ikon penanda `HP off` di `BatteryTimeline.tsx` memakai `PhoneOff` dari `lucide-react` (stroke 1,75) karena `SmartphoneOff` tidak diekspor pada versi `lucide-react` terpasang; membedakannya secara jelas dari `Moon` yang dipakai untuk penanda `Tidur`.
+  2. Navigasi keyboard `ArrowLeft`/`ArrowRight` pada 24 sel `Battery24` dijepit (*clamp*) di `0..23` (bukan *wrap* 23 → 0) agar selaras dengan urutan waktu linear bangun → tidur.
+  3. Aturan `p { text-wrap: pretty; }` di `src/app/globals.css` dibungkus `@layer base` agar tidak menimpa utilitas Tailwind v4 `.truncate` (`white-space: nowrap`).
+  4. Memisahkan gaya tombol teks `.btn-text-clean` (garis bawah hanya saat hover desktop / `:focus-visible`, sesuai DESIGN.md 8) dari tautan berjalan `.link-clean` (garis bawah 1px permanen, 2px saat hover).
+  5. Halaman uji sementara `/dev/baterai` dibuat untuk verifikasi visual G2/G3 Epic E1 dan dijadwalkan dihapus di E8.
+- **Alasan**: Menjaga konsistensi satu set ikon Lucide, ketelitian geometri garis waktu K9, serta memperbaiki temuan nyata dari inspeksi screenshot Putaran 1.
+- **Dampak**: Seluruh komponen fondasi & `Battery24` siap dipakai langsung oleh E2 (`/hari-ini`) dan E3 (`/`).
+
 ### 2026-12-14 · Detail implementasi FE6–FE11 (OG image, jsdom test, audit web-design-guidelines)
 - **Keputusan**:
   1. `src/app/opengraph-image.tsx` memakai nilai hex token `DESIGN.md` secara eksplisit karena Satori (`next/og`) tidak mengevaluasi CSS custom properties (`var(--...)`); aturan tanpa hex tetap dipatuhi 100% di seluruh `src/components/**`.
@@ -44,7 +59,7 @@ Format: tanggal · keputusan · alasan · dampak.
   2. Warna: hijau bertingkat untuk zona + coral pucat `cell-habis #F6C9BC` untuk Kritis; `accent-text #B34A30` (bukan `#C4553A` dari Stitch yang hanya 4,1:1).
   3. Pembatas antar bagian: pita hero `band #E7F0EC` + panel putih satu tingkat + garis antar baris (permintaan pengguna: tampilan Stitch terasa tanpa batas). Panel tidak boleh bersarang.
   3b. Semua abu satu keluarga hue (±150–160°): `ink #1F2E29`, `ink-2 #546962` (sebelumnya `#1F2A2E` / `#56656B` berhue 196°), sesuai poles poin 4 FRONTEND.md 5.1.
-  3c. Tekstur latar: hanya grid titik di pita hero + lanskap bukit satu hue (SVG) di /auth, 404, OG. Noise, grain, halftone, foto buram ditolak (DESIGN.md 4.2).
+  3c. Tekstur latar: hanya lanskap bukit satu hue (SVG) di penutup landing, /auth, 404, OG. Grid titik di pita hero **dihapus** (14 Des, permintaan pengguna: mengganggu). Noise, grain, halftone, foto buram ditolak (DESIGN.md 4.2).
   4. Font Gabarito (judul/angka) + Lexend (teks), via `next/font`.
   5. Label zona di UI: Segar / Cukup / Mulai lelah / Kehabisan / Tidur; kode & API tetap Puncak/Stabil/Rendah/Kritis. Istilah PRD lain diterjemahkan (DESIGN.md bagian 9).
   6. Mode What-If ("Gimana kalau"): headline ikut berganti ke hasil simulasi (mis. "Kalau kopi jam 1 siang, energimu jadi 18% saat tidur"), sel yang membaik bergaris putus-putus, tiga slider PRD 4.10 tampil langsung.
