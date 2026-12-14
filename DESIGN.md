@@ -48,8 +48,8 @@ dashboard kantor. Tenang secara visual; ceria lewat bahasa, tokoh baterai, dan i
 | `bg` | `#F3F7F5` | Latar halaman | — |
 | `surface` | `#FFFFFF` | Isi baterai, tooltip, sheet, modal, tombol sekunder | — |
 | `border` | `#DDE5E1` | Garis pemisah 1px, garis input | — |
-| `ink` | `#1F2A2E` | Teks utama, ikon, garis baterai, tombol utama | 13,6:1 di `bg` |
-| `ink-2` | `#56656B` | Teks sekunder, label, metadata | 5,6:1 di `bg` |
+| `ink` | `#1F2E29` | Teks utama, ikon, garis baterai, tombol utama | 13,1:1 di `bg` · 14,2:1 di putih |
+| `ink-2` | `#546962` | Teks sekunder, label, metadata | 5,4:1 di `bg` · 5,9:1 di putih |
 | `on-ink` | `#FFFFFF` | Teks di atas tombol `ink` | 14,7:1 |
 | `cell-segar` | `#3E9A74` | Sel energi 70–100 (Puncak) | — |
 | `cell-cukup` | `#7CC0A0` | Sel energi 40–69 (Stabil) | — |
@@ -58,8 +58,8 @@ dashboard kantor. Tenang secara visual; ceria lewat bahasa, tokoh baterai, dan i
 | `cell-tidur` | `#E3EAF3` | Sel fase tidur | — |
 | `accent` | `#EE7F62` | Tanda kecil yang mendesak: titik penanda jam tidur, isi tokoh saat Kritis, garis sel terpilih saat Kritis | — |
 | `accent-text` | `#B34A30` | Teks/angka mendesak (mis. "4%") | 4,9:1 di `bg` |
-| `focus` | `#1F2A2E` | Cincin fokus 2px + offset 2px | — |
-| `band` | `#E7F0EC` | Pita hero di belakang judul + baterai (bagian 4.1) | ink 12,7:1 · ink-2 5,2:1 · accent-text 4,6:1 |
+| `focus` | `#1F2E29` | Cincin fokus 2px + offset 2px | — |
+| `band` | `#E7F0EC` | Pita hero di belakang judul + baterai (bagian 4.1) | ink 12,2:1 · ink-2 5,1:1 · accent-text 4,6:1 |
 
 Catatan:
 - `accent-text` sengaja `#B34A30`, bukan `#C4553A` dari Stitch, karena `#C4553A` hanya 4,1:1 (gagal AA untuk teks biasa).
@@ -102,6 +102,8 @@ Aturan:
 - Format Indonesia: desimal pakai koma (`4,3%`), jam pakai titik (`16.00`), rentang pakai "–" (`40–69`).
 - Judul: line-height rapat. Jarak di atas judul bagian lebih besar daripada di bawahnya.
 - Teks panjang selalu rata kiri.
+- Ukuran judul & angka besar mengalir dengan `clamp()` di antara nilai mobile dan desktop tabel di atas (FRONTEND.md 5.2).
+- Tanda kutip melengkung (“ ” ’), akronim small caps, tautan bergaris bawah dengan offset 0.2em (FRONTEND.md 5.2).
 
 ---
 
@@ -127,7 +129,7 @@ Aturan:
 ### Bayangan
 Tidak ada bayangan, **kecuali** elemen mengambang (tooltip, popover, dropdown, sheet, modal, toast).
 Untuk itu pakai bayangan berlapis yang lembut:
-`0 1px 2px rgba(31,42,46,.06), 0 8px 24px rgba(31,42,46,.10)`.
+`0 1px 2px rgba(31,46,41,.06), 0 8px 24px rgba(31,46,41,.10)`.
 
 ### 4.1 Pembatas antar bagian
 Hasil Stitch terasa "tanpa batas" karena semua bagian melayang di latar yang sama. Pembatas dibuat dengan **warna latar**, bukan dekorasi:
@@ -145,6 +147,25 @@ Batasan agar tidak jatuh ke "semua di dalam kartu" (indikator slop no. 7):
 | Token tambahan | Siang | Malam |
 |---|---|---|
 | `band` | `#E7F0EC` | `#182023` |
+| `dot` | `#CFE0D7` | `#24322E` |
+
+### 4.2 Tekstur latar (agar tidak datar)
+Dari daftar "22 latar agar desain tidak datar", hanya dua yang dipakai. Keduanya dibuat dengan CSS/SVG, tanpa gambar raster dan tanpa noise.
+
+1. **Grid titik persegi** di pita hero: titik 1,5px warna `dot` setiap 16px (`radial-gradient` di `background-image`).
+   Grid disejajarkan dengan tepi konten sehingga terasa seperti kertas milimeter (bahasa "blueprint" ala moodboard NASA/Braun).
+   Ditutup halus ke `band` polos di bawah teks judul (mask gradasi bertitik banyak, FRONTEND.md 5.1 no. 6) supaya tidak bersaing dengan huruf.
+   Tidak ada titik di panel putih, di dalam baterai, atau di halaman bacaan (`/privacy`).
+2. **Lanskap satu hue**: bukit bergelombang 3 lapis dalam token hijau (`cell-lelah` → `cell-cukup` → `cell-segar`), digambar sendiri sebagai SVG.
+   Hanya dipakai di dasar `/auth`, halaman 404, dan gambar OG 1200×630. Tidak di halaman kerja (`/`, `/recovery`, `/history`, `/admin`).
+
+Tidak dipakai (dan alasannya):
+| Latar | Alasan |
+|---|---|
+| Grainy gradients, halftone, dithered images, stippled gradients, speckled graphite, ASCII & pixels, pixel mosaics | Termasuk noise/dithering (indikator slop no. 20) |
+| Blurred photos, iridescent shapes, thermal gradients, lens distortion | Glow/gradasi berwarna-warni (slop no. 11), keluar dari palet satu hue |
+| Fluted glass, water ripples, cloud sky, impressionist paintings, grass/felt/paper texture | Butuh gambar raster (berat untuk FCP < 2 detik), dekoratif, dan rulebook mewajibkan aset buatan sendiri |
+| Blueprint grid garis, contour lines | Terlalu ramai di belakang baterai yang sudah bergaris-garis; grid titik sudah memberi rasa yang sama |
 
 ### Jarak (grid 4px)
 `4 · 8 · 12 · 16 · 24 · 32 · 48 · 64`
@@ -230,7 +251,7 @@ di dokumen ini**. Tampilan bawaan shadcn tidak boleh lolos ke produksi.
 | **Input** | Tinggi 48px, radius 10px, garis 1px `border`, label **di atas** (bukan placeholder), pesan error di bawah warna `accent-text`. |
 | **Slider** | Track 4px `border`, isi `ink`, thumb 22px putih bergaris 2px `ink`, nilai ditampilkan di kanan atas. |
 | **Tooltip** | `surface`, radius 10px, bayangan berlapis, panah kecil ke sel. Baris 1: 15px/500. Baris 2: 14px `ink-2`. |
-| **Sheet / modal** | `surface`, radius 16px (sheet mobile: radius atas saja), bayangan berlapis, latar belakang `rgba(31,42,46,.4)`. |
+| **Sheet / modal** | `surface`, radius 16px (sheet mobile: radius atas saja), bayangan berlapis, latar belakang `rgba(31,46,41,.4)`. |
 | **Toast** | `ink` dengan teks `on-ink`, radius 10px, di bawah tengah (mobile) / bawah kiri (desktop). |
 | **Label sumber AI** | Teks kecil 14px `ink-2` di samping judul kartu saran: "Dari AI" atau "Saran lokal". Bukan pil berwarna. |
 | **Status sistem (FR-41)** | Teks 14px `ink-2` di footer: "Sensor: di perangkat · Saran: AI aktif / saran lokal · Data: tersimpan lokal / tersinkron". **Tanpa titik berkedip.** |
@@ -307,6 +328,7 @@ Sebelum halaman dianggap selesai:
 - [ ] Tidak ada teks < 14px; teks utama 17px desktop / 16px mobile.
 - [ ] Zona selalu punya label teks, bukan warna saja.
 - [ ] Setiap bagian jelas batasnya: pita hero, panel putih, garis baris (bagian 4.1); tidak ada panel di dalam panel.
+- [ ] Tekstur hanya grid titik di pita hero dan lanskap satu hue di /auth, 404, OG (bagian 4.2).
 - [ ] Maksimal satu tombol utama per area; setiap tombol menyebut hasilnya.
 - [ ] Rapi di 360px, 768px, 1024px, 1440px.
 - [ ] Bahasa sesuai bagian 9; tidak ada istilah teknis di tampilan utama.

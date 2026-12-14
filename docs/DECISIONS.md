@@ -10,6 +10,8 @@ Format: tanggal · keputusan · alasan · dampak.
   1. Konsep visual: satu **baterai mendatar 24 sel** (satu sel per jam) + tokoh baterai bergaris sederhana sebagai identitas. Dipilih setelah 3 putaran Stitch; arah "dashboard", maskot stiker, cuaca, dan pastel warna-warni ditolak (terlalu kaku / slop / terlalu ramai).
   2. Warna: hijau bertingkat untuk zona + coral pucat `cell-habis #F6C9BC` untuk Kritis; `accent-text #B34A30` (bukan `#C4553A` dari Stitch yang hanya 4,1:1).
   3. Pembatas antar bagian: pita hero `band #E7F0EC` + panel putih satu tingkat + garis antar baris (permintaan pengguna: tampilan Stitch terasa tanpa batas). Panel tidak boleh bersarang.
+  3b. Semua abu satu keluarga hue (±150–160°): `ink #1F2E29`, `ink-2 #546962` (sebelumnya `#1F2A2E` / `#56656B` berhue 196°), sesuai poles poin 4 FRONTEND.md 5.1.
+  3c. Tekstur latar: hanya grid titik di pita hero + lanskap bukit satu hue (SVG) di /auth, 404, OG. Noise, grain, halftone, foto buram ditolak (DESIGN.md 4.2).
   4. Font Gabarito (judul/angka) + Lexend (teks), via `next/font`.
   5. Label zona di UI: Segar / Cukup / Mulai lelah / Kehabisan / Tidur; kode & API tetap Puncak/Stabil/Rendah/Kritis. Istilah PRD lain diterjemahkan (DESIGN.md bagian 9).
   6. Mode What-If ("Gimana kalau"): headline ikut berganti ke hasil simulasi (mis. "Kalau kopi jam 1 siang, energimu jadi 18% saat tidur"), sel yang membaik bergaris putus-putus, tiga slider PRD 4.10 tampil langsung.

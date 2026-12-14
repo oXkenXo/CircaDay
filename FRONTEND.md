@@ -12,10 +12,10 @@ desain tiap halaman, dan cara membangunnya**.
 ## Daftar isi
 0. [Sebelum mulai](#0-sebelum-mulai)
 1. [Stack & struktur folder](#1-stack--struktur-folder)
-2. [Aturan animasi (20)](#2-aturan-animasi-20)
+2. [Aturan animasi (20)](#2-aturan-animasi-20) · [2.1 Efek khusus](#21-efek-khusus-dari-daftar-10-efek-yang-tidak-ditambahkan-ai-kecuali-diminta)
 3. [Indikator AI slop yang dilarang (20)](#3-indikator-ai-slop-yang-dilarang-20)
 4. [Aturan UI (10)](#4-aturan-ui-10)
-5. [Tips praktis tampilan (20)](#5-tips-praktis-tampilan-20)
+5. [Tips praktis tampilan (20)](#5-tips-praktis-tampilan-20) · [5.1 Poles sebelum rilis (17)](#51-poles-sebelum-rilis-17) · [5.2 Aturan tipografi (10)](#52-aturan-tipografi-10)
 6. [Prinsip psikologi: dipakai & dilarang](#6-prinsip-psikologi-dipakai--dilarang)
 7. [Kerangka aplikasi & navigasi](#7-kerangka-aplikasi--navigasi)
 8. [Desain per halaman](#8-desain-per-halaman)
@@ -31,6 +31,7 @@ desain tiap halaman, dan cara membangunnya**.
 18. [Rencana kerja frontend](#18-rencana-kerja-frontend)
 19. [Checklist selesai](#19-checklist-selesai)
 - [Lampiran A — Moodboard](#lampiran-a--moodboard)
+- [Lampiran B — Istilah desain (20)](#lampiran-b--istilah-desain-20)
 
 ---
 
@@ -146,6 +147,18 @@ Tambahan wajib:
 - Perubahan warna sel baterai: transisi `background-color` 180ms `--ease-out`, **tanpa** gerak/skala. Di mode slider aktif (sedang digeser) transisi dimatikan agar terasa langsung (< 16 ms).
 - Tidak ada animasi saat halaman di-scroll (lihat slop no. 19), tidak ada animasi yang berulang terus kecuali lingkaran napas saat sesi berjalan.
 
+### 2.1 Efek khusus (dari daftar "10 efek yang tidak ditambahkan AI kecuali diminta")
+Hanya efek yang **menjelaskan data atau menghidupkan tokoh** yang dipakai. Semuanya mati saat `prefers-reduced-motion`.
+
+| Efek | Keputusan | Penerapan |
+|---|---|---|
+| Mata yang mengikuti | **Dipakai** | Mata (titik) tokoh di pita hero bergeser maks 2px ke arah kursor, `ease-out` 120ms. Hanya pointer halus (desktop); di HP mata diam. Tidak berlaku saat ekspresi terpejam (Kehabisan) dan saat tokoh < 64px. |
+| Heat map | **Dipakai** | `/history` panel "Peta energi minggu ini": 7 baris hari × 24 kolom jam, tiap kotak = warna zona (token sel yang sama dengan baterai), radius 3px. Hover/fokus = tooltip `Sen 16.00 · 22% · Kehabisan`. Ada ringkasan teks di bawahnya. Bagian dari FR-31, bukan fitur baru. |
+| Zoom ke layar | **Dipakai** | Klik baris arsip riwayat: mini baterai membesar menjadi baterai detail (Motion `layoutId`, 240ms `ease-in-out`), isi detail muncul setelahnya. Satu-satunya tempat. |
+| Pergantian musim | **Diadaptasi** | Diwakili tema malam setelah HP off (bagian 14). Pergantian tema tetap instan, tanpa animasi sapuan. |
+| Galaxy hover, sky tear, ASCII reveal, video ribbon, swimming pixel animals | **Tidak dipakai** | Dekoratif, tidak menjelaskan data, menambah beban JS/GPU, dan bertentangan dengan konsep tenang (DESIGN.md bagian 1). |
+| Halftone hover | **Tidak dipakai** | Termasuk efek dithering/grain (indikator slop no. 20). |
+
 ---
 
 ## 3. Indikator AI slop yang dilarang (20)
@@ -164,7 +177,7 @@ Setiap halaman wajib lolos daftar ini sebelum selesai. Kolom kanan = apa yang di
 | 8 | Kata "quiet/tenang" sebagai hiasan suasana | "Tenang" hanya sebagai kategori bising resmi (5.2). |
 | 9 | Bagian bernomor "01 / 02 / 03" | Tidak ada penomoran dekoratif. Langkah sesi pemulihan memakai teks "Langkah 2 dari 3". |
 | 10 | Titik hijau berkedip "live" | Status sistem = teks diam di footer. |
-| 11 | Cahaya buram/glow di belakang hero | Pita `band` datar. |
+| 11 | Cahaya buram/glow di belakang hero | Pita `band` + grid titik halus (DESIGN.md 4.2), tanpa glow. |
 | 12 | Font Instrument Serif (atau serif dekoratif) | Gabarito + Lexend saja. |
 | 13 | Border kiri berwarna pada kotak | Tidak ada. Pembeda pakai label teks. |
 | 14 | Tiga kartu ikon berjajar ("Cepat · Aman · Pintar") | Tidak ada blok fitur. Aplikasi langsung dipakai, bukan dipromosikan. |
@@ -201,7 +214,7 @@ Setiap halaman wajib lolos daftar ini sebelum selesai. Kolom kanan = apa yang di
 | 1 | Teks panjang rata kiri | Semua paragraf, saran AI, halaman privasi. Tidak ada teks tengah selain angka di tokoh. |
 | 2 | Teks mengisi ±setengah lebar tombol | Padding samping 20px; tombol tidak dipaksa lebar penuh kecuali di sheet mobile. |
 | 3 | Teks utama bobot regular | Lexend 400. Tebal hanya judul (Gabarito 700) dan label tombol (500). |
-| 4 | Abu-abu diberi sedikit warna | `ink-2` `#56656B` dan `border` `#DDE5E1` condong ke hijau-biru, bukan abu netral. |
+| 4 | Abu-abu diberi sedikit warna | Semua abu (`bg`, `border`, `ink`, `ink-2`) condong ke hijau ±150–160°, bukan abu netral. |
 | 5 | Tombol Hapus jauh dari Simpan | Di Pengaturan, "Hapus semua data" berada di bagian terpisah paling bawah. Di dialog, tombol batal di kiri, aksi berbahaya di kanan dengan jarak 24px. |
 | 6 | Line-height judul rapat | Gabarito 1.08–1.27 (DESIGN.md bagian 3). |
 | 7 | Bayangan berlapis, hanya untuk elemen mengambang | Satu token bayangan (DESIGN.md bagian 4). |
@@ -218,6 +231,47 @@ Setiap halaman wajib lolos daftar ini sebelum selesai. Kolom kanan = apa yang di
 | 18 | Jarak = tinggi teks kecil | Jarak antar elemen kecil 12–16px. |
 | 19 | Ada tombol aksi di keadaan kosong | Bagian 9.2. |
 | 20 | CTA besar di landing | Tidak berlaku: CircaDay tidak punya landing page; `/` langsung simulator. |
+
+### 5.1 Poles sebelum rilis (17)
+Dicek sekali lagi di akhir setiap halaman, sebelum deploy produksi.
+
+| # | Poles | Penerapan |
+|---|---|---|
+| 1 | Sedikit garis rata | Maksimal **dua tepi kiri** per halaman: tepi konten (32/24/16px) dan tepi isi panel (+24px). Judul, teks, tombol, dan tabel mulai dari salah satu tepi itu, tidak ada indentasi lain. |
+| 2 | Meta tag + gambar pratinjau | Per halaman: `title`, `description`, `lang="id"`, `theme-color`, favicon dari tokoh, `openGraph` + `twitter: summary_large_image` dengan gambar 1200×630 (aturan UI no. 10). Lewat `metadata` Next.js. |
+| 3 | Animasi ≥ 24 fps | Animasikan hanya `transform` dan `opacity` (warna sel adalah pengecualian ringan). Overlay landmark digambar di `requestAnimationFrame` meski analisis MediaPipe 5–10 fps. Uji dengan CPU throttle 4× di DevTools. |
+| 4 | Semua tingkat satu hue | Hijau zona ±150–155°, coral ±12–13°, abu (`bg`, `border`, `band`, `ink`, `ink-2`) ±150–160°. `cell-tidur` biru pucat adalah satu-satunya hue sendiri (fase tidur). Warna baru wajib mengikuti hue keluarganya. |
+| 5 | Teks tombol satu baris | `white-space: nowrap` di semua tombol. Label dibuat cukup pendek agar muat di 360px; kalau tidak muat, ganti kata, jangan dibungkus ke dua baris. |
+| 6 | Gradasi dengan easing | CircaDay tidak memakai gradasi. Satu-satunya pengecualian (fade di tepi tabel yang bisa di-scroll) memakai gradasi bertitik banyak (eased), bukan dua titik linear. |
+| 7 | Nol bergaris di kode | Teks monospace (panel debug, ID di admin, log AI) memakai `font-variant-numeric: slashed-zero tabular-nums`. Tidak berlaku untuk angka Gabarito/Lexend. |
+| 8 | Fade elemen tumpuk sebagai grup | Elemen yang saling menumpuk (tooltip + panahnya, tokoh + "+8%", penanda + labelnya) di-fade lewat opacity **pembungkusnya**, bukan tiap anak, supaya bagian tumpukan tidak tembus pandang. |
+| 9 | Sorotan menonjol keluar | Sel terpilih: outline di luar sel (offset 2px). Penanda "Sekarang" menjulur di atas baterai. Garis aktif nav menempel di tepi bawah top bar. Sorotan tidak terpotong oleh wadahnya (`overflow: visible`). |
+| 10 | Pakai design system | Hanya token DESIGN.md; tidak ada hex, ukuran font, radius, atau bayangan di luar token. |
+| 11 | Pertahankan cincin fokus | Tidak ada `outline: none` tanpa pengganti. Semua elemen interaktif punya `:focus-visible` 2px `ink` offset 2px, termasuk sel baterai dan thumb slider. |
+| 12 | Tidak ada scroll menyamping | Uji di 360px: `document.documentElement.scrollWidth === innerWidth`. Pengecualian hanya tabel admin di dalam pembungkus scroll sendiri. |
+| 13 | Tidak ada teks kecil yang tipis | Bobot minimal 400 di semua ukuran; tidak ada Lexend 300 atau lebih tipis. Teks ≤ 15px tidak boleh memakai `ink-2` di atas sel berwarna. |
+| 14 | Urgensi lewat kata | Hal mendesak selalu dikatakan, bukan hanya diwarnai: `Energimu tinggal 4% saat tidur`, `Jam ini energimu sedang habis.` Warna `accent` hanya menguatkan. Tanpa tanda seru dan tanpa nada menakut-nakuti. |
+| 15 | Layar penuh pakai `svh` | Sesi pemulihan dan layar scan `min-height: 100svh`; sheet mobile `max-height: 90svh`; `/auth` di tengah dengan `min-height: 100svh`. Jangan `100vh` (terpotong bar browser HP). |
+| 16 | Bayangan diberi warna | Bayangan memakai warna `ink` (`rgba(31,46,41,…)`), bukan hitam murni. Di atas permukaan berwarna (mis. titik coral saat melengkung), bayangan memakai hue warna itu. |
+| 17 | Tanda kutip menggantung | Teks berkutip (catatan harian di detail riwayat, kutipan di halaman privasi) memakai `hanging-punctuation: first` + cadangan `text-indent: -0.4em` agar huruf pertama sejajar tepi teks, bukan tanda kutipnya. |
+
+> **Catatan poin 4:** `ink` dan `ink-2` sudah diseragamkan ke hue ±160° (sebelumnya `#1F2A2E` / `#56656B`, hue 196°). Semua tetap lolos AA.
+
+### 5.2 Aturan tipografi (10)
+Berlaku di setiap UI yang dibangun. Ukuran mengikuti skala DESIGN.md bagian 3.
+
+| # | Aturan | Penerapan |
+|---|---|---|
+| 1 | Tab tidak menggeser layout saat dipilih | Tab admin, tab Masuk/Daftar, filter 7/30 hari, kontrol segmented (intensitas layar, tema), tautan nav: `.tab { display: inline-grid }`, label dan salinan tersembunyi di `grid-area: 1 / 1`; `.tab::after { content: attr(data-text); font-weight: 500; visibility: hidden }` (500 = bobot aktif kita, bukan 700). |
+| 2 | Teks label & tombol benar-benar di tengah | `text-box-trim: trim-both; text-box-edge: cap alphabetic` di tombol, pil, label segmented, sel tab. Dibungkus `@supports (text-box-trim: trim-both)`; tanpa dukungan (Firefox) tetap rapi karena tinggi tombol tetap + flex center. |
+| 3 | Garis bawah tautan tidak menabrak g/y | `text-underline-offset: 0.2em`, ketebalan 1px (2px saat hover di pointer halus). |
+| 4 | Superskrip tidak merenggangkan baris | `sup { line-height: 0; position: relative; vertical-align: baseline; top: -0.5em }`. Dipakai di halaman privasi bila ada catatan kaki. |
+| 5 | Ukuran judul mengalir, bukan lompat di breakpoint | `clamp()` sesuai rentang DESIGN.md: angka besar `clamp(2rem, 1.4rem + 1.9vw, 3rem)` (32→48px), judul halaman `clamp(1.75rem, 1.25rem + 1.6vw, 2.5rem)` (28→40px), judul bagian `clamp(1.25rem, 1.15rem + 0.3vw, 1.375rem)` (20→22px). Rumus contoh `clamp(2rem, 1rem + 5vw, 4rem)` tidak dipakai karena sampai 64px, di luar skala kita. |
+| 6 | Akronim pakai small caps | `font-variant-caps: all-small-caps` untuk AI, CSV, PDF, CMS, dBFS, ID di teks berjalan (`<abbr>`). Tidak di wordmark. |
+| 7 | Tanda kutip & apostrof melengkung | Selalu “ ” dan ’, tidak pernah " atau '. Berlaku di teks UI, CMS fallback, dan pesan error. Cek dengan pencarian `"` di string JSX sebelum commit. |
+| 8 | Nama file dipotong di tengah | Nama file ekspor (`circaday-riwayat-2026-12-14.csv`) di toast/daftar: baris flex `.name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }` + `.ext { flex-shrink: 0 }` sehingga `.csv` selalu terlihat. |
+| 9 | Kolom sempit memakai pemenggalan | `hyphens: auto` hanya di kolom sempit (tooltip, sel tabel admin di mobile, label legenda). **`<html lang="id">` tetap**, bukan `lang="en"`: teks kita berbahasa Indonesia dan pembaca layar harus memakai suara Indonesia. Kalau browser tidak punya kamus Indonesia, teks hanya tidak dipenggal (aman). |
+| 10 | Judul maksimal dua baris | CircaDay tidak memakai kartu; aturan ini berlaku untuk judul baris: judul tugas, nama protokol, judul saran AI, judul di tabel CMS — `display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden`, judul lengkap ada di `title`/tooltip. |
 
 ---
 
@@ -439,6 +493,9 @@ h1 Riwayat
 │ ─────────────────────────────────────────────────────────────────│
 │ Sesi pemulihan 9 │ Tidur rata-rata 6,4 jam │ Layar rata-rata 7 jam│  angka Gabarito 32 + label
 │ Penguras terbesar minggu ini: layar malam hari                   │
+└──────────────────────────────────────────────────────────────────┘
+┌ PANEL "Peta energi minggu ini" ─────────────────────────────────┐
+│ 7 baris hari × 24 kolom jam, warna zona (bagian 2.1)             │
 └──────────────────────────────────────────────────────────────────┘
 ┌ PANEL "Pola minggu ini"  Dari AI ────────────────────────────────┐
 │ 1. Energi turun di hari kamu ngopi setelah jam 3 sore.           │  (daftar biasa; bukan kartu)
@@ -680,7 +737,7 @@ Mengikuti prioritas README 13 dan aturan pemotongan 13.1 (P2 dipotong duluan).
 
 Untuk setiap halaman/fitur:
 - [ ] Sesuai sketsa bagian 8 dan token DESIGN.md (tidak ada hex di komponen).
-- [ ] Lolos 20 indikator slop (bagian 3), 10 aturan UI (bagian 4), aturan animasi (bagian 2).
+- [ ] Lolos 20 indikator slop (bagian 3), 10 aturan UI (bagian 4), aturan animasi (bagian 2), 17 poles sebelum rilis (bagian 5.1), 10 aturan tipografi (bagian 5.2), kolom "Di CircaDay" Lampiran B.
 - [ ] Tidak memakai prinsip yang dilarang (bagian 6.2).
 - [ ] Semua keadaan ada: kosong, memuat, error, saran lokal, offline (bagian 9.2).
 - [ ] Rapi di 360 / 768 / 1024 / 1440px; bisa dipakai penuh dengan keyboard.
@@ -699,3 +756,32 @@ Opsional, sebagai rasa, bukan untuk disalin. Paling cocok:
 - **Ruang kendali misi** — status penting terbaca sekilas; teks status yang tenang dan faktual.
 
 Inspirasi lain dari daftar pengguna boleh dilihat untuk rasa, tapi tidak mengubah token atau aturan di atas.
+
+---
+
+## Lampiran B — Istilah desain (20)
+
+Kamus singkat supaya manusia dan AI memakai arti yang sama. Kolom kanan **wajib diikuti**.
+
+| # | Istilah | Arti singkat | Di CircaDay |
+|---|---|---|---|
+| 1 | Kerning | Jarak antar pasangan huruf tertentu (mis. "AV") | `font-kerning: normal` (bawaan font). Jangan dimatikan. |
+| 2 | Optical centre | Titik tengah yang *terlihat* tengah, bukan tengah matematis | Ikon segitiga/panah di tombol bulat digeser 1px; tokoh baterai di pita hero sejajar dengan tinggi huruf kapital judul, bukan kotak teksnya. |
+| 3 | Tabular numbers | Semua digit lebar sama sehingga angka tidak "goyang" | `tabular-nums` di semua angka (DESIGN.md 3), wajib untuk digit bergulir dan tabel. |
+| 4 | Layout shift | Elemen melompat karena isi lain baru dimuat | Kerangka setinggi isi akhir, `aspect-ratio` gambar/video, tab dengan lebar tebal dicadangkan (5.2 no. 1). CLS < 0,1. |
+| 5 | Tracking | Jarak huruf untuk seluruh teks (`letter-spacing`) | Hanya judul & angka besar Gabarito (−0,01 s/d −0,02em). Teks Lexend 0. Tidak ada tracking lebar pada label. |
+| 6 | Optimistic update | Tampilan berubah dulu, server menyusul | Centang tugas, tambah/hapus kopi, simpan check-in langsung mengubah baterai (local-first). Sync ke akun di belakang; gagal → toast + coba lagi, data lokal tetap. Simpan admin **tidak** optimistis (juri harus melihat penolakan). |
+| 7 | x-height | Tinggi huruf kecil seperti "x" | Lexend dipilih karena x-height tinggi → mudah dibaca semua umur di 14–17px. Jangan ganti font teks. |
+| 8 | Touch target | Area yang bisa ditekan jari | Minimal 44×44px (aturan UI no. 2), termasuk sel baterai di mobile. |
+| 9 | Leading | Jarak antar baris (`line-height`) | Teks 1.6, judul 1.08–1.27 (DESIGN.md 3). |
+| 10 | Origin-aware animation | Animasi tumbuh dari elemen pemicunya | Popover/tooltip memakai `transform-origin` dari Radix (aturan animasi no. 4); sheet mobile muncul dari bawah. |
+| 11 | OKLCH | Ruang warna yang terangnya konsisten di mata | Token di `globals.css` boleh ditulis `oklch()` (bawaan Tailwind v4) dengan nilai setara hex DESIGN.md. Warna turunan (hover, aktif) dibuat dengan mengubah **L saja**, hue & chroma tetap, agar tetap satu hue (5.1 no. 4). |
+| 12 | Widow | Satu kata tersisa sendirian di baris terakhir | Judul `text-wrap: balance`; paragraf `text-wrap: pretty`. Headline baterai dicek di 360px agar tidak ada kata yatim. |
+| 13 | Safe area | Area layar yang tidak tertutup notch/bar sistem | Bottom nav & sheet: `padding-bottom: env(safe-area-inset-bottom)`; `viewport-fit=cover` di meta viewport. |
+| 14 | Stagger | Elemen grup muncul bergantian sedikit-sedikit | `stagger(0.07)`, maks 6 item (aturan animasi no. 15). |
+| 15 | Line length | Jumlah karakter per baris | Paragraf maks `65ch` (halaman privasi 680px, saran AI, penjelasan di Pengaturan). Teks tidak pernah membentang selebar 1120px. |
+| 16 | Affordance | Tampilan yang memberi tahu "ini bisa ditekan/digeser" | Tombol berbentuk pil, tautan bergaris bawah, sel baterai `cursor: pointer` + outline saat hover, thumb slider bergaris. Teks biasa tidak pernah terlihat seperti tombol. |
+| 17 | Combobox | Input ketik + daftar pilihan yang tersaring | "Tambah kopi": ketik untuk mencari katalog CMS (mis. "susu"), pilih dengan panah + Enter, atau pilih "Isi sendiri". Pakai pola ARIA combobox (shadcn Command / Radix), bukan `<select>` panjang. |
+| 18 | Interruptible animation | Animasi bisa dibelokkan di tengah jalan tanpa menunggu selesai | Animasi interaktif (sheet, panel Gimana kalau, isi tokoh, digit) memakai Motion/transition CSS, **bukan keyframes**, sehingga bisa dibalik saat pengguna menekan lagi di tengah animasi. |
+| 19 | Progressive disclosure | Detail ditampilkan bertahap saat dibutuhkan | "Lihat detail", tooltip sel, sheet check-in (prinsip 6.1). |
+| 20 | Shared element transition | Elemen yang sama "berpindah" antar tampilan | Mini baterai arsip → baterai detail (`layoutId`, efek "zoom ke layar" di 2.1). Satu-satunya pemakaian. |
