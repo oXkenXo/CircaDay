@@ -425,4 +425,41 @@ describe("runAiEndpoint() + callGemini() (F5 & F7)", () => {
     expect(JSON.stringify(loggedCall)).not.toContain("RAHASIA_JURNAL");
     expect(loggedCall.metadata.journal_len).toBe(VALID_INSIGHT_BODY.journalText.length);
   });
+
+  it("beralih ke fallback jika output Gemini valid secara skema namun mengandung klaim medis", async () => {
+    mockGenerateContent.mockResolvedValue({
+      text: JSON.stringify({
+        headline: "Perbaiki jam tidur malam",
+        recommendation:
+          "Kamu mengalami insomnia, coba minum melatonin sebelum tidur agar cepat pulih.",
+        suggestedAction: "screen_off",
+      }),
+    });
+
+    const res = await runAiEndpoint({
+      action: "ai.insight",
+      req: makeReq(VALID_INSIGHT_BODY),
+      inputSchema: aiInsightInputSchema,
+      outputSchema: aiInsightOutputSchema,
+      buildPrompt: buildInsightPrompt,
+      responseSchema: AI_INSIGHT_RESPONSE_SCHEMA,
+      callAi: callGemini,
+      fallback: (inp) => fallbackInsight(inp),
+    });
+
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { source: string; recommendation: string };
+    expect(body.source).toBe("fallback");
+    expect(body.recommendation).not.toMatch(/melatonin|insomnia/i);
+    expect(mockLogAi).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        action: "ai.insight",
+        status: "FALLBACK_LOCAL",
+        metadata: expect.objectContaining({
+          reason: "INVALID_OUTPUT",
+          rule: "MEDICAL_CLAIM_DETECTED",
+        }),
+      }),
+    );
+  });
 });

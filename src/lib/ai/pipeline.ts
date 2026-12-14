@@ -9,6 +9,7 @@ import {
   validationErrorFromZod,
 } from "@/lib/server/errors";
 import { getClientIpHash } from "@/lib/server/ip";
+import { validateNoMedicalClaim } from "@/lib/ai/validate";
 import { logAi, type LogMetadata } from "@/lib/server/log";
 import { checkDailyCap, checkRateLimit } from "@/lib/server/rateLimit";
 
@@ -170,9 +171,12 @@ export async function runAiEndpoint<I, O extends Record<string, unknown>>(
               reason = "INVALID_OUTPUT";
               invalidRule = "SCHEMA_MISMATCH";
             } else {
-              const logicErr = opts.validateLogic
-                ? opts.validateLogic(input, parsedOut.data)
-                : null;
+              const medicalErr = validateNoMedicalClaim(parsedOut.data);
+              const logicErr =
+                medicalErr ??
+                (opts.validateLogic
+                  ? opts.validateLogic(input, parsedOut.data)
+                  : null);
               if (logicErr) {
                 reason = "INVALID_OUTPUT";
                 invalidRule = logicErr;

@@ -5,7 +5,7 @@ Diperbarui di akhir setiap sesi kerja (manusia atau AI). Urutan: status ringkas 
 ## Status ringkas
 - **Hari ini**: H2 (14 Des 2026)
 - **Fase**: Backend (F0–F11 + tugas BE kecil FE6 & FE9) dan seluruh Frontend (FE0–FE11) selesai dibangun, diaudit (`web-design-guidelines` + `unslop` + `DESIGN.md` 11 + `FRONTEND.md` 19), dan terverifikasi (`npx vitest run` 124/124 di 11 file test termasuk jsdom React component test, `tsc --noEmit` 0 error, `eslint` 0 error/warning, `npm run build` 22/22 rute, HTTP live `next start` 200/307 sukses, 0 hex di `src/components/**`, 0 `dangerouslySetInnerHTML`, 0 secret di `.next/static`)
-- **Next step**: (1) Unduh & letakkan file MediaPipe di `public/mediapipe/` bila ingin uji kamera live (lihat daftar file resmi pada laporan akhir); (2) jalankan uji visual browser 360/768/1024/1440px + Lighthouse mobile (Chrome remote debugging belum aktif di sesi ini); (3) setup Supabase (`schema.sql` + `.env.local`) dan jalankan uji manual BACKEND.md 15 & demo juri README 12.2 untuk mencentang checklist FR
+- **Next step**: (1) Uji kamera & mikrofon live di laptop/ponsel (aset MediaPipe di `public/mediapipe/` sudah siap) beserta kalibrasi `?debug=1`; (2) jalankan uji visual browser 360/768/1024/1440px + Lighthouse mobile; (3) daftarkan akun `admin` & `demo_admin` di Supabase dan jalankan uji manual BACKEND.md 15 & demo juri README 12.2 untuk mencentang checklist FR
 - **Tugas BE kecil yang tertunda**: Selesai (`POST /api/auth/demo` mereset sandi & `full_name` juri via `auth.admin.updateUserById`; `middleware.ts` mengalihkan `/` → `/hari-ini` 307 jika cookie `cd_seen=1` tanpa `?tentang=1`, keduanya lulus unit test & HTTP live)
 - **UI**: Epic **E1 (Fondasi & baterai)** selesai G0–G4 (2 putaran bangun + 10 screenshot Chrome headless 1440/1024/768/375/360/malam/reduced-motion + tabel bukti penuh; menunggu konfirmasi "oke" pengguna untuk commit). Lanjut E2 (`/hari-ini`).
 - **UI — DESIGN.md v2 (14 Des malam)**: E1 perlu diperbarui ke v2 sebelum E2: token panggung & ramp panggung di `globals.css`, `Battery24` anatomi instrumen (DESIGN 7), `Character` 8 ekspresi + kedip/napas/reaksi (DESIGN 8, 9), pegas di `src/lib/motion.ts`. Jalankan ulang G2 (dengan rekaman gerak) & G3.
@@ -52,6 +52,34 @@ Diperbarui di akhir setiap sesi kerja (manusia atau AI). Urutan: status ringkas 
 - [ ] FR-18 Dikte Suara · [ ] FR-34 Ekspor PDF · [ ] FR-35 Tema Adaptif (token gelap + `theme-init.js` + `/settings` siap) · [ ] FR-36 Notifikasi (sakelar `/settings` bila didukung) · [ ] FR-40 Audit Log & Users (API + `/admin` siap) · [ ] FR-44 PWA
 
 ## Log harian
+
+### 2026-12-14 (H2) — Rekomendasi takaran & jam minum kafein harian di `/hari-ini` (Antigravity / Gemini)
+- **Dikerjakan**: Membuat `src/lib/caffeinePlan.ts` (`recommendCaffeinePlan()` berbasis sensitivitas kafein, waktu paruh, tugas berat, *circadian dip*, dan batas tidur `<= 50 mg`), memasangkannya di `TodayClient.tsx` → `CaffeineSection.tsx` (progres harian, ringkasan non-medis, tombol tambah cepat 1 klik sesuai jam saran, serta menghapus `Zap`), dan menambah 4 unit test di `src/lib/frontend.test.ts`.
+- **File utama**: `src/lib/caffeinePlan.ts`, `src/components/today/{CaffeineSection,TodayClient}.tsx`, `src/lib/frontend.test.ts`, `docs/{DECISIONS,PROGRESS}.md`.
+- **Hasil uji**: `npx.cmd vitest run` **11/11 file lulus (132/132 test)**; `npx.cmd tsc --noEmit` 0 error; `npm.cmd run lint` 0 error/warning; 0 hex literal di `CaffeineSection.tsx`.
+- **Masalah**: –
+- **Next step**: Uji di browser `http://localhost:3000/hari-ini` lalu lanjut Epic E1 (`DESIGN.md` v2).
+
+### 2026-12-14 (H2) — Perbaikan kamera `/recovery`, filter TFLite dev overlay, & kalibrasi sensor wajah (Antigravity / Gemini)
+- **Dikerjakan**: Memperbaiki bug lifecycle `useEffect` di `RecoveryClient.tsx` yang mematikan stream kamera/mic saat `phase` berubah ke `"running"` (tambah fase `"loading"` + `phaseRef` + interval kamera 60 ms), menambahkan overlay `<canvas>` titik landmark wajah pada kamera `/recovery` (FR-12, tetap tampil saat video disembunyikan), membisukan log info TFLite `INFO: Created TensorFlow Lite...` di `faceLandmarker.ts`, mengkalibrasi `computeFatigueFromFrames()` + `extractHeadAngles()` di `fatigue.ts` (sampling 45 ms di `FatigueScanDialog.tsx`), serta menambah unit test di `src/lib/frontend.test.ts`.
+- **File utama**: `src/components/recovery/RecoveryClient.tsx`, `src/lib/sensors/{faceLandmarker,fatigue}.ts`, `src/components/sensors/FatigueScanDialog.tsx`, `src/lib/frontend.test.ts`, `docs/{DECISIONS,PROGRESS}.md`.
+- **Hasil uji**: `npx.cmd vitest run` **11/11 file lulus (128/128 test)**; `npx.cmd tsc --noEmit` 0 error; `npm.cmd run lint` 0 error/warning.
+- **Masalah**: –
+- **Next step**: Uji ulang langsung di browser `http://localhost:3000/recovery` dan `http://localhost:3000/hari-ini` (serta `?debug=1`).
+
+### 2026-12-14 (H2) — Pengaturan aset lokal MediaPipe & penguatan alur kamera (Antigravity / Gemini)
+- **Dikerjakan**: Membuat `tools/setup-mediapipe.mjs` (`npm run setup:mediapipe`) untuk menyalin 4 berkas WASM dan mengunduh `face_landmarker.task` (3,76 MB) ke `public/mediapipe/`, membuat loader bersama `src/lib/sensors/faceLandmarker.ts` (fallback `GPU` → `CPU` dan `waitForVideoElement`), memperketat guard `readyState`/`videoWidth`/timestamp monotonik + wiring `?debug=1` di `FatigueScanDialog.tsx` dan `RecoveryClient.tsx`, memperbaiki verifikasi lirik horizontal konjugat (`eyeLookOut`/`eyeLookIn`) di `src/lib/sensors/recoveryVerify.ts` (+ unit test di `src/lib/frontend.test.ts`), melonggarkan CSP `blob:`/`data:`/`worker-src` di `next.config.ts`, dan menambahkan `public/mediapipe/**` ke `globalIgnores` di `eslint.config.mjs`.
+- **File utama**: `tools/setup-mediapipe.mjs`, `package.json`, `public/mediapipe/*`, `src/lib/sensors/{faceLandmarker,recoveryVerify}.ts`, `src/components/sensors/FatigueScanDialog.tsx`, `src/components/recovery/RecoveryClient.tsx`, `src/lib/frontend.test.ts`, `next.config.ts`, `eslint.config.mjs`, `docs/{DECISIONS,PROGRESS}.md`.
+- **Hasil uji**: `npx.cmd vitest run` **11/11 file lulus (127/127 test)**; `npx.cmd tsc --noEmit` 0 error; `npm.cmd run lint` 0 error/warning.
+- **Masalah**: –
+- **Next step**: Uji kamera langsung di `/hari-ini` (scan kelelahan) dan `/recovery` (peregangan leher & senam mata 20-20-20) dengan `?debug=1`.
+
+### 2026-12-14 (H2) — Penguatan guard non-medis pada prompt & pipeline AI (Antigravity / Gemini)
+- **Dikerjakan**: Memperketat `BASE_SAFETY_RULES` di `src/lib/ai/prompts.ts` (melarang diagnosis, penyebutan/kesimpulan gangguan klinis, serta anjuran obat/suplemen/dosis/terapi klinis; memandu respons netral untuk keluhan berat di jurnal), menambahkan `containsMedicalClaim()` & `validateNoMedicalClaim()` di `src/lib/ai/validate.ts`, memasangkannya ke `runAiEndpoint()` di `src/lib/ai/pipeline.ts` untuk seluruh endpoint AI (`FALLBACK_LOCAL`, `reason: INVALID_OUTPUT`, `rule: MEDICAL_CLAIM_DETECTED`), menambah unit test di `src/lib/ai/fallback.test.ts` dan `src/lib/ai/pipeline.test.ts`, serta menambahkan polyfill `localStorage` untuk environment jsdom Node.js v26 di `src/test/vitest.setup.ts` (`vitest.config.ts`).
+- **File utama**: `src/lib/ai/{prompts,validate,pipeline}.ts`, `src/lib/ai/{fallback,pipeline}.test.ts`, `src/test/vitest.setup.ts`, `vitest.config.ts`, `docs/DECISIONS.md`, `docs/PROGRESS.md`.
+- **Hasil uji**: `npx.cmd vitest run` **11/11 file test lulus (127/127 test)** termasuk `src/components/components.test.tsx` (5/5), `src/lib/ai/fallback.test.ts` (33/33), dan `src/lib/ai/pipeline.test.ts` (9/9); `npx.cmd tsc --noEmit` 0 error; `npm.cmd run lint` 0 error/warning.
+- **Masalah**: –
+- **Next step**: Lanjut Epic E1 (`DESIGN.md` v2) & uji live server/browser.
 
 ### 2026-12-14 (H2) — Epic E1 (Fondasi & baterai) selesai G0–G4 dalam 2 putaran (Antigravity / Gemini)
 - **Dikerjakan**:

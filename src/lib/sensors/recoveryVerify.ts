@@ -50,11 +50,16 @@ export function isStepConditionMet(
       if (!name || !reading.blendshapes) return false;
       const direct = reading.blendshapes[name];
       if (typeof direct === "number" && direct >= minVal) return true;
-      // Rata-rata sisi kiri/kanan jika nama dasar tanpa Left/Right (mis. eyeLookOut, eyeBlink)
+      // Gerakan lirik horizontal (eyeLookOut / eyeLookIn) bersifat konjugat: satu mata keluar, mata lain masuk
       const left = reading.blendshapes[`${name}Left`];
       const right = reading.blendshapes[`${name}Right`];
       if (typeof left === "number" || typeof right === "number") {
-        const avg = ((left ?? 0) + (right ?? 0)) / (left !== undefined && right !== undefined ? 2 : 1);
+        if (name === "eyeLookOut" || name === "eyeLookIn") {
+          return Math.max(left ?? 0, right ?? 0) >= minVal;
+        }
+        const avg =
+          ((left ?? 0) + (right ?? 0)) /
+          (left !== undefined && right !== undefined ? 2 : 1);
         return avg >= minVal;
       }
       return false;

@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "vitest run"
+    "test": "vitest run",
+    "setup:mediapipe": "node tools/setup-mediapipe.mjs"
   },
   "dependencies": {
     "@google/genai": "^3.9.0",

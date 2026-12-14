@@ -1,10 +1,11 @@
 "use client";
 
 import * as Popover from "@radix-ui/react-popover";
-import { Coffee, CupSoda, Leaf, Plus, X, Zap } from "lucide-react";
+import { Coffee, CupSoda, Leaf, Plus, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { TimeInput } from "@/components/ui/TimeInput";
+import type { CaffeinePlanResult } from "@/lib/caffeinePlan";
 import type { CmsCaffeinePreset } from "@/lib/cms/fallback";
 import { formatHour, formatMg } from "@/lib/format";
 
@@ -13,6 +14,7 @@ interface CaffeineSectionProps {
   presets: CmsCaffeinePreset[];
   caffeineAtBed: number;
   caffeineCutoff: number;
+  plan?: CaffeinePlanResult;
   onAdd: (entry: { time: number; mg: number; name?: string }) => void;
   onRemove: (index: number) => void;
 }
@@ -23,8 +25,6 @@ function PresetIcon({ iconName }: { iconName?: string }) {
       return <CupSoda className="w-5 h-5 text-ink shrink-0" strokeWidth={1.75} aria-hidden="true" />;
     case "leaf":
       return <Leaf className="w-5 h-5 text-ink shrink-0" strokeWidth={1.75} aria-hidden="true" />;
-    case "zap":
-      return <Zap className="w-5 h-5 text-ink shrink-0" strokeWidth={1.75} aria-hidden="true" />;
     default:
       return <Coffee className="w-5 h-5 text-ink shrink-0" strokeWidth={1.75} aria-hidden="true" />;
   }
@@ -35,6 +35,7 @@ export function CaffeineSection({
   presets,
   caffeineAtBed,
   caffeineCutoff,
+  plan,
   onAdd,
   onRemove,
 }: CaffeineSectionProps) {
@@ -270,6 +271,47 @@ export function CaffeineSection({
         <span>Sisa kafein saat tidur {formatMg(caffeineAtBed)}</span>
         <span>Batas kopi hari ini {formatHour(caffeineCutoff)}</span>
       </div>
+
+      {plan ? (
+        <div className="pt-3 border-t border-border flex flex-col gap-2">
+          <div className="flex items-baseline justify-between gap-2">
+            <span className="text-[14px] font-medium text-ink">
+              Saran waktu & takaran
+            </span>
+            <span
+              className={`text-[14px] tabular ${
+                plan.status === "over_sleep_limit" ? "text-accent-text" : "text-ink-2"
+              }`}
+            >
+              {formatMg(plan.consumedMg)} / {formatMg(plan.dailyMaxMg)}
+            </span>
+          </div>
+          <p className="text-[14px] text-ink-2 leading-[1.5] tabular">
+            {plan.summary}
+          </p>
+          {plan.slots.length > 0 ? (
+            <div className="flex flex-wrap gap-2 pt-0.5">
+              {plan.slots.map((slot) => (
+                <button
+                  key={`${slot.time}-${slot.mg}`}
+                  type="button"
+                  onClick={() =>
+                    onAdd({
+                      name: slot.drinkName,
+                      mg: slot.mg,
+                      time: slot.time,
+                    })
+                  }
+                  className="hit min-h-11 px-3.5 rounded-full border border-border bg-surface hover:border-ink text-[14px] font-medium text-ink tabular inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Plus className="w-4 h-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                  <span>{slot.label}</span>
+                </button>
+              ))}
+            </div>
+          ) : null}
+        </div>
+      ) : null}
     </div>
   );
 }

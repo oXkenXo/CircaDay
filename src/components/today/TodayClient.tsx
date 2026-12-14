@@ -35,6 +35,7 @@ import {
   requestAiSchedule,
 } from "@/lib/ai/client";
 import type { AiInsightOutput } from "@/lib/ai/schemas";
+import { recommendCaffeinePlan } from "@/lib/caffeinePlan";
 import type { CmsScenario } from "@/lib/cms/fallback";
 import { generateDemoSeed } from "@/lib/demo/seed";
 import {
@@ -178,6 +179,24 @@ export function TodayClient() {
   const baseResult = useMemo(
     () => simulate(engineInput, K),
     [engineInput, K],
+  );
+
+  const caffeinePlan = useMemo(
+    () =>
+      recommendCaffeinePlan({
+        wakeHour: effectiveLog.wake_hour,
+        bedTime: effectiveLog.target_bedtime,
+        chronotype: profile.chronotype,
+        caffeineSensitivity: profile.caffeineSensitivity,
+        caffeineCutoff: baseResult.caffeineCutoff,
+        caffeineAtBed: baseResult.caffeineAtBed,
+        halfLifeEff: baseResult.halfLifeEff,
+        entries: effectiveLog.caffeine_entries,
+        tasks: todayTasks,
+        presets: cms.caffeinePresets,
+        constants: K,
+      }),
+    [effectiveLog, profile, baseResult, todayTasks, cms.caffeinePresets, K],
   );
 
   useEffect(() => {
@@ -776,6 +795,7 @@ export function TodayClient() {
                 presets={cms.caffeinePresets}
                 caffeineAtBed={baseResult.caffeineAtBed}
                 caffeineCutoff={baseResult.caffeineCutoff}
+                plan={caffeinePlan}
                 onAdd={(entry) => {
                   addCaffeine(today, entry);
                   showToast(`${entry.name || "Kopi"} jam ${formatHour(entry.time)} ditambahkan.`);

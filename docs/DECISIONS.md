@@ -5,6 +5,34 @@ Format: tanggal · keputusan · alasan · dampak.
 
 ---
 
+### 2026-12-14 · Rekomendasi takaran & jam kafein harian di panel Kopi hari ini
+- **Keputusan**: Menambahkan modul murni `src/lib/caffeinePlan.ts` (`recommendCaffeinePlan`) yang menghitung kisaran aman harian berdasarkan `caffeineSensitivity` (`tinggi` 120 mg, `normal` 200 mg, `rendah` 250 mg), waktu paruh efektif, jam tugas berat pertama, *circadian dip* sesuai `chronotype`, serta sisa kafein saat tidur `<= 50 mg`; lalu menampilkannya di `CaffeineSection.tsx` beserta tombol tambah cepat 1 klik dan menghapus pemakaian ikon `Zap` di komponen tersebut.
+- **Alasan**: Pengguna meminta saran jumlah kafein harian dan jam minumnya agar tetap selaras dengan kurva baterai dan tidak mengganggu kesiapan tidur, tanpa mengubah rumus inti `src/lib/engine/engine.ts` maupun menambah klaim medis.
+- **Dampak**: Panel **Kopi hari ini** di `/hari-ini` menampilkan progres takaran (`consumedMg / dailyMaxMg`), ringkasan waktu & takaran non-medis, dan hingga 2 tombol tambah cepat sesuai jam rekomendasi (`44px+`, tanpa hex literal).
+
+### 2026-12-14 · Perbaikan siklus hidup kamera `/recovery`, filter log TFLite, & kalibrasi scan kelelahan
+- **Keputusan**:
+  1. Memperbaiki `RecoveryClient.tsx`: menghapus `phase` dari dependency `useEffect` cleanup sensor (memakai `phaseRef`), menambah fase `"loading"`, menurunkan interval deteksi kamera ke `60` ms, dan menambahkan overlay `<canvas>` titik landmark wajah (`--cell-segar`, tetap terlihat saat video disembunyikan).
+  2. Menyaring log info C++/WASM MediaPipe (`INFO: Created TensorFlow Lite...`, `[IW]0000`) di `faceLandmarker.ts` agar tidak memicu Next.js Dev Overlay merah.
+  3. Mengkalibrasi `computeFatigueFromFrames()` (histeresis kedipan `0.42/0.30`, PERCLOS kontinu untuk mata sayu, normalisasi `eyeSquint`/`browDown`/`jawOpen`, sampling `45` ms di `FatigueScanDialog.tsx`) dan menyelaraskan `extractHeadAngles()` dengan sumbu kamera depan (`r02`, `r12`, `r22`).
+- **Alasan**: Kamera/mikrofon di `/recovery` sebelumnya langsung mati saat transisi ke `phase = "running"` karena cleanup `useEffect` ikut terpanggil; ambang biner `0.7` dan sampling `120` ms melewatkan kedipan & mata sayu sehingga skor lelah selalu rendah (`6`); serta log `INFO:` dari Emscripten dianggap error di mode dev.
+- **Dampak**: Kamera `/recovery` terbuka normal untuk Peregangan Leher & Senam Mata, banner merah dev hilang, dan Indeks Kelelahan membedakan wajah segar (< 25) vs sayu/lelah (>= 35).
+
+### 2026-12-14 · Aset lokal MediaPipe, fallback GPU→CPU, & perbaikan lirik horizontal
+- **Keputusan**:
+  1. Menambahkan skrip `tools/setup-mediapipe.mjs` (`npm run setup:mediapipe`) untuk menyalin 4 berkas WASM dari `@mediapipe/tasks-vision/wasm` dan mengunduh `face_landmarker.task` ke `public/mediapipe/`.
+  2. Memusatkan pemuatan lazy di `src/lib/sensors/faceLandmarker.ts` (`createFaceLandmarker`, `waitForVideoElement`) dengan fallback otomatis `delegate: "GPU"` → `"CPU"` serta timestamp monotonik dan guard dimensi video (`videoWidth > 0`) di `FatigueScanDialog.tsx` dan `RecoveryClient.tsx`.
+  3. Memperbaiki `isStepConditionMet()` (`src/lib/sensors/recoveryVerify.ts`) untuk `eyeLookOut` dan `eyeLookIn`: memakai `Math.max(left, right)` karena lirik horizontal bersifat konjugat (hanya satu mata ke luar/dalam saat melirik), sementara `eyeBlink`/`eyeLookUp` tetap dirata-rata bilateral.
+  4. Melonggarkan CSP di `next.config.ts` (`connect-src 'self' blob: data: ...` dan `worker-src 'self' blob:`) agar WASM/WebGL/Worker MediaPipe tidak terblokir.
+  5. Menambahkan `"public/mediapipe/**"` ke `globalIgnores` di `eslint.config.mjs` agar berkas vendor Emscripten MediaPipe tidak di-lint.
+- **Alasan**: Kamera sebelumnya selalu jatuh ke mode manual karena `public/mediapipe/` belum terisi, GPU delegate gagal pada sebagian driver/browser, dan lirik kiri/kanan pada Senam Mata 20-20-20 tidak pernah mencapai rata-rata 0,5 secara bersamaan.
+- **Dampak**: Fitur kamera FR-11, FR-12, FR-13, dan `?debug=1` siap diuji langsung di browser (`http://localhost:3000/hari-ini` dan `/recovery`).
+
+### 2026-12-14 · Guard non-medis pada prompt & validator output AI (`MEDICAL_CLAIM_DETECTED`)
+- **Keputusan**: Memperketat `BASE_SAFETY_RULES` di `src/lib/ai/prompts.ts` (melarang diagnosis, penyebutan/kesimpulan gangguan medis maupun psikiatris, serta anjuran obat/suplemen/dosis/terapi klinis; memandu respons netral jika jurnal berisi keluhan berat) dan menambahkan validator rekursif `validateNoMedicalClaim()` (`src/lib/ai/validate.ts`) ke `runAiEndpoint()` (`src/lib/ai/pipeline.ts`).
+- **Alasan**: Mencegah model Gemini kelepasan memberi diagnosis atau saran obat walau output-nya lolos skema JSON Zod, sekaligus menjaga batas klaim kesehatan PRD 1.5 & 2.2 secara deterministik di server.
+- **Dampak**: Ketiga endpoint AI (`/api/ai/schedule`, `/api/ai/insight`, `/api/ai/weekly-pattern`) otomatis jatuh ke fallback lokal (`FALLBACK_LOCAL`, `reason: INVALID_OUTPUT`, `rule: MEDICAL_CLAIM_DETECTED`) bila output mengandung klaim medis, tanpa mengembalikan 5xx dan tanpa mencatat teks bebas ke `system_logs`.
+
 ### 2026-12-14 · DESIGN.md v2: arah "panggung instrumen", grid 12 kolom, kepribadian gerak
 - **Keputusan**: DESIGN.md ditulis ulang menjadi v2. (1) Data energi utama tampil di **panggung gelap** `stage` di atas halaman terang (arah B, dipilih dari dua mockup A/B). (2) Token baru: `stage`, `stage-well`, `stage-line`, `on-stage`, `on-stage-2`, `focus-stage`, `sheen`, `stage-edge`, dan **ramp panggung** `stage-segar/cukup/lelah/tidur` (terang = energi; Kehabisan = `accent`). Ramp terang lama tetap untuk permukaan putih. (3) Angka panggung 104/64px, tokoh lebih besar dengan 8 ekspresi. (4) Grid 12 kolom wajib, pembagian kolom terbatas, aturan kerapian A1–A12, jarak antar bagian 96/64px. (5) Kepribadian gerak "Gerak hidup": pegas `snap/bouncy/soft`, katalog momen M1–M20, rangkaian pembuka per halaman; tokoh berkedip (M10) dan bernapas (M11) menjadi pengecualian aturan "tidak ada animasi berulang". (6) Daftar "maksimal tiap halaman" dan 20 polesan tingkat desainer. (7) G2 wajib rekaman video/GIF untuk setiap momen gerak.
 - **Alasan**: UI v1 dinilai biasa, kaku, tidak modern, berantakan, dan kurang interaktif; target tim juara 1 termasuk Best Visual Aesthetics. Panggung gelap memberi satu titik fokus kuat dan membuat warna zona menyala tanpa glow; ramp pastel lama terbalik secara intuitif di latar gelap.
