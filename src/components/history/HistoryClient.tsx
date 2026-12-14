@@ -302,7 +302,7 @@ export function HistoryClient() {
               zone="Stabil"
               fill={55}
               size={112}
-              expression="Cukup"
+              expression="Malu"
               blinking
             />
             <div className="flex flex-col gap-2">

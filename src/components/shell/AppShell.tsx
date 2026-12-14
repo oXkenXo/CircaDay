@@ -15,6 +15,7 @@ import { Character } from "@/components/battery/Character";
 import { DebugPanel } from "@/components/sensors/DebugPanel";
 import { Button } from "@/components/ui/Button";
 import { Sheet } from "@/components/ui/Sheet";
+import { ThemeToggleButton } from "@/components/ui/ThemeToggleButton";
 import { ToastHost } from "@/components/ui/Toast";
 import { generateDemoSeed } from "@/lib/demo/seed";
 import { todayIsoWib } from "@/lib/format";
@@ -263,6 +264,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               Mode demo
             </button>
 
+            <ThemeToggleButton />
             <Popover.Root open={accountOpen} onOpenChange={setAccountOpen}>
               <Popover.Trigger asChild>
                 <button

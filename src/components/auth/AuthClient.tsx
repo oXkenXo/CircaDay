@@ -9,6 +9,7 @@ import {
   Character,
   type CharacterExpression,
 } from "@/components/battery/Character";
+import { zoneOf } from "@/lib/engine/engine";
 import { Button } from "@/components/ui/Button";
 import { LandscapeBackdrop } from "@/components/ui/LandscapeBackdrop";
 import { Panel } from "@/components/ui/Panel";
@@ -239,6 +240,9 @@ export function AuthClient() {
         ? "Cukup"
         : "Segar";
 
+  const charZone = zoneOf(errorMsg ? 18 : 82);
+  const charFill = errorMsg ? 18 : 82;
+
   const charHint =
     passwordFocused && !showPassword
       ? "Menutup mata selagi kamu mengetik kata sandi."
@@ -270,8 +274,8 @@ export function AuthClient() {
             <div className="relative z-10 flex items-end justify-center pt-6 pb-8 lg:pb-12">
               <div className="hidden sm:block">
                 <Character
-                  zone="Puncak"
-                  fill={82}
+                  zone={charZone}
+                  fill={charFill}
                   size={160}
                   expression={charExpr}
                   followCursor={!passwordFocused}
@@ -280,8 +284,8 @@ export function AuthClient() {
               </div>
               <div className="sm:hidden">
                 <Character
-                  zone="Puncak"
-                  fill={82}
+                  zone={charZone}
+                  fill={charFill}
                   size={96}
                   expression={charExpr}
                   breathing

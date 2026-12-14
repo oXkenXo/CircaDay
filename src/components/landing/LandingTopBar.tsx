@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Character } from "@/components/battery/Character";
+import { ThemeToggleButton } from "@/components/ui/ThemeToggleButton";
 
 export function markLandingSeen() {
   if (typeof document !== "undefined") {
@@ -71,6 +72,7 @@ export function LandingTopBar() {
             <span className="sm:hidden">Buka</span>
             <span className="hidden sm:inline">Buka simulator</span>
           </Link>
+          <ThemeToggleButton />
         </nav>
       </div>
     </header>
