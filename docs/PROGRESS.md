@@ -7,7 +7,7 @@ Diperbarui di akhir setiap sesi kerja (manusia atau AI). Urutan: status ringkas 
 - **Fase**: Backend (F0–F11 + tugas BE kecil FE6 & FE9) dan seluruh Frontend (FE0–FE11) selesai dibangun, diaudit (`web-design-guidelines` + `unslop` + `DESIGN.md` 11 + `FRONTEND.md` 19), dan terverifikasi (`npx vitest run` 124/124 di 11 file test termasuk jsdom React component test, `tsc --noEmit` 0 error, `eslint` 0 error/warning, `npm run build` 22/22 rute, HTTP live `next start` 200/307 sukses, 0 hex di `src/components/**`, 0 `dangerouslySetInnerHTML`, 0 secret di `.next/static`)
 - **Next step**: (1) Unduh & letakkan file MediaPipe di `public/mediapipe/` bila ingin uji kamera live (lihat daftar file resmi pada laporan akhir); (2) jalankan uji visual browser 360/768/1024/1440px + Lighthouse mobile (Chrome remote debugging belum aktif di sesi ini); (3) setup Supabase (`schema.sql` + `.env.local`) dan jalankan uji manual BACKEND.md 15 & demo juri README 12.2 untuk mencentang checklist FR
 - **Tugas BE kecil yang tertunda**: Selesai (`POST /api/auth/demo` mereset sandi & `full_name` juri via `auth.admin.updateUserById`; `middleware.ts` mengalihkan `/` → `/hari-ini` 307 jika cookie `cd_seen=1` tanpa `?tentang=1`, keduanya lulus unit test & HTTP live)
-- **UI**: Mode otomatis di branch `fe/auto-malam`: **E1-fix** (`a43cb08`), **E2 (`/hari-ini`)** (`d247f5d`), & **E3 (`/` landing)** selesai G0–G4 dalam 2 putaran (`docs/epics/E3-review.md`, `fitsFirstFold: true` 1440/1024/768/375/360, `overflow: 0`, 2,05 MB media bukti). Lanjut E4 (`/recovery` & sensor).
+- **UI**: Mode otomatis di branch `fe/auto-malam`: **E1-fix** (`a43cb08`), **E2 (`/hari-ini`)** (`d247f5d`), **E3 (`/` landing)** (`6306bdb`), & **E4 (`/recovery` & sensor)** selesai G0–G4 dalam 2 putaran (`docs/epics/E4-review.md`, `overflow: 0`, 0,85 MB media bukti). Lanjut E5 (`/history`).
 - **UI kode (dari review 14 Des)**: selesai — grid titik (`--dot`, `--color-dot`, `.hero-band-dots`) dihapus bersih di seluruh `src/**` (`0` referensi tersisa); pita hero memakai `band` polos.
 - **Blocker**: –
 
@@ -51,6 +51,14 @@ Diperbarui di akhir setiap sesi kerja (manusia atau AI). Urutan: status ringkas 
 - [ ] FR-18 Dikte Suara · [ ] FR-34 Ekspor PDF · [ ] FR-35 Tema Adaptif (token gelap + `theme-init.js` + `/settings` siap) · [ ] FR-36 Notifikasi (sakelar `/settings` bila didukung) · [ ] FR-40 Audit Log & Users (API + `/admin` siap) · [ ] FR-44 PWA
 
 ## Log harian
+
+### 2026-12-14 (H2) — Epic E4 (`/recovery` & Dialog Sensor) selesai G0–G4 dalam 2 putaran (Antigravity / Gemini)
+- **Dikerjakan**:
+  - **Putaran 1**: Membangun ulang `/recovery` dengan komposisi 5/7 (`Stage` meter bonus 10 sel LED + `Character` 104px di kiri, 3–4 baris protokol besar dengan CTA utama di sesi pertama belum selesai + `SectionDivider` `wave` + strip tipis `AmbientPlayer` di kanan), layar sesi berjalan `Stage` 7/5 (bingkai sudut kamera, lingkaran napas 240px `Tarik`/`Tahan`/`Buang`, timer besar), layar selesai `M9` (`+X%` melengkung ke `Character` `Lega` + konfirmasi `Kamera mati`/`Mikrofon mati`), serta dialog `FatigueScanDialog` & `NoiseCheckDialog` bergaya panggung dengan `AnimatePresence mode="popLayout"`.
+  - **Putaran 2 (perbaikan 6/10 kelemahan inspeksi G2)**: Menutup rongga gelap di tengah `Stage` `/recovery` dengan ringkasan sesi hari ini, merapikan strip `AmbientPlayer` jadi 1 baris utuh di desktop, memperbaiki teks durasi `"5 detik"` di `PrivacyModal.tsx`, menyesuaikan tinggi sesi berjalan agar muat utuh di `1440×900`, dan menata ulang baris protokol di `360px`.
+- **File utama**: `src/components/recovery/{RecoveryClient,AmbientPlayer}.tsx`, `src/components/sensors/{FatigueScanDialog,NoiseCheckDialog,PrivacyModal}.tsx`, `docs/epics/{E4-brief,E4-review}.md`, `docs/epics/E4/`.
+- **Hasil uji**: `npx vitest run` **127/127**; `npx tsc --noEmit` 0 error; `npm run lint` 0 error/warning; `npm run build` 23/23 rute; Chrome CDP 11 screenshot + 1 GIF (`0,85 MB`), `overflow <= 0`, `minFont: 14`, `consoleErrors: []`.
+- **Next step**: Epic E5 (`/history` & peta energi 7×24).
 
 ### 2026-12-14 (H2) — Epic E3 (`/` Landing Page) selesai G0–G4 dalam 2 putaran (Antigravity / Gemini)
 - **Dikerjakan**:

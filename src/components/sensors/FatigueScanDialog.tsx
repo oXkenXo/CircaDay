@@ -1,6 +1,7 @@
 "use client";
 
-import { Eye, EyeOff } from "lucide-react";
+import { CameraOff, Eye, EyeOff } from "lucide-react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { PrivacyConsentView } from "@/components/sensors/PrivacyModal";
 import { Button } from "@/components/ui/Button";
@@ -8,13 +9,17 @@ import { RollingNumber } from "@/components/ui/RollingNumber";
 import { Sheet } from "@/components/ui/Sheet";
 import { Slider } from "@/components/ui/Slider";
 import { currentClockWib } from "@/lib/format";
+import { EASE_OUT } from "@/lib/motion";
 import {
   computeFatigueFromFrames,
   extractHeadAngles,
   type FatigueFrameSample,
   fatigueSummarySentence,
 } from "@/lib/sensors/fatigue";
-import { type ManagedMediaStream, openCameraStream } from "@/lib/sensors/mediaStream";
+import {
+  type ManagedMediaStream,
+  openCameraStream,
+} from "@/lib/sensors/mediaStream";
 import { useDayStore } from "@/lib/stores/dayStore";
 import { useStatusStore } from "@/lib/stores/statusStore";
 
@@ -25,7 +30,7 @@ interface FatigueScanDialogProps {
   onCompleted?: () => void;
 }
 
-type Stage = "consent" | "loading" | "scanning" | "retry" | "result" | "manual";
+type ScanStage = "consent" | "loading" | "scanning" | "retry" | "result" | "manual";
 
 const SCAN_DURATION_SEC = 10;
 
@@ -35,7 +40,8 @@ export function FatigueScanDialog({
   date,
   onCompleted,
 }: FatigueScanDialogProps) {
-  const [stage, setStage] = useState<Stage>("consent");
+  const reduced = useReducedMotion();
+  const [stage, setStage] = useState<ScanStage>("consent");
   const [secondsLeft, setSecondsLeft] = useState<number>(SCAN_DURATION_SEC);
   const [hideVideo, setHideVideo] = useState(false);
   const [resultScore, setResultScore] = useState<number>(40);
@@ -117,13 +123,11 @@ export function FatigueScanDialog({
       managed = await openCameraStream();
       streamRef.current = managed;
     } catch {
-      // Izin ditolak atau tanpa kamera -> langsung mode manual tanpa pesan error (FR-15)
       cleanupMedia();
       setStage("manual");
       return;
     }
 
-    // Muat MediaPipe FaceLandmarker secara lazy (hanya saat scan dimulai)
     let landmarker: {
       detectForVideo: (
         video: HTMLVideoElement,
@@ -153,7 +157,6 @@ export function FatigueScanDialog({
       });
       landmarkerRef.current = landmarker;
     } catch {
-      // Jika aset WASM/model belum tersedia di /public/mediapipe, tetap jalankan mode manual mulus
       cleanupMedia();
       setStage("manual");
       return;
@@ -161,7 +164,6 @@ export function FatigueScanDialog({
 
     setStage("scanning");
 
-    // Tunggu elemen video mount satu frame
     await new Promise((r) => requestAnimationFrame(r));
     const videoEl = videoRef.current;
     if (!videoEl || !streamRef.current) {
@@ -214,10 +216,7 @@ export function FatigueScanDialog({
         fpsWindowStart = now;
       }
 
-      if (
-        videoRef.current.readyState >= 2 &&
-        now - lastSampleTime >= 120
-      ) {
+      if (videoRef.current.readyState >= 2 && now - lastSampleTime >= 120) {
         lastSampleTime = now;
         try {
           const detection = landmarker.detectForVideo(videoRef.current, now);
@@ -228,11 +227,17 @@ export function FatigueScanDialog({
           const shapes = detection.faceBlendshapes?.[0]?.categories ?? [];
           const byName = new Map(shapes.map((c) => [c.categoryName, c.score]));
           const eyeBlinkAvg =
-            ((byName.get("eyeBlinkLeft") ?? 0) + (byName.get("eyeBlinkRight") ?? 0)) / 2;
+            ((byName.get("eyeBlinkLeft") ?? 0) +
+              (byName.get("eyeBlinkRight") ?? 0)) /
+            2;
           const eyeSquintAvg =
-            ((byName.get("eyeSquintLeft") ?? 0) + (byName.get("eyeSquintRight") ?? 0)) / 2;
+            ((byName.get("eyeSquintLeft") ?? 0) +
+              (byName.get("eyeSquintRight") ?? 0)) /
+            2;
           const browDownAvg =
-            ((byName.get("browDownLeft") ?? 0) + (byName.get("browDownRight") ?? 0)) / 2;
+            ((byName.get("browDownLeft") ?? 0) +
+              (byName.get("browDownRight") ?? 0)) /
+            2;
           const jawOpen = byName.get("jawOpen") ?? 0;
 
           frames.push({
@@ -255,7 +260,6 @@ export function FatigueScanDialog({
             setDebug({ lastBlinkAvg: eyeBlinkAvg });
           }
 
-          // Gambar overlay landmark tipis pada canvas (FR-12)
           const canvas = canvasRef.current;
           if (canvas) {
             const ctx = canvas.getContext("2d");
@@ -264,13 +268,19 @@ export function FatigueScanDialog({
               const pts = detection.faceLandmarks?.[0];
               if (pts) {
                 const cellColor = getComputedStyle(document.documentElement)
-                  .getPropertyValue("--cell-segar")
+                  .getPropertyValue("--stage-segar")
                   .trim();
                 if (cellColor) ctx.fillStyle = cellColor;
                 for (let i = 0; i < pts.length; i += 6) {
                   const p = pts[i];
                   ctx.beginPath();
-                  ctx.arc(p.x * canvas.width, p.y * canvas.height, 1.8, 0, Math.PI * 2);
+                  ctx.arc(
+                    p.x * canvas.width,
+                    p.y * canvas.height,
+                    1.8,
+                    0,
+                    Math.PI * 2,
+                  );
                   ctx.fill();
                 }
               }
@@ -307,138 +317,209 @@ export function FatigueScanDialog({
           : "Pengukuran singkat 10 detik untuk menyesuaikan baterai energimu."
       }
     >
-      {stage === "consent" ? (
-        <PrivacyConsentView
-          sensor="camera"
-          purpose="Kamera dipakai 10 detik untuk membaca kedipan, penyempitan mata, dan tanda lelah wajah secara lokal."
-          onAllow={startCameraScan}
-          onUseManual={() => setStage("manual")}
-        />
-      ) : null}
-
-      {stage === "loading" ? (
-        <div className="py-10 flex flex-col items-center gap-3 text-center">
-          <p className="text-[16px] text-ink">Menyiapkan kamera…</p>
-          <p className="text-[14px] text-ink-2">
-            Jika model kamera tidak tersedia, kamu bisa langsung isi manual.
-          </p>
-        </div>
-      ) : null}
-
-      {stage === "scanning" ? (
-        <div className="flex flex-col gap-4">
-          <div className="relative w-full aspect-[4/3] rounded-[16px] overflow-hidden bg-band border border-border">
-            <video
-              ref={videoRef}
-              playsInline
-              muted
-              className={`w-full h-full object-cover scale-x-[-1] ${
-                hideVideo ? "opacity-0" : "opacity-100"
-              }`}
+      <AnimatePresence mode="popLayout" initial={false}>
+        {stage === "consent" ? (
+          <motion.div
+            key="scan-consent"
+            initial={reduced ? false : { opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={reduced ? undefined : { opacity: 0 }}
+            transition={reduced ? { duration: 0.01 } : { duration: 0.18, ease: EASE_OUT }}
+          >
+            <PrivacyConsentView
+              sensor="camera"
+              purpose="Kamera dipakai 10 detik untuk membaca kedipan, penyempitan mata, dan tanda lelah wajah secara lokal."
+              onAllow={startCameraScan}
+              onUseManual={() => setStage("manual")}
             />
-            <canvas
-              ref={canvasRef}
-              width={480}
-              height={360}
-              aria-hidden="true"
-              className="absolute inset-0 w-full h-full scale-x-[-1] pointer-events-none"
-            />
-            {hideVideo ? (
-              <div className="absolute inset-0 flex items-center justify-center p-4 text-center">
-                <p className="text-[15px] text-ink-2">
-                  Pratinjau video disembunyikan. Titik wajah tetap dipantau di perangkatmu.
-                </p>
+          </motion.div>
+        ) : null}
+
+        {stage === "loading" ? (
+          <motion.div
+            key="scan-loading"
+            initial={reduced ? false : { opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={reduced ? undefined : { opacity: 0 }}
+            transition={reduced ? { duration: 0.01 } : { duration: 0.18, ease: EASE_OUT }}
+            className="rounded-[16px] bg-stage text-on-stage border border-stage-line py-12 px-5 flex flex-col items-center gap-3 text-center"
+          >
+            <p className="text-[16px] font-medium text-on-stage">
+              Menyiapkan kamera…
+            </p>
+            <p className="text-[14px] text-on-stage-2 max-w-[36ch]">
+              Jika model kamera belum tersedia, kamu akan diarahkan ke isian
+              manual.
+            </p>
+          </motion.div>
+        ) : null}
+
+        {stage === "scanning" ? (
+          <motion.div
+            key="scan-active"
+            initial={reduced ? false : { opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={reduced ? undefined : { opacity: 0 }}
+            transition={reduced ? { duration: 0.01 } : { duration: 0.18, ease: EASE_OUT }}
+            className="flex flex-col gap-4"
+          >
+            {/* Bingkai panggung kamera dengan 4 penanda sudut + hitung mundur 48px di kiri bawah (FRONTEND 8.3 & DESIGN 12) */}
+            <div className="relative w-full aspect-[4/3] rounded-[16px] overflow-hidden bg-stage border border-stage-line">
+              <video
+                ref={videoRef}
+                playsInline
+                muted
+                className={`w-full h-full object-cover scale-x-[-1] ${
+                  hideVideo ? "opacity-0" : "opacity-100"
+                }`}
+              />
+              <canvas
+                ref={canvasRef}
+                width={480}
+                height={360}
+                aria-hidden="true"
+                className="absolute inset-0 w-full h-full scale-x-[-1] pointer-events-none"
+              />
+              <span aria-hidden="true" className="pointer-events-none absolute top-3 left-3 w-5 h-5 border-t-2 border-l-2 border-stage-segar rounded-tl-[4px]" />
+              <span aria-hidden="true" className="pointer-events-none absolute top-3 right-3 w-5 h-5 border-t-2 border-r-2 border-stage-segar rounded-tr-[4px]" />
+              <span aria-hidden="true" className="pointer-events-none absolute bottom-3 left-3 w-5 h-5 border-b-2 border-l-2 border-stage-segar rounded-bl-[4px]" />
+              <span aria-hidden="true" className="pointer-events-none absolute bottom-3 right-3 w-5 h-5 border-b-2 border-r-2 border-stage-segar rounded-br-[4px]" />
+
+              {hideVideo ? (
+                <div className="absolute inset-0 flex items-center justify-center p-4 text-center">
+                  <p className="text-[15px] text-on-stage-2">
+                    Pratinjau video disembunyikan. Titik wajah tetap dipantau di
+                    perangkatmu.
+                  </p>
+                </div>
+              ) : null}
+
+              <div className="absolute bottom-3 left-3 rounded-[10px] bg-stage/80 border border-stage-line px-3 py-1.5 backdrop-blur-xs">
+                <span className="font-display font-bold text-[36px] leading-none text-on-stage tabular">
+                  {secondsLeft}d
+                </span>
               </div>
-            ) : null}
-          </div>
+            </div>
 
-          <div className="flex items-baseline justify-between gap-4">
             <p className="text-[15px] text-ink">
               Lihat ke kamera dan berkedip seperti biasa.
             </p>
-            <span className="text-big-num text-ink">{secondsLeft}d</span>
-          </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-            <Button
-              variant="secondary"
-              onClick={() => setHideVideo((prev) => !prev)}
-            >
-              {hideVideo ? (
-                <Eye className="w-5 h-5" strokeWidth={1.75} aria-hidden="true" />
-              ) : (
-                <EyeOff className="w-5 h-5" strokeWidth={1.75} aria-hidden="true" />
-              )}
-              {hideVideo ? "Tampilkan video" : "Sembunyikan video"}
-            </Button>
-            <Button variant="text" onClick={() => handleOpenChange(false)}>
-              Batal
-            </Button>
-          </div>
-        </div>
-      ) : null}
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+              <Button
+                variant="secondary"
+                onClick={() => setHideVideo((prev) => !prev)}
+              >
+                {hideVideo ? (
+                  <Eye size={18} strokeWidth={1.75} absoluteStrokeWidth aria-hidden="true" />
+                ) : (
+                  <EyeOff size={18} strokeWidth={1.75} absoluteStrokeWidth aria-hidden="true" />
+                )}
+                {hideVideo ? "Tampilkan video" : "Sembunyikan video"}
+              </Button>
+              <Button variant="text" onClick={() => handleOpenChange(false)}>
+                Batal
+              </Button>
+            </div>
+          </motion.div>
+        ) : null}
 
-      {stage === "retry" ? (
-        <div className="flex flex-col gap-4 py-2">
-          <p className="text-[16px] text-ink">
-            Wajahmu kurang terlihat. Coba di tempat yang lebih terang atau isi manual.
-          </p>
-          <div className="flex flex-wrap items-center justify-end gap-3">
-            <Button variant="secondary" onClick={() => setStage("manual")}>
-              Isi manual
-            </Button>
-            <Button variant="primary" onClick={startCameraScan}>
-              Coba lagi
-            </Button>
-          </div>
-        </div>
-      ) : null}
+        {stage === "retry" ? (
+          <motion.div
+            key="scan-retry"
+            initial={reduced ? false : { opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={reduced ? undefined : { opacity: 0 }}
+            transition={reduced ? { duration: 0.01 } : { duration: 0.18, ease: EASE_OUT }}
+            className="flex flex-col gap-4 py-2"
+          >
+            <p className="text-[16px] text-ink">
+              Wajahmu kurang terlihat. Coba di tempat yang lebih terang atau isi
+              manual.
+            </p>
+            <div className="flex flex-wrap items-center justify-end gap-3">
+              <Button variant="secondary" onClick={() => setStage("manual")}>
+                Isi manual
+              </Button>
+              <Button variant="primary" onClick={startCameraScan}>
+                Coba lagi
+              </Button>
+            </div>
+          </motion.div>
+        ) : null}
 
-      {stage === "result" ? (
-        <div className="flex flex-col gap-4 py-2">
-          <div className="flex items-baseline gap-3">
-            <span className="text-[15px] text-ink-2">Tingkat lelah</span>
-            <RollingNumber
-              value={String(resultScore)}
-              className="text-big-num text-ink"
+        {stage === "result" ? (
+          <motion.div
+            key="scan-result"
+            initial={reduced ? false : { opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={reduced ? undefined : { opacity: 0 }}
+            transition={reduced ? { duration: 0.01 } : { duration: 0.2, ease: EASE_OUT }}
+            className="flex flex-col gap-4"
+          >
+            <div className="rounded-[16px] bg-stage text-on-stage border border-stage-line p-6 flex flex-col gap-3">
+              <div className="flex items-baseline gap-3">
+                <span className="text-[15px] text-on-stage-2">
+                  Tingkat lelah
+                </span>
+                <RollingNumber
+                  value={String(resultScore)}
+                  className="font-display font-bold text-[48px] leading-none text-on-stage tabular"
+                />
+                <span className="text-[15px] text-on-stage-2">dari 100</span>
+              </div>
+              <p className="text-[16px] text-on-stage">
+                {fatigueSummarySentence(resultScore)}
+              </p>
+              <span className="inline-flex items-center gap-2 text-[14px] text-on-stage-2 pt-1">
+                <CameraOff size={15} strokeWidth={1.75} absoluteStrokeWidth aria-hidden="true" />
+                <span>Kamera mati</span>
+              </span>
+            </div>
+            <div className="flex justify-end">
+              <Button variant="primary" onClick={() => handleOpenChange(false)}>
+                Selesai
+              </Button>
+            </div>
+          </motion.div>
+        ) : null}
+
+        {stage === "manual" ? (
+          <motion.form
+            key="scan-manual"
+            initial={reduced ? false : { opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={reduced ? undefined : { opacity: 0 }}
+            transition={reduced ? { duration: 0.01 } : { duration: 0.18, ease: EASE_OUT }}
+            onSubmit={handleSaveManual}
+            className="flex flex-col gap-5"
+          >
+            <Slider
+              id="manual-fatigue"
+              label="Seberapa lelah kamu sekarang?"
+              valueText={`${manualScore} dari 100`}
+              value={manualScore}
+              min={0}
+              max={100}
+              step={1}
+              minLabel="Segar"
+              maxLabel="Sangat lelah"
+              onChange={setManualScore}
             />
-            <span className="text-[15px] text-ink-2">dari 100</span>
-          </div>
-          <p className="text-[16px] text-ink">
-            {fatigueSummarySentence(resultScore)}
-          </p>
-          <div className="flex justify-end pt-2">
-            <Button variant="primary" onClick={() => handleOpenChange(false)}>
-              Selesai
-            </Button>
-          </div>
-        </div>
-      ) : null}
-
-      {stage === "manual" ? (
-        <form onSubmit={handleSaveManual} className="flex flex-col gap-5">
-          <Slider
-            id="manual-fatigue"
-            label="Seberapa lelah kamu sekarang?"
-            valueText={`${manualScore} dari 100`}
-            value={manualScore}
-            min={0}
-            max={100}
-            step={1}
-            minLabel="Segar"
-            maxLabel="Sangat lelah"
-            onChange={setManualScore}
-          />
-          <div className="flex items-center justify-end gap-3">
-            <Button variant="secondary" onClick={() => handleOpenChange(false)}>
-              Batal
-            </Button>
-            <Button type="submit" variant="primary">
-              Simpan tingkat lelah
-            </Button>
-          </div>
-        </form>
-      ) : null}
+            <div className="flex items-center justify-end gap-3">
+              <Button
+                variant="secondary"
+                onClick={() => handleOpenChange(false)}
+              >
+                Batal
+              </Button>
+              <Button type="submit" variant="primary">
+                Simpan tingkat lelah
+              </Button>
+            </div>
+          </motion.form>
+        ) : null}
+      </AnimatePresence>
     </Sheet>
   );
 }

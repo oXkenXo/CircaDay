@@ -1,12 +1,19 @@
 "use client";
 
+import { MicOff } from "lucide-react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { PrivacyConsentView } from "@/components/sensors/PrivacyModal";
 import { Button } from "@/components/ui/Button";
+import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { Sheet } from "@/components/ui/Sheet";
 import type { NoiseCategory } from "@/lib/engine/engine";
 import { currentClockWib } from "@/lib/format";
-import { type ManagedMediaStream, openMicStream } from "@/lib/sensors/mediaStream";
+import { EASE_OUT } from "@/lib/motion";
+import {
+  type ManagedMediaStream,
+  openMicStream,
+} from "@/lib/sensors/mediaStream";
 import {
   classifyNoiseDbfs,
   computeDbfs,
@@ -23,7 +30,7 @@ interface NoiseCheckDialogProps {
   onCompleted?: () => void;
 }
 
-type Stage = "consent" | "measuring" | "result" | "manual";
+type NoiseStage = "consent" | "measuring" | "result" | "manual";
 
 const CHECK_DURATION_SEC = 5;
 
@@ -33,7 +40,8 @@ export function NoiseCheckDialog({
   date,
   onCompleted,
 }: NoiseCheckDialogProps) {
-  const [stage, setStage] = useState<Stage>("consent");
+  const reduced = useReducedMotion();
+  const [stage, setStage] = useState<NoiseStage>("consent");
   const [secondsLeft, setSecondsLeft] = useState(CHECK_DURATION_SEC);
   const [bars, setBars] = useState<number[]>([0.2, 0.2, 0.2, 0.2, 0.2]);
   const [resultCategory, setResultCategory] = useState<NoiseCategory>("Tenang");
@@ -115,7 +123,6 @@ export function NoiseCheckDialog({
         samples.push(dbfs);
         setDebug({ lastDbfs: dbfs });
 
-        // Normalisasi -70..0 dBFS ke 5 batang tinggi 0.15..1
         const norm = Math.max(0.15, Math.min(1, (dbfs + 70) / 55));
         setBars([
           Math.max(0.15, norm * 0.72),
@@ -163,99 +170,141 @@ export function NoiseCheckDialog({
           : "Pengukuran 5 detik untuk mengetahui dampak bising terhadap energimu."
       }
     >
-      {stage === "consent" ? (
-        <PrivacyConsentView
-          sensor="mic"
-          purpose="Mikrofon dipakai 5 detik untuk mengukur tingkat kebisingan ruangan sebagai kategori Tenang, Sedang, atau Bising."
-          onAllow={startMicMeasure}
-          onUseManual={() => setStage("manual")}
-        />
-      ) : null}
-
-      {stage === "measuring" ? (
-        <div className="flex flex-col items-center gap-5 py-6">
-          {/* Lima batang level sederhana persegi panjang ink (FRONTEND.md 8.4) */}
-          <div
-            aria-hidden="true"
-            className="flex items-end justify-center gap-3 h-24"
+      <AnimatePresence mode="popLayout" initial={false}>
+        {stage === "consent" ? (
+          <motion.div
+            key="noise-consent"
+            initial={reduced ? false : { opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={reduced ? undefined : { opacity: 0 }}
+            transition={reduced ? { duration: 0.01 } : { duration: 0.18, ease: EASE_OUT }}
           >
-            {bars.map((h, i) => (
+            <PrivacyConsentView
+              sensor="mic"
+              purpose="Mikrofon dipakai 5 detik untuk mengukur tingkat kebisingan ruangan sebagai kategori Tenang, Sedang, atau Bising."
+              onAllow={startMicMeasure}
+              onUseManual={() => setStage("manual")}
+            />
+          </motion.div>
+        ) : null}
+
+        {stage === "measuring" ? (
+          <motion.div
+            key="noise-measuring"
+            initial={reduced ? false : { opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={reduced ? undefined : { opacity: 0 }}
+            transition={reduced ? { duration: 0.01 } : { duration: 0.18, ease: EASE_OUT }}
+            className="flex flex-col gap-4"
+          >
+            {/* Area instrumen panggung: 5 batang level 120px + hitung mundur 48px (FRONTEND 8.4) */}
+            <div className="rounded-[16px] bg-stage text-on-stage border border-stage-line py-8 px-6 flex flex-col items-center gap-6">
               <div
-                key={i}
-                style={{
-                  transform: `scaleY(${h})`,
-                  transformOrigin: "bottom",
-                  transition: "transform 100ms var(--ease-out)",
-                }}
-                className="w-4 h-24 rounded-[4px] bg-ink"
-              />
-            ))}
-          </div>
+                aria-hidden="true"
+                className="flex items-end justify-center gap-3.5 h-[120px]"
+              >
+                {bars.map((h, i) => (
+                  <div
+                    key={i}
+                    style={{
+                      transform: `scaleY(${h})`,
+                      transformOrigin: "bottom",
+                      transition: "transform 100ms var(--ease-out)",
+                    }}
+                    className="w-5 h-[120px] rounded-[5px] bg-stage-segar cell-sheen"
+                  />
+                ))}
+              </div>
 
-          <div className="flex items-baseline gap-3">
-            <span className="text-[15px] text-ink-2">Mengukur suara ruangan…</span>
-            <span className="text-big-num text-ink">{secondsLeft}d</span>
-          </div>
-
-          <Button variant="text" onClick={() => handleOpenChange(false)}>
-            Batal
-          </Button>
-        </div>
-      ) : null}
-
-      {stage === "result" ? (
-        <div className="flex flex-col gap-4 py-2">
-          <p className="text-big-num text-ink">
-            Ruangan {resultCategory.toLowerCase()}
-          </p>
-          <p className="text-[16px] text-ink">
-            {noiseImpactSentence(resultCategory)}
-          </p>
-          <div className="flex justify-end pt-2">
-            <Button variant="primary" onClick={() => handleOpenChange(false)}>
-              Selesai
-            </Button>
-          </div>
-        </div>
-      ) : null}
-
-      {stage === "manual" ? (
-        <form onSubmit={handleSaveManual} className="flex flex-col gap-5">
-          <fieldset className="flex flex-col gap-2">
-            <legend className="text-[15px] font-medium text-ink mb-1">
-              Kondisi ruangan saat ini
-            </legend>
-            <div className="grid grid-cols-3 gap-2">
-              {(["Tenang", "Sedang", "Bising"] as const).map((cat) => (
-                <button
-                  key={cat}
-                  type="button"
-                  aria-pressed={manualCategory === cat}
-                  onClick={() => setManualCategory(cat)}
-                  className={`h-12 rounded-[10px] border text-[15px] font-medium cursor-pointer btn-press ${
-                    manualCategory === cat
-                      ? "bg-ink text-on-ink border-ink"
-                      : "bg-surface text-ink border-border"
-                  }`}
-                >
-                  {cat}
-                </button>
-              ))}
+              <div className="flex items-baseline gap-3">
+                <span className="text-[15px] text-on-stage-2">
+                  Mengukur suara ruangan…
+                </span>
+                <span className="font-display font-bold text-[44px] leading-none text-on-stage tabular">
+                  {secondsLeft}d
+                </span>
+              </div>
             </div>
-          </fieldset>
-          <p className="text-[14px] text-ink-2">
-            {noiseImpactSentence(manualCategory)}
-          </p>
-          <div className="flex justify-end gap-3">
-            <Button variant="secondary" onClick={() => handleOpenChange(false)}>
-              Batal
-            </Button>
-            <Button type="submit" variant="primary">
-              Simpan kondisi ruangan
-            </Button>
-          </div>
-        </form>
-      ) : null}
+
+            <div className="flex justify-end">
+              <Button variant="text" onClick={() => handleOpenChange(false)}>
+                Batal
+              </Button>
+            </div>
+          </motion.div>
+        ) : null}
+
+        {stage === "result" ? (
+          <motion.div
+            key="noise-result"
+            initial={reduced ? false : { opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={reduced ? undefined : { opacity: 0 }}
+            transition={reduced ? { duration: 0.01 } : { duration: 0.2, ease: EASE_OUT }}
+            className="flex flex-col gap-4"
+          >
+            <div className="rounded-[16px] bg-stage text-on-stage border border-stage-line p-6 flex flex-col gap-3">
+              <p className="font-display font-bold text-[36px] leading-tight text-on-stage">
+                Ruangan {resultCategory.toLowerCase()}
+              </p>
+              <p className="text-[16px] text-on-stage-2">
+                {noiseImpactSentence(resultCategory)}
+              </p>
+              <span className="inline-flex items-center gap-2 text-[14px] text-on-stage-2 pt-1">
+                <MicOff size={15} strokeWidth={1.75} absoluteStrokeWidth aria-hidden="true" />
+                <span>Mikrofon mati</span>
+              </span>
+            </div>
+            <div className="flex justify-end">
+              <Button variant="primary" onClick={() => handleOpenChange(false)}>
+                Selesai
+              </Button>
+            </div>
+          </motion.div>
+        ) : null}
+
+        {stage === "manual" ? (
+          <motion.form
+            key="noise-manual"
+            initial={reduced ? false : { opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={reduced ? undefined : { opacity: 0 }}
+            transition={reduced ? { duration: 0.01 } : { duration: 0.18, ease: EASE_OUT }}
+            onSubmit={handleSaveManual}
+            className="flex flex-col gap-5"
+          >
+            <div className="flex flex-col gap-2">
+              <span className="text-[15px] font-medium text-ink">
+                Kondisi ruangan saat ini
+              </span>
+              <SegmentedControl<NoiseCategory>
+                ariaLabel="Kondisi kebisingan ruangan"
+                value={manualCategory}
+                onChange={setManualCategory}
+                options={[
+                  { value: "Tenang", label: "Tenang" },
+                  { value: "Sedang", label: "Sedang" },
+                  { value: "Bising", label: "Bising" },
+                ]}
+              />
+            </div>
+            <p className="text-[14px] text-ink-2">
+              {noiseImpactSentence(manualCategory)}
+            </p>
+            <div className="flex justify-end gap-3">
+              <Button
+                variant="secondary"
+                onClick={() => handleOpenChange(false)}
+              >
+                Batal
+              </Button>
+              <Button type="submit" variant="primary">
+                Simpan kondisi ruangan
+              </Button>
+            </div>
+          </motion.form>
+        ) : null}
+      </AnimatePresence>
     </Sheet>
   );
 }

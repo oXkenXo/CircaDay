@@ -1,0 +1,45 @@
+{
+  "checks": [
+    {
+      "label": "1440-siang",
+      "innerWidth": 1440,
+      "scrollWidth": 1440,
+      "overflow": 0,
+      "minFont": 14,
+      "minFontEl": "Bonus hari ini"
+    },
+    {
+      "label": "1024-siang",
+      "innerWidth": 1024,
+      "scrollWidth": 1009,
+      "overflow": -15,
+      "minFont": 14,
+      "minFontEl": "Bonus hari ini"
+    },
+    {
+      "label": "768-siang",
+      "innerWidth": 768,
+      "scrollWidth": 753,
+      "overflow": -15,
+      "minFont": 14,
+      "minFontEl": "Bonus hari ini"
+    },
+    {
+      "label": "375-siang",
+      "innerWidth": 375,
+      "scrollWidth": 375,
+      "overflow": 0,
+      "minFont": 14,
+      "minFontEl": "Bonus hari ini"
+    },
+    {
+      "label": "360-siang",
+      "innerWidth": 360,
+      "scrollWidth": 360,
+      "overflow": 0,
+      "minFont": 14,
+      "minFontEl": "Bonus hari ini"
+    }
+  ],
+  "consoleErrors": []
+}

@@ -45,7 +45,7 @@ export function PrivacyConsentView({
         <li className="pl-7.5">
           {isCam
             ? "Kamera mati otomatis begitu sesi selesai, dibatalkan, atau halaman ditinggalkan."
-            : "Mikrofon mati otomatis begitu pengukuran 5 detik selesai atau dibatalkan."}
+            : "Mikrofon mati otomatis begitu sesi selesai, dibatalkan, atau halaman ditinggalkan."}
         </li>
         <li className="pl-7.5">
           Bukan alat medis. Hasil bersifat indikatif untuk membantu refleksi energi harian.

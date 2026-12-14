@@ -1,15 +1,14 @@
 "use client";
 
+import { Volume2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
-import { Panel } from "@/components/ui/Panel";
-import { Slider } from "@/components/ui/Slider";
 
 type SoundKind = "brown" | "rain";
 
 /**
- * Generator suara latar (FR-17): brown noise & hujan lembut via Web Audio API.
- * Seluruh audio dibangkitkan lokal di browser tanpa mengunduh file media.
+ * Strip tipis suara latar (FR-17, FRONTEND.md 8.2):
+ * Satu baris rapi di desktop: Brown noise + Hujan lembut + Volume.
  */
 export function AmbientPlayer() {
   const [playing, setPlaying] = useState<SoundKind | null>(null);
@@ -74,7 +73,6 @@ export function AmbientPlayer() {
           lastOut = (lastOut + 0.02 * white) / 1.02;
           output[i] = lastOut * 3.2;
         } else {
-          // Hujan lembut: pink-ish noise dengan sedikit modulasi lembut
           lastOut = 0.86 * lastOut + 0.14 * white;
           output[i] = lastOut * 1.4;
         }
@@ -106,38 +104,62 @@ export function AmbientPlayer() {
   };
 
   return (
-    <Panel id="suara-latar" title="Suara latar">
-      <div className="flex flex-col gap-5">
-        <div className="flex flex-wrap items-center gap-3">
-          <Button
-            variant="toggle"
-            active={playing === "brown"}
-            onClick={() => startSound("brown")}
-          >
-            {playing === "brown" ? "Hentikan brown noise" : "Putar brown noise"}
-          </Button>
-          <Button
-            variant="toggle"
-            active={playing === "rain"}
-            onClick={() => startSound("rain")}
-          >
-            {playing === "rain" ? "Hentikan hujan lembut" : "Putar hujan lembut"}
-          </Button>
-        </div>
-
-        <div className="max-w-[320px]">
-          <Slider
-            id="ambient-volume"
-            label="Volume"
-            valueText={`${volume}%`}
-            value={volume}
-            min={5}
-            max={100}
-            step={5}
-            onChange={setVolume}
+    <section
+      id="suara-latar"
+      aria-label="Suara latar fokus"
+      className="rounded-[16px] bg-surface border border-border px-4 sm:px-5 py-3 flex flex-col md:flex-row md:items-center justify-between gap-3"
+    >
+      <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
+        <span className="inline-flex items-center gap-1.5 text-[14px] font-medium text-ink-2 shrink-0 mr-1">
+          <Volume2
+            size={16}
+            strokeWidth={1.75}
+            absoluteStrokeWidth
+            aria-hidden="true"
           />
-        </div>
+          <span>Suara latar</span>
+        </span>
+        <Button
+          variant="toggle"
+          active={playing === "brown"}
+          onClick={() => startSound("brown")}
+          className="!h-10 !px-3.5 text-[14px] shrink-0"
+        >
+          {playing === "brown" ? "Hentikan brown" : "Brown noise"}
+        </Button>
+        <Button
+          variant="toggle"
+          active={playing === "rain"}
+          onClick={() => startSound("rain")}
+          className="!h-10 !px-3.5 text-[14px] shrink-0"
+        >
+          {playing === "rain" ? "Hentikan hujan" : "Hujan lembut"}
+        </Button>
       </div>
-    </Panel>
+
+      <div className="flex items-center gap-2.5 md:w-[196px] shrink-0">
+        <label
+          htmlFor="ambient-volume"
+          className="text-[14px] text-ink-2 whitespace-nowrap"
+        >
+          Vol
+        </label>
+        <input
+          id="ambient-volume"
+          aria-label="Volume suara latar"
+          type="range"
+          min={5}
+          max={100}
+          step={5}
+          value={volume}
+          onChange={(e) => setVolume(Number(e.target.value))}
+          aria-valuetext={`${volume}%`}
+          className="w-full h-2 accent-ink cursor-pointer"
+        />
+        <span className="text-[14px] text-ink tabular min-w-[3.5ch] text-right">
+          {volume}%
+        </span>
+      </div>
+    </section>
   );
 }
