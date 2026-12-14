@@ -14,6 +14,7 @@ const {
   mockSyncUserDailyData,
   mockDeleteUserAndAllData,
   mockCreateClient,
+  mockCreateAdminClient,
   mockGetAppConfig,
 } = vi.hoisted(() => ({
   mockGetPublicCmsData: vi.fn(),
@@ -29,6 +30,7 @@ const {
   mockSyncUserDailyData: vi.fn(),
   mockDeleteUserAndAllData: vi.fn(),
   mockCreateClient: vi.fn(),
+  mockCreateAdminClient: vi.fn(),
   mockGetAppConfig: vi.fn(),
 }));
 
@@ -86,6 +88,10 @@ vi.mock("@/lib/server/userData", () => ({
 
 vi.mock("@/lib/supabase/server", () => ({
   createClient: mockCreateClient,
+}));
+
+vi.mock("@/lib/supabase/admin", () => ({
+  createAdminClient: mockCreateAdminClient,
 }));
 
 import {
@@ -263,7 +269,32 @@ describe("Route handler integration tests (seluruh 10 endpoint API)", () => {
     expect(res403.status).toBe(403);
     expect(signOut).toHaveBeenCalledTimes(1);
 
-    // Sukses login demo_admin
+    // Sukses login demo_admin + pulihkan kata sandi & full_name juri lewat admin.updateUserById
+    const mockUpdateUserById = vi.fn().mockResolvedValue({ data: { user: { id: "u-juri" } }, error: null });
+    const mockProfileUpdateEq = vi.fn().mockResolvedValue({ error: null });
+    mockCreateAdminClient.mockReturnValueOnce({
+      auth: {
+        admin: {
+          updateUserById: mockUpdateUserById,
+        },
+      },
+      from: vi.fn().mockReturnValue({
+        select: vi.fn().mockReturnValue({
+          eq: vi.fn().mockReturnValue({
+            eq: vi.fn().mockReturnValue({
+              maybeSingle: vi.fn().mockResolvedValue({
+                data: { id: "u-juri", role: "demo_admin" },
+                error: null,
+              }),
+            }),
+          }),
+        }),
+        update: vi.fn().mockReturnValue({
+          eq: mockProfileUpdateEq,
+        }),
+      }),
+    });
+
     mockCreateClient.mockResolvedValueOnce({
       auth: {
         signInWithPassword: vi.fn().mockResolvedValue({
@@ -287,6 +318,11 @@ describe("Route handler integration tests (seluruh 10 endpoint API)", () => {
       new Request("http://localhost/api/auth/demo", { method: "POST" }),
     );
     expect(res200.status).toBe(200);
+    expect(mockUpdateUserById).toHaveBeenCalledWith("u-juri", {
+      password: "demo-password",
+      user_metadata: { full_name: "Juri CircaDay" },
+    });
+    expect(mockProfileUpdateEq).toHaveBeenCalledWith("id", "u-juri");
     expect(await res200.json()).toEqual({
       ok: true,
       redirectTo: "/admin",

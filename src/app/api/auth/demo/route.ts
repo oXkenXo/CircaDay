@@ -3,11 +3,15 @@ import { ApiError, apiError, handleApiError } from "@/lib/server/errors";
 import { getClientIpHash } from "@/lib/server/ip";
 import { logAudit } from "@/lib/server/log";
 import { checkRateLimit } from "@/lib/server/rateLimit";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
+const DEMO_JUDGE_DISPLAY_NAME = "Juri CircaDay";
+
 /**
- * POST /api/auth/demo (FR-04, BACKEND.md 5.3)
- * Login akun demo_admin di server agar kredensial juri tidak pernah ada di bundle klien.
+ * POST /api/auth/demo (FR-04, BACKEND.md 5.3, FRONTEND.md 8.6.1 E)
+ * Mengembalikan kata sandi & full_name akun juri ke nilai env sebelum login
+ * agar tombol “Masuk sebagai juri” selalu berhasil walau ada yang mengubahnya lewat DevTools.
  */
 export async function POST(req: Request) {
   let ipHash = "unknown";
@@ -42,6 +46,30 @@ export async function POST(req: Request) {
     const env = getServerEnv();
     if (!env.DEMO_JUDGE_EMAIL || !env.DEMO_JUDGE_PASSWORD) {
       throw new Error("DEMO_JUDGE_CREDENTIALS_MISSING");
+    }
+
+    // Pulihkan kata sandi & full_name akun demo_admin ke nilai env sebelum login (FE6 / DECISIONS)
+    try {
+      const admin = createAdminClient();
+      const { data: judgeProfile } = await admin
+        .from("profiles")
+        .select("id, role")
+        .eq("email", env.DEMO_JUDGE_EMAIL)
+        .eq("role", "demo_admin")
+        .maybeSingle();
+
+      if (judgeProfile?.id) {
+        await admin.auth.admin.updateUserById(judgeProfile.id as string, {
+          password: env.DEMO_JUDGE_PASSWORD,
+          user_metadata: { full_name: DEMO_JUDGE_DISPLAY_NAME },
+        });
+        await admin
+          .from("profiles")
+          .update({ full_name: DEMO_JUDGE_DISPLAY_NAME })
+          .eq("id", judgeProfile.id as string);
+      }
+    } catch {
+      // Lanjutkan mencoba login; jika memang gagal, tangani di bawah
     }
 
     const supabase = await createClient();
