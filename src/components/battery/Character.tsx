@@ -374,16 +374,13 @@ export function Character({
     return () => obs.disconnect();
   }, [size]);
 
-  // Deteksi perangkat hemat daya / CPU <= 2 core untuk fallback otomatis (E1-fix)
+  // Deteksi perangkat sangat lambat (CPU <= 2 core) untuk fallback otomatis — jangan hentikan karena Data Saver
   useEffect(() => {
     if (typeof navigator === "undefined") return;
-    const nav = navigator as Navigator & {
-      connection?: { saveData?: boolean };
-    };
     const lowCpu =
       typeof navigator.hardwareConcurrency === "number" &&
       navigator.hardwareConcurrency <= 2;
-    if (lowCpu || nav.connection?.saveData) {
+    if (lowCpu) {
       const t = setTimeout(() => setPerfFallback(true), 0);
       return () => clearTimeout(t);
     }
@@ -691,7 +688,8 @@ export function Character({
   useEffect(() => {
     if (!useLiquidSim && !canFollow) return;
     let rafId = 0;
-    let lastTs = performance.now();
+    const startTs = performance.now();
+    let lastTs = startTs;
     let slowStreak = 0;
     const leftD = new Array<number>(GRID_COLS).fill(0);
     const rightD = new Array<number>(GRID_COLS).fill(0);
@@ -703,11 +701,11 @@ export function Character({
       lastTs = now;
       const s = physRef.current;
 
-      // Penjaga kinerja: jika >18 frame berturut-turut di bawah ~27fps, turun ke kanvas statis ringan
-      if (useLiquidSim) {
-        if (rawDt > 0.037 && rawDt < 0.5) {
+      // Penjaga kinerja aman untuk HP 30Hz (Low Power Mode): baru fallback jika macet berat < 12fps selama 45 frame beruntun setelah pemanasan 2 detik
+      if (useLiquidSim && now - startTs > 2000) {
+        if (rawDt > 0.085 && rawDt < 0.5) {
           slowStreak += 1;
-          if (slowStreak >= 18) {
+          if (slowStreak >= 45) {
             setPerfFallback(true);
             return;
           }
@@ -873,8 +871,54 @@ export function Character({
     injectSplash(s.colsV, colIdx, 68, 2.8);
   };
 
+  const handlePointerMoveLocal = (e: React.PointerEvent<HTMLDivElement>) => {
+    // Dukungan sentuh (touch/pen) di HP agar menggeser jari di atas tokoh langsung mengaduk air & menggerakkan mata
+    if (e.pointerType === "mouse" || (!useLiquidSim && !canFollow)) return;
+    const s = physRef.current;
+    const rect = e.currentTarget.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+    const fracX = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+    const fracY = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
+    const colIdx = Math.max(
+      0,
+      Math.min(GRID_COLS - 1, Math.round(((fracX - 0.12) / 0.76) * (GRID_COLS - 1))),
+    );
+    injectSplash(s.colsV, colIdx, 95, 2.8);
+    injectSloshMomentum(s.colsV, (fracX - 0.5) * 90);
+    s.targetEyeX = (fracX - 0.5) * 8;
+    s.targetEyeY = (fracY - 0.5) * 6;
+    s.targetBodyRot = (fracX - 0.5) * 8;
+  };
+
+  const handlePointerDownLocal = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === "mouse" || (!useLiquidSim && !canFollow)) return;
+    const s = physRef.current;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const fracX = rect.width > 0 ? (e.clientX - rect.left) / rect.width : 0.5;
+    const colIdx = Math.max(
+      0,
+      Math.min(GRID_COLS - 1, Math.round(((fracX - 0.12) / 0.76) * (GRID_COLS - 1))),
+    );
+    injectSplash(s.colsV, colIdx, 165, 3.0);
+    injectSloshMomentum(s.colsV, (colIdx < GRID_COLS / 2 ? 1 : -1) * 75);
+    s.bodyScaleVel -= 0.85;
+    s.bodyRotVel += (colIdx < GRID_COLS / 2 ? -1 : 1) * 26;
+  };
+
+  const handlePointerUpLocal = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === "mouse") return;
+    const s = physRef.current;
+    s.targetEyeX = 0;
+    s.targetEyeY = 0;
+    s.targetBodyRot = 0;
+  };
+
   const handlePointerLeave = () => {
-    physRef.current.hovering = false;
+    const s = physRef.current;
+    s.hovering = false;
+    s.targetEyeX = 0;
+    s.targetEyeY = 0;
+    s.targetBodyRot = 0;
   };
 
   const handleTap = (e: React.MouseEvent<HTMLDivElement>) => {
@@ -1014,6 +1058,10 @@ export function Character({
           aria-label={`Tokoh baterai, ${ZONE_LABEL[zone].toLowerCase()}, ekspresi ${activeExpr.toLowerCase()}`}
           onPointerEnter={handlePointerEnter}
           onPointerLeave={handlePointerLeave}
+          onPointerDown={handlePointerDownLocal}
+          onPointerMove={handlePointerMoveLocal}
+          onPointerUp={handlePointerUpLocal}
+          onPointerCancel={handlePointerUpLocal}
           onClick={handleTap}
           style={{
             width,

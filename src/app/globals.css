@@ -433,6 +433,10 @@
 
 /* Matriks bit LED padat 5px yang hidup (::before = gelombang gradasi naik, ::after = kisi 5px di atasnya) */
 .cell-sheen {
+  /* Wadah wajib untuk ::before/::after (inset absolut). Tanpa ini tekstur LED bocor menutupi panggung induk. */
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
   background-image: linear-gradient(
     to bottom,
     var(--sheen) 0px,
@@ -818,6 +822,89 @@ sup {
 
 /* G6: Jeda animasi gelombang LED saat panggung berada di luar viewport */
 [data-offscreen="true"] .cell-sheen::before {
+  animation-play-state: paused;
+}
+
+/* Animasi peraga SensorFlowStage & AccentVector di GPU compositor (anti-macet di mobile Safari/Chrome) */
+@keyframes cd-scan-sweep {
+  0% {
+    transform: translate3d(0, 4px, 0);
+    opacity: 0.45;
+  }
+  50% {
+    transform: translate3d(0, 108px, 0);
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(0, 4px, 0);
+    opacity: 0.45;
+  }
+}
+
+@keyframes cd-noise-bar {
+  0%,
+  100% {
+    transform: scaleY(var(--bar-min, 0.28));
+  }
+  40% {
+    transform: scaleY(var(--bar-mid, 0.82));
+  }
+  72% {
+    transform: scaleY(var(--bar-peak, 0.52));
+  }
+}
+
+@keyframes cd-arrow-pulse {
+  0%,
+  100% {
+    transform: translate3d(0, -2px, 0);
+    opacity: 0.65;
+  }
+  50% {
+    transform: translate3d(0, 3px, 0);
+    opacity: 1;
+  }
+}
+
+@keyframes cd-vector-drift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+    opacity: 0.88;
+  }
+  50% {
+    transform: translate3d(0, -5px, 0);
+    opacity: 0.98;
+  }
+}
+
+.cd-scan-line {
+  animation: cd-scan-sweep 2.6s var(--ease-in-out) infinite;
+  will-change: transform, opacity;
+}
+
+.cd-noise-bar {
+  transform-origin: bottom;
+  animation: cd-noise-bar var(--bar-dur, 1.5s) var(--ease-in-out) infinite;
+  animation-delay: var(--bar-delay, 0s);
+  will-change: transform;
+}
+
+.cd-arrow-pulse {
+  animation: cd-arrow-pulse 1.8s var(--ease-out) infinite;
+  will-change: transform, opacity;
+}
+
+.cd-vector-drift {
+  animation: cd-vector-drift 10s var(--ease-in-out) infinite;
+  will-change: transform, opacity;
+}
+
+[data-paused="true"] .cd-scan-line,
+[data-paused="true"] .cd-noise-bar,
+[data-paused="true"] .cd-arrow-pulse,
+[data-paused="true"].cd-vector-drift,
+[data-paused="true"] .cd-vector-drift {
   animation-play-state: paused;
 }
 

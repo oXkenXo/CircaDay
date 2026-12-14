@@ -2,7 +2,7 @@
 
 import { motion, useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
-import { EASE_IN_OUT, EASE_OUT, useTabVisible } from "@/lib/motion";
+import { EASE_OUT, useTabVisible } from "@/lib/motion";
 
 export type AccentVectorVariant =
   | "sirkadian"
@@ -124,28 +124,11 @@ export function AccentVector({
   const accentPrimary =
     surface === "stage" ? "var(--stage-segar)" : "var(--cell-segar)";
   const accentWarn = "var(--accent)";
-  const shouldDrift = !reduced && tabVisible && inViewport && drawn;
+  const isPaused = Boolean(reduced) || !tabVisible || !inViewport || !drawn;
 
   const drawTransition = reduced
     ? { duration: 0.01 }
     : { duration: 1.05, ease: EASE_OUT };
-
-  const driftProps = shouldDrift
-    ? {
-        animate: {
-          y: [0, -5, 0, 4, 0],
-          opacity: [0.88, 0.98, 0.9, 0.84, 0.88],
-        },
-        transition: {
-          duration: 10,
-          repeat: Infinity,
-          ease: EASE_IN_OUT,
-        },
-      }
-    : {
-        animate: { y: 0, opacity: 0.9 },
-        transition: { duration: 0.2 },
-      };
 
   const renderSvg = () => {
     switch (variant) {
@@ -476,9 +459,10 @@ export function AccentVector({
       ref={wrapRef}
       aria-hidden="true"
       data-accent-vector={variant}
+      data-paused={isPaused ? "true" : undefined}
       className={`pointer-events-none select-none ${className}`.trim()}
     >
-      <motion.div {...driftProps}>{renderSvg()}</motion.div>
+      <div className={reduced ? "" : "cd-vector-drift"}>{renderSvg()}</div>
     </div>
   );
 }
