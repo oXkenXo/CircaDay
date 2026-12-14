@@ -1,103 +1,177 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { PrivacyDiagram } from "@/components/landing/PrivacyDiagram";
+import { SectionDivider } from "@/components/ui/SectionDivider";
 
 export const metadata: Metadata = {
   title: "Privasi",
 };
 
+const TOC = [
+  { id: "bukan-medis", label: "Bukan alat medis" },
+  { id: "diagram-aliran", label: "Diagram aliran data" },
+  { id: "rincian-data", label: "Rincian tabel data" },
+  { id: "kontrol-hapus", label: "Kontrol hapus data" },
+];
+
 /**
- * Halaman Privasi & Disclaimer Medis (FR-43, FRONTEND.md 8.7).
- * Kolom bacaan 680px, rata kiri, tanpa panel dan tanpa grid titik.
+ * Halaman Privasi & Disclaimer Medis (FR-43, FRONTEND.md 8.7 & DESIGN.md 12):
+ * Daftar isi sticky 3/12 di kiri + kolom bacaan 680px rata kiri + diagram perangkat ↔ server.
  */
 export default function PrivacyPage() {
   return (
-    <article className="mx-auto max-w-[680px] px-4 md:px-6 pt-8 lg:pt-12 flex flex-col gap-6 text-ink">
-      <h1 className="text-page-title">Privasi dan batas penggunaan</h1>
+    <div className="mx-auto w-full max-w-[1120px] px-4 md:px-6 lg:px-8 pt-8 lg:pt-12 pb-20 text-ink">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        {/* Daftar isi sticky kiri (3/12) */}
+        <aside className="hidden lg:block lg:col-span-3 sticky top-24">
+          <nav
+            aria-label="Daftar isi halaman privasi"
+            className="flex flex-col gap-1 border-l border-border"
+          >
+            {TOC.map((item) => (
+              <a
+                key={item.id}
+                href={`#${item.id}`}
+                className="pl-4 py-2 text-[15px] text-ink-2 hover:text-ink no-underline transition-colors"
+              >
+                {item.label}
+              </a>
+            ))}
+          </nav>
+        </aside>
 
-      <section className="flex flex-col gap-3">
-        <h2 className="text-section-title">Bukan alat medis</h2>
-        <p className="text-[16px] lg:text-[17px] leading-[1.6]">
-          CircaDay adalah alat bantu refleksi diri untuk memetakan kebiasaan harian
-          dan dampaknya terhadap ritme energi. Kurva energi berasal dari model
-          heuristik dengan konstanta transparan yang dapat dilihat dan dikalibrasi,
-          sedangkan tingkat lelah dari kamera hanya bersifat indikatif. Aplikasi ini
-          tidak memberikan diagnosis, pengobatan, ataupun saran medis.
-        </p>
-      </section>
+        {/* Kolom bacaan (9/12, prosa 64ch, diagram penuh lebar agar tidak sempit) */}
+        <article className="lg:col-span-9 max-w-[820px] flex flex-col gap-8">
+          <header className="flex flex-col gap-2">
+            <span className="mono-slashed text-[14px] text-ink-2">
+              Transparansi data
+            </span>
+            <h1 className="text-page-title text-ink">
+              Privasi{" "}
+              <span className="font-normal text-ink-2">
+                dan batas penggunaan
+              </span>
+            </h1>
+          </header>
 
-      <section className="flex flex-col gap-3 pt-4 border-t border-border">
-        <h2 className="text-section-title">Aliran data di CircaDay</h2>
-        <p className="text-[16px] text-ink-2">
-          Kami merancang aplikasi ini dengan prinsip minimasi data dan pemrosesan lokal.
-        </p>
+          <section id="bukan-medis" className="scroll-mt-24 flex flex-col gap-3 max-w-[64ch]">
+            <h2 className="text-section-title text-ink">Bukan alat medis</h2>
+            <p className="text-[16px] lg:text-[17px] leading-[1.65] text-ink-2">
+              CircaDay adalah alat bantu refleksi diri untuk memetakan kebiasaan
+              harian dan dampaknya terhadap ritme energi. Kurva energi berasal
+              dari model heuristik dengan konstanta transparan yang dapat
+              dilihat dan dikalibrasi, sedangkan tingkat lelah dari kamera hanya
+              bersifat indikatif. Aplikasi ini tidak memberikan diagnosis,
+              pengobatan, ataupun saran medis.
+            </p>
+          </section>
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-[15px]">
-            <thead>
-              <tr className="border-b border-border text-ink-2">
-                <th className="py-2.5 pr-4 font-medium">Jenis data</th>
-                <th className="py-2.5 px-4 font-medium">Diproses di</th>
-                <th className="py-2.5 pl-4 font-medium">Dikirim ke server?</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              <tr>
-                <td className="py-3 pr-4">Video kamera dan audio mikrofon</td>
-                <td className="py-3 px-4">Browser perangkatmu</td>
-                <td className="py-3 pl-4 font-medium">Tidak pernah</td>
-              </tr>
-              <tr>
-                <td className="py-3 pr-4">
-                  Ringkasan angka (tidur, kafein, layar, tingkat lelah, kategori bising)
-                </td>
-                <td className="py-3 px-4">Browser perangkatmu</td>
-                <td className="py-3 pl-4">
-                  Ya, hanya saat meminta saran <abbr className="acronym">AI</abbr> atau sinkronisasi akun
-                </td>
-              </tr>
-              <tr>
-                <td className="py-3 pr-4">Judul tugas</td>
-                <td className="py-3 px-4">Browser perangkatmu</td>
-                <td className="py-3 pl-4">
-                  Ya, saat memakai “Atur jadwal otomatis” atau sinkronisasi akun
-                </td>
-              </tr>
-              <tr>
-                <td className="py-3 pr-4">Catatan harian (maks 280 karakter)</td>
-                <td className="py-3 px-4">Browser perangkatmu</td>
-                <td className="py-3 pl-4">
-                  Hanya jika kamu menyalakan sakelar di Pengaturan (bawaan nonaktif)
-                </td>
-              </tr>
-              <tr>
-                <td className="py-3 pr-4">Log telemetri sistem</td>
-                <td className="py-3 px-4">Server</td>
-                <td className="py-3 pl-4">
-                  Hanya angka jumlah, panjang teks, status, latensi, dan hash{" "}
-                  <abbr className="acronym">IP</abbr> satu arah (tanpa teks bebas)
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </section>
+          <SectionDivider variant="ticks" />
 
-      <section className="flex flex-col gap-3 pt-4 border-t border-border">
-        <h2 className="text-section-title">Kontrol hapus data</h2>
-        <p className="text-[16px] lg:text-[17px] leading-[1.6]">
-          Kamu bisa menghapus seluruh data lokal kapan saja di halaman{" "}
-          <Link href="/settings" className="text-ink link-clean">
-            Pengaturan
-          </Link>
-          . Jika kamu memakai akun, fitur “Hapus semua data” akan menghapus daftar
-          tugas, riwayat harian, profil, dan akunmu secara permanen dari basis data
-          kami.
-        </p>
-      </section>
+          <section
+            id="diagram-aliran"
+            className="scroll-mt-24 flex flex-col gap-4"
+          >
+            <h2 className="text-section-title text-ink">
+              Diagram aliran data
+            </h2>
+            <p className="text-[16px] text-ink-2 leading-[1.6]">
+              Kami merancang aplikasi ini dengan prinsip minimasi data dan
+              pemrosesan lokal di browser.
+            </p>
+            <PrivacyDiagram />
+          </section>
 
-      <p className="text-[14px] text-ink-2 pt-4 border-t border-border">
-        Terakhir diperbarui: 14 Desember 2026.
-      </p>
-    </article>
+          <section
+            id="rincian-data"
+            className="scroll-mt-24 flex flex-col gap-4 pt-2"
+          >
+            <h2 className="text-section-title text-ink">Rincian tabel data</h2>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse text-[15px]">
+                <thead>
+                  <tr className="border-b border-border text-ink-2">
+                    <th className="py-2.5 pr-4 font-medium">Jenis data</th>
+                    <th className="py-2.5 px-4 font-medium">Diproses di</th>
+                    <th className="py-2.5 pl-4 font-medium">
+                      Dikirim ke server?
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  <tr>
+                    <td className="py-3.5 pr-4">
+                      Video kamera dan audio mikrofon
+                    </td>
+                    <td className="py-3.5 px-4">Browser perangkatmu</td>
+                    <td className="py-3.5 pl-4 font-medium text-ink">
+                      Tidak pernah
+                    </td>
+                  </tr>
+                  <tr>
+                    <td className="py-3.5 pr-4">
+                      Ringkasan angka (tidur, kafein, layar, tingkat lelah,
+                      kategori bising)
+                    </td>
+                    <td className="py-3.5 px-4">Browser perangkatmu</td>
+                    <td className="py-3.5 pl-4 text-ink-2">
+                      Ya, hanya saat meminta saran AI atau sinkronisasi akun
+                    </td>
+                  </tr>
+                  <tr>
+                    <td className="py-3.5 pr-4">Judul tugas</td>
+                    <td className="py-3.5 px-4">Browser perangkatmu</td>
+                    <td className="py-3.5 pl-4 text-ink-2">
+                      Ya, saat memakai “Atur jadwal otomatis” atau sinkronisasi
+                      akun
+                    </td>
+                  </tr>
+                  <tr>
+                    <td className="py-3.5 pr-4">
+                      Catatan harian (maks 280 karakter)
+                    </td>
+                    <td className="py-3.5 px-4">Browser perangkatmu</td>
+                    <td className="py-3.5 pl-4 text-ink-2">
+                      Hanya jika kamu menyalakan sakelar di Pengaturan (bawaan
+                      nonaktif)
+                    </td>
+                  </tr>
+                  <tr>
+                    <td className="py-3.5 pr-4">Log telemetri sistem</td>
+                    <td className="py-3.5 px-4">Server</td>
+                    <td className="py-3.5 pl-4 text-ink-2">
+                      Hanya angka jumlah, panjang teks, status, latensi, dan
+                      hash IP satu arah (tanpa teks bebas)
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <SectionDivider variant="wave" />
+
+          <section
+            id="kontrol-hapus"
+            className="scroll-mt-24 flex flex-col gap-3 max-w-[64ch]"
+          >
+            <h2 className="text-section-title text-ink">Kontrol hapus data</h2>
+            <p className="text-[16px] lg:text-[17px] leading-[1.65] text-ink-2">
+              Kamu bisa menghapus seluruh data lokal kapan saja di halaman{" "}
+              <Link href="/settings" className="text-ink link-clean">
+                Pengaturan
+              </Link>
+              . Jika kamu memakai akun, fitur “Hapus semua data” akan menghapus
+              daftar tugas, riwayat harian, profil, dan akunmu secara permanen
+              dari basis data kami.
+            </p>
+          </section>
+
+          <p className="text-[14px] text-ink-2 pt-4 border-t border-border">
+            Terakhir diperbarui: 14 Desember 2026.
+          </p>
+        </article>
+      </div>
+    </div>
   );
 }

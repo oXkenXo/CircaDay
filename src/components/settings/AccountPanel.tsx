@@ -553,7 +553,10 @@ export function AccountPanel() {
             <span id="lbl-sandi" className="text-[15px] text-ink-2 sm:w-[180px] shrink-0">
               Kata sandi
             </span>
-            <span className="text-[17px] text-ink tracking-widest" aria-label="Tersimpan">
+            <span
+              className="text-[17px] text-ink tracking-[0.12em]"
+              aria-label="Tersimpan"
+            >
               ••••••••
             </span>
           </div>
@@ -670,7 +673,7 @@ export function AccountPanel() {
                 aria-label={showCurrentPw ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
                 aria-pressed={showCurrentPw}
                 onClick={() => setShowCurrentPw((v) => !v)}
-                className="hit absolute right-3 top-1/2 -translate-y-1/2 text-ink-2 hover:text-ink cursor-pointer"
+                className="absolute right-1.5 top-1/2 -translate-y-1/2 w-10 h-10 inline-flex items-center justify-center rounded-[8px] text-ink-2 hover:text-ink cursor-pointer"
               >
                 {showCurrentPw ? (
                   <EyeOff className="w-5 h-5" strokeWidth={1.75} aria-hidden="true" />
@@ -707,7 +710,7 @@ export function AccountPanel() {
                 aria-label={showNewPw ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
                 aria-pressed={showNewPw}
                 onClick={() => setShowNewPw((v) => !v)}
-                className="hit absolute right-3 top-1/2 -translate-y-1/2 text-ink-2 hover:text-ink cursor-pointer"
+                className="absolute right-1.5 top-1/2 -translate-y-1/2 w-10 h-10 inline-flex items-center justify-center rounded-[8px] text-ink-2 hover:text-ink cursor-pointer"
               >
                 {showNewPw ? (
                   <EyeOff className="w-5 h-5" strokeWidth={1.75} aria-hidden="true" />
@@ -770,7 +773,7 @@ export function AccountPanel() {
                 aria-label={showConfirmPw ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
                 aria-pressed={showConfirmPw}
                 onClick={() => setShowConfirmPw((v) => !v)}
-                className="hit absolute right-3 top-1/2 -translate-y-1/2 text-ink-2 hover:text-ink cursor-pointer"
+                className="absolute right-1.5 top-1/2 -translate-y-1/2 w-10 h-10 inline-flex items-center justify-center rounded-[8px] text-ink-2 hover:text-ink cursor-pointer"
               >
                 {showConfirmPw ? (
                   <EyeOff className="w-5 h-5" strokeWidth={1.75} aria-hidden="true" />

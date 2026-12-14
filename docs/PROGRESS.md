@@ -7,7 +7,7 @@ Diperbarui di akhir setiap sesi kerja (manusia atau AI). Urutan: status ringkas 
 - **Fase**: Backend (F0–F11 + tugas BE kecil FE6 & FE9) dan seluruh Frontend (FE0–FE11) selesai dibangun, diaudit (`web-design-guidelines` + `unslop` + `DESIGN.md` 11 + `FRONTEND.md` 19), dan terverifikasi (`npx vitest run` 124/124 di 11 file test termasuk jsdom React component test, `tsc --noEmit` 0 error, `eslint` 0 error/warning, `npm run build` 22/22 rute, HTTP live `next start` 200/307 sukses, 0 hex di `src/components/**`, 0 `dangerouslySetInnerHTML`, 0 secret di `.next/static`)
 - **Next step**: (1) Unduh & letakkan file MediaPipe di `public/mediapipe/` bila ingin uji kamera live (lihat daftar file resmi pada laporan akhir); (2) jalankan uji visual browser 360/768/1024/1440px + Lighthouse mobile (Chrome remote debugging belum aktif di sesi ini); (3) setup Supabase (`schema.sql` + `.env.local`) dan jalankan uji manual BACKEND.md 15 & demo juri README 12.2 untuk mencentang checklist FR
 - **Tugas BE kecil yang tertunda**: Selesai (`POST /api/auth/demo` mereset sandi & `full_name` juri via `auth.admin.updateUserById`; `middleware.ts` mengalihkan `/` → `/hari-ini` 307 jika cookie `cd_seen=1` tanpa `?tentang=1`, keduanya lulus unit test & HTTP live)
-- **UI**: Mode otomatis di branch `fe/auto-malam`: **E1-fix** (`a43cb08`), **E2 (`/hari-ini`)** (`d247f5d`), **E3 (`/` landing)** (`6306bdb`), **E4 (`/recovery` & sensor)** (`5f460aa`), & **E5 (`/history`)** selesai G0–G4 dalam 2 putaran (`docs/epics/E5-review.md`, `flushDiff: 0`, `overflow: 0`, 1,88 MB media bukti). Lanjut E6 (`/auth`, `/settings`, `/privacy`).
+- **UI**: Mode otomatis di branch `fe/auto-malam`: **E1-fix** (`a43cb08`), **E2 (`/hari-ini`)** (`d247f5d`), **E3 (`/` landing)** (`6306bdb`), **E4 (`/recovery` & sensor)** (`5f460aa`), **E5 (`/history`)** (`1adb732`), & **E6 (`/auth`, `/settings`, `/privacy`)** selesai G0–G4 dalam 2 putaran (`docs/epics/E6-review.md`, 0,83 MB media bukti). Lanjut E7 (`/admin`).
 - **UI kode (dari review 14 Des)**: selesai — grid titik (`--dot`, `--color-dot`, `.hero-band-dots`) dihapus bersih di seluruh `src/**` (`0` referensi tersisa); pita hero memakai `band` polos.
 - **Blocker**: –
 
@@ -51,6 +51,14 @@ Diperbarui di akhir setiap sesi kerja (manusia atau AI). Urutan: status ringkas 
 - [ ] FR-18 Dikte Suara · [ ] FR-34 Ekspor PDF · [ ] FR-35 Tema Adaptif (token gelap + `theme-init.js` + `/settings` siap) · [ ] FR-36 Notifikasi (sakelar `/settings` bila didukung) · [ ] FR-40 Audit Log & Users (API + `/admin` siap) · [ ] FR-44 PWA
 
 ## Log harian
+
+### 2026-12-14 (H2) — Epic E6 (`/auth`, `/settings`, `/privacy`) selesai G0–G4 dalam 2 putaran (Antigravity / Gemini)
+- **Dikerjakan**:
+  - **Putaran 1**: Membangun ulang `/auth` 6/6 split (lanskap bukit + `Character` 160px `Malu` saat fokus kata sandi & mengintip saat `Tampilkan sandi`), `/settings` 3/12 daftar lompat sticky + Kalimat profil interaktif `ValueToken` + pratinjau `Stage` live + GPU Radial Clip-Path theme transition (`applyThemeToDocument` + `flushSync`), hapus `tracking-widest` di `AccountPanel`, serta `/privacy` 3/12 TOC sticky + `PrivacyDiagram` + tabel data.
+  - **Putaran 2 (perbaikan 6/10 kelemahan inspeksi G2)**: Memperbaiki posisi tombol ikon mata kata sandi (`hit` konflik `position: relative` vs `absolute`) di `AuthClient` & `AccountPanel`, menambahkan `relative overflow-hidden` pada sel LED pratinjau `Stage` di `/settings`, membungkus `/auth` dengan `<main id="isi">`, merapikan `SegmentedControl` `Masuk`/`Daftar`, menyelaraskan lebar panel `/settings`, dan melapangkan lebar `PrivacyDiagram` di `/privacy`.
+- **File utama**: `src/components/auth/AuthClient.tsx`, `src/components/settings/{SettingsClient,AccountPanel}.tsx`, `src/app/privacy/page.tsx`, `docs/epics/{E6-brief,E6-review}.md`, `docs/epics/E6/`.
+- **Hasil uji**: `npx vitest run` **127/127**; `npx tsc --noEmit` 0 error; `npm run lint` 0 error/warning; `npm run build` 23/23 rute; Chrome CDP 10 screenshot + 1 GIF (`0,83 MB`), `overflow <= 0`, `minFont: 14`, `consoleErrors: []`.
+- **Next step**: Epic E7 (`/admin` CMS, konstanta, log AI, & pengguna).
 
 ### 2026-12-14 (H2) — Epic E5 (`/history` Riwayat & Peta Energi 7×24) selesai G0–G4 dalam 2 putaran (Antigravity / Gemini)
 - **Dikerjakan**:
