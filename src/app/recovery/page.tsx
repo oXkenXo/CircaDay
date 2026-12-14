@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { PageTransition } from "@/components/shell/PageTransition";
 import { RecoveryClient } from "@/components/recovery/RecoveryClient";
 
 export const metadata: Metadata = {
@@ -6,5 +7,9 @@ export const metadata: Metadata = {
 };
 
 export default function RecoveryPage() {
-  return <RecoveryClient />;
+  return (
+    <PageTransition>
+      <RecoveryClient />
+    </PageTransition>
+  );
 }

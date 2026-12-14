@@ -328,6 +328,23 @@ export function Character({
   const tabVisible = useTabVisible();
   const [isBlinking, setIsBlinking] = useState(false);
   const [perfFallback, setPerfFallback] = useState(false);
+  const [inViewport, setInViewport] = useState(true);
+
+  // G6: Jeda rAF & listener kursor saat tokoh berada di luar viewport agar 60fps terjaga
+  useEffect(() => {
+    if (size <= 24 || typeof IntersectionObserver === "undefined") return;
+    const el = wrapRef.current;
+    if (!el) return;
+    const obs = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (entry) setInViewport(entry.isIntersecting);
+      },
+      { rootMargin: "140px 0px" },
+    );
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, [size]);
 
   // Deteksi perangkat hemat daya / CPU <= 2 core untuk fallback otomatis (E1-fix)
   useEffect(() => {
@@ -353,6 +370,7 @@ export function Character({
     !reduced &&
     !perfFallback &&
     tabVisible &&
+    inViewport &&
     useCanvasBits;
 
   // M12: Deteksi perubahan fill >= 5 poin atau goyangan kursor/ketukan untuk reaksi sesaat Lega / Kaget
@@ -392,6 +410,7 @@ export function Character({
     (followCursor || useLiquidSim) &&
     !reduced &&
     tabVisible &&
+    inViewport &&
     size >= 64;
 
   // Fisika terpadu 60fps: 20 kolom air dangkal 1D + tatapan 60fps + badan condong (0 re-render)
@@ -846,6 +865,7 @@ export function Character({
     !hideFace &&
     !reduced &&
     tabVisible &&
+    inViewport &&
     size >= 64 &&
     (activeExpr === "Segar" || activeExpr === "Cukup" || activeExpr === "Berpikir");
 

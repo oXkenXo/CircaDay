@@ -12,7 +12,7 @@ import {
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, ViewTransition } from "react";
 import { Battery24, MiniBattery } from "@/components/battery/Battery24";
 import { Character } from "@/components/battery/Character";
 import { FatigueScanDialog } from "@/components/sensors/FatigueScanDialog";
@@ -58,6 +58,11 @@ import {
   formatPct,
   ZONE_LABEL,
 } from "@/lib/format";
+import {
+  characterMood,
+  isSharpDrop,
+  isSharpRise,
+} from "@/lib/hooks/useCharacterState";
 import { useTodayIsoWib } from "@/lib/hooks/useClientClock";
 import { EASE_OUT } from "@/lib/motion";
 import type { DailyLogRecord } from "@/lib/schemas/dailyLog";
@@ -705,6 +710,40 @@ export function TodayClient() {
     cms.energyTips,
   ]);
 
+  // G2: Ekspresi tokoh baterai bereaksi live terhadap energi, delta tajam, what-if, dan AI
+  const [transientMood, setTransientMood] = useState<"shocked" | "relieved" | null>(null);
+  const prevEnergyRef = useRef<number | null>(null);
+  useEffect(() => {
+    const cur = shownResult.energyAtBed;
+    const prev = prevEnergyRef.current;
+    prevEnergyRef.current = cur;
+    if (prev === null) return;
+    let nextMood: "shocked" | "relieved" | null = null;
+    if (isSharpDrop(prev, cur, 6)) {
+      nextMood = "shocked";
+    } else if (isSharpRise(prev, cur, 6)) {
+      nextMood = "relieved";
+    }
+    if (!nextMood) return;
+    const tShow = setTimeout(() => setTransientMood(nextMood), 0);
+    const tClear = setTimeout(() => setTransientMood(null), 1300);
+    return () => {
+      clearTimeout(tShow);
+      clearTimeout(tClear);
+    };
+  }, [shownResult.energyAtBed]);
+
+  const stageCharacterState = characterMood({
+    energy: shownResult.energyAtBed,
+    mood: insightLoading
+      ? { kind: "thinking" }
+      : transientMood
+        ? { kind: transientMood }
+        : whatIfActive && energyDelta > 0
+          ? { kind: "relieved" }
+          : undefined,
+  });
+
   return (
     <div className="mx-auto w-full max-w-[1200px] px-4 md:px-6 lg:px-8 pt-4 lg:pt-6 pb-16 flex flex-col gap-10 lg:gap-14">
       {/* E3b B4: satu kalimat "Halaman ini untuk …" */}
@@ -715,6 +754,7 @@ export function TodayClient() {
       {/* =================================================================
           BINTANG (K1): PANGGUNG INSTRUMEN 12 KOLOM (DESIGN.md v2 & FRONTEND 8.1)
          ================================================================= */}
+      <ViewTransition name="panggung" share="morph" default="none">
       <Stage
         ariaLabel="Panggung baterai energi hari ini"
         withGrid
@@ -803,52 +843,14 @@ export function TodayClient() {
                 )}
               </AnimatePresence>
             </div>
-
-            {/* Tokoh mobile 76px bersih di kanan atas */}
-            <div className="md:hidden shrink-0 pt-1">
-              <Character
-                zone={shownZoneAtBed}
-                fill={shownResult.energyAtBed}
-                size={76}
-                expression={insightLoading ? "Berpikir" : undefined}
-                breathing
-                onStage
-              />
-            </div>
           </div>
 
-          {/* Mobile: penyebab penuh tanpa terpotong + Kesiapan tidur & Lihat detail 1 baris */}
-          <div className="md:hidden flex flex-col gap-2">
-            <p className="text-[15px] text-on-stage-2 leading-[1.45] tabular">
-              {whatIfActive
-                ? `${energyDelta >= 0 ? `Naik ${energyDelta}` : `Turun ${Math.abs(energyDelta)}`} poin dari ${formatPct(baseResult.energyAtBed)}. ${sleepDeltaText}`
-                : primaryCause}
-            </p>
-            <div className="flex items-center justify-between gap-2 pt-0.5 tabular">
-              <div className="flex items-baseline gap-2">
-                <span className="text-[14px] text-on-stage-2 whitespace-nowrap">
-                  Kesiapan tidur
-                </span>
-                <span className="text-[20px] font-display font-bold leading-none text-on-stage">
-                  {Math.round(shownResult.sleepReadiness)}
-                </span>
-              </div>
-              <button
-                type="button"
-                onClick={() => setDetailOpen(true)}
-                className="btn-text-clean inline-flex items-center gap-1 min-h-10 px-1 text-[14px] font-medium text-on-stage-2 hover:text-on-stage cursor-pointer whitespace-nowrap"
-              >
-                <span>Lihat detail</span>
-                <ChevronRight
-                  size={15}
-                  strokeWidth={1.75}
-                  absoluteStrokeWidth
-                  className="btn-chevron"
-                  aria-hidden="true"
-                />
-              </button>
-            </div>
-          </div>
+          {/* Mobile: penyebab penuh tanpa terpotong */}
+          <p className="md:hidden text-[15px] text-on-stage-2 leading-[1.45] tabular">
+            {whatIfActive
+              ? `${energyDelta >= 0 ? `Naik ${energyDelta}` : `Turun ${Math.abs(energyDelta)}`} poin dari ${formatPct(baseResult.energyAtBed)}. ${sleepDeltaText}`
+              : primaryCause}
+          </p>
 
           {/* Tombol aksi panggung: Gimana kalau + Pilih skenario berdampingan rapi */}
           <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 pt-0.5">
@@ -926,9 +928,9 @@ export function TodayClient() {
           </div>
         </div>
 
-        {/* Kolom 9–12 (desktop/tablet): Kesiapan tidur utuh + Lihat detail + Tokoh 128px */}
-        <div className="hidden md:flex md:col-span-3 lg:col-span-4 items-end justify-end gap-5">
-          <div className="flex flex-col items-end gap-1 pb-1 shrink-0">
+        {/* Kolom 9–12 (semua layar, SATU tokoh unik di DOM untuk G2 & ViewTransition G7) */}
+        <div className="col-span-4 md:col-span-3 lg:col-span-4 flex items-center md:items-end justify-between md:justify-end gap-4 md:gap-5 border-t border-stage-line pt-3 md:border-t-0 md:pt-0">
+          <div className="flex flex-col items-start md:items-end gap-1 pb-1 shrink-0">
             <span className="text-[14px] text-on-stage-2 whitespace-nowrap">
               Kesiapan tidur
             </span>
@@ -953,15 +955,19 @@ export function TodayClient() {
             </button>
           </div>
 
-          <Character
-            zone={shownZoneAtBed}
-            fill={shownResult.energyAtBed}
-            size={128}
-            expression={insightLoading ? "Berpikir" : undefined}
-            followCursor
-            breathing
-            onStage
-          />
+          <ViewTransition name="tokoh" share="morph" default="none">
+            <div className="shrink-0">
+              <Character
+                zone={stageCharacterState.zone}
+                fill={shownResult.energyAtBed}
+                size={120}
+                expression={stageCharacterState.expression}
+                followCursor
+                breathing
+                onStage
+              />
+            </div>
+          </ViewTransition>
         </div>
 
         {/* Kolom 1–12: Baterai 24 sel penuh + garis waktu seret langsung (K9 & FR-22) */}
@@ -1047,6 +1053,7 @@ export function TodayClient() {
           ) : null}
         </AnimatePresence>
       </Stage>
+      </ViewTransition>
 
       <SectionDivider variant="ticks" accentDot />
 

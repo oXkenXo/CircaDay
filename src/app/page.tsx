@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { Character } from "@/components/battery/Character";
 import { AnnotatedBattery } from "@/components/landing/AnnotatedBattery";
 import { EnergyBalance } from "@/components/landing/EnergyBalance";
 import { LandingCtaButton } from "@/components/landing/LandingCtaButton";
@@ -10,6 +9,7 @@ import { LandingHero } from "@/components/landing/LandingHero";
 import { LandingTopBar } from "@/components/landing/LandingTopBar";
 import { PrivacyDiagram } from "@/components/landing/PrivacyDiagram";
 import { WhatIfComparison } from "@/components/landing/WhatIfComparison";
+import { PageTransition } from "@/components/shell/PageTransition";
 import { LandscapeBackdrop } from "@/components/ui/LandscapeBackdrop";
 import { SectionDivider } from "@/components/ui/SectionDivider";
 
@@ -32,6 +32,7 @@ export const metadata: Metadata = {
  */
 export default function LandingPage() {
   return (
+    <PageTransition>
     <div className="min-h-screen flex flex-col bg-bg text-ink">
       <a
         href="#isi"
@@ -264,17 +265,6 @@ export default function LandingPage() {
             />
           </div>
 
-          {/* Tokoh 96px Segar berdiri di puncak bukit (DESIGN 12) */}
-          <div className="pointer-events-none absolute right-6 sm:right-14 lg:right-28 bottom-[82px] sm:bottom-[118px] z-10">
-            <Character
-              zone="Puncak"
-              fill={92}
-              size={96}
-              expression="Segar"
-              blinking
-              reactiveLiquid={false}
-            />
-          </div>
           <LandscapeBackdrop position="absolute" />
         </section>
       </main>
@@ -289,5 +279,6 @@ export default function LandingPage() {
         </div>
       </footer>
     </div>
+    </PageTransition>
   );
 }

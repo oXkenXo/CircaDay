@@ -5,11 +5,6 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
-import {
-  Character,
-  type CharacterExpression,
-} from "@/components/battery/Character";
-import { zoneOf } from "@/lib/engine/engine";
 import { Button } from "@/components/ui/Button";
 import { LandscapeBackdrop } from "@/components/ui/LandscapeBackdrop";
 import { Panel } from "@/components/ui/Panel";
@@ -22,8 +17,8 @@ import { useTaskStore } from "@/lib/stores/taskStore";
 import { createClient } from "@/lib/supabase/client";
 
 /**
- * Halaman `/auth` (FR-02, FR-04, DESIGN.md 12):
- * - Split 6/6 di desktop: kiri lanskap bukit + Character 160px bereaksi (Malu saat kata sandi difokus, mengintip saat Tampilkan aktif); kanan panel Masuk/Daftar + Masuk sebagai juri.
+ * Halaman `/auth` (FR-02, FR-04, G2: bersih tanpa tokoh):
+ * - Split 5/7 di desktop: kiri keterangan akun opsional & jaminan privasi; kanan panel Masuk/Daftar + Masuk sebagai juri.
  */
 export function AuthClient() {
   const router = useRouter();
@@ -33,7 +28,6 @@ export function AuthClient() {
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [passwordFocused, setPasswordFocused] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [demoLoading, setDemoLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -231,73 +225,66 @@ export function AuthClient() {
     }
   };
 
-  // Momen khas DESIGN 12: Malu (mata tertutup) saat kata sandi difokus; membuka mata saat Tampilkan aktif
-  const charExpr: CharacterExpression = errorMsg
-    ? "Kaget"
-    : passwordFocused && !showPassword
-      ? "Malu"
-      : showPassword
-        ? "Cukup"
-        : "Segar";
-
-  const charZone = zoneOf(errorMsg ? 18 : 82);
-  const charFill = errorMsg ? 18 : 82;
-
-  const charHint =
-    passwordFocused && !showPassword
-      ? "Menutup mata selagi kamu mengetik kata sandi."
-      : showPassword
-        ? "Kata sandi sedang ditampilkan."
-        : "Simpan riwayat 30 hari dan buka bateraimu di perangkat lain.";
-
   return (
     <main
       id="isi"
       className="min-h-[calc(100svh-64px)] bg-bg flex items-center py-8 lg:py-12"
     >
-      <div className="mx-auto w-full max-w-[1080px] px-4 md:px-6 lg:px-8">
+      <div className="mx-auto w-full max-w-[1200px] px-4 md:px-6 lg:px-8">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-stretch">
-          {/* Kiri 6 kolom: Panel lanskap bukit + Tokoh 160px reaktif */}
-          <div className="lg:col-span-6 relative overflow-hidden rounded-[24px] bg-band border border-border p-7 sm:p-10 flex flex-col justify-between min-h-[260px] lg:min-h-[540px]">
-            <div className="relative z-10 flex flex-col gap-3 max-w-[38ch]">
-              <span className="mono-slashed text-[14px] text-ink-2">
-                Akun opsional
-              </span>
+          {/* Kiri 5 kolom: Keterangan akun opsional & jaminan privasi (tanpa tokoh sesuai G2) */}
+          <div className="lg:col-span-5 relative overflow-hidden rounded-[24px] bg-band border border-border p-7 sm:p-10 flex flex-col justify-between gap-8 min-h-[260px] lg:min-h-[520px]">
+            <div className="relative z-10 flex flex-col gap-4 max-w-[40ch]">
+              <Link
+                href="/hari-ini"
+                className="inline-flex items-center self-start min-h-11 text-[15px] font-medium text-ink-2 hover:text-ink link-clean"
+              >
+                Kembali ke simulator
+              </Link>
               <h1 className="text-page-title text-ink">
                 Masuk ke{" "}
                 <span className="font-normal text-ink-2">CircaDay</span>
               </h1>
-              <p className="text-[16px] text-ink-2 leading-[1.6]">{charHint}</p>
+              <p className="text-[16px] text-ink-2 leading-[1.6]">
+                Semua fitur utama tetap bisa dipakai tanpa akun. Masuk hanya
+                jika kamu ingin menyinkronkan catatan harian lintas perangkat.
+              </p>
             </div>
 
-            {/* Tokoh 160px desktop / 96px mobile berdiri di atas bukit */}
-            <div className="relative z-10 flex items-end justify-center pt-6 pb-8 lg:pb-12">
-              <div className="hidden sm:block">
-                <Character
-                  zone={charZone}
-                  fill={charFill}
-                  size={160}
-                  expression={charExpr}
-                  followCursor={!passwordFocused}
-                  breathing
-                />
-              </div>
-              <div className="sm:hidden">
-                <Character
-                  zone={charZone}
-                  fill={charFill}
-                  size={96}
-                  expression={charExpr}
-                  breathing
-                />
-              </div>
-            </div>
+            <ul className="relative z-10 flex flex-col gap-3 text-[15px] text-ink leading-[1.55] pb-16 lg:pb-24">
+              <li className="flex items-baseline gap-3">
+                <span className="mono-slashed text-[14px] text-ink-2 shrink-0">
+                  01
+                </span>
+                <span>
+                  Catatan tamu di perangkat ini langsung digabung saat kamu
+                  masuk.
+                </span>
+              </li>
+              <li className="flex items-baseline gap-3">
+                <span className="mono-slashed text-[14px] text-ink-2 shrink-0">
+                  02
+                </span>
+                <span>
+                  Video kamera dan suara mikrofon tetap hanya di browser, tidak
+                  pernah diunggah.
+                </span>
+              </li>
+              <li className="flex items-baseline gap-3">
+                <span className="mono-slashed text-[14px] text-ink-2 shrink-0">
+                  03
+                </span>
+                <span>
+                  Hapus seluruh data akun kapan saja dari halaman Pengaturan.
+                </span>
+              </li>
+            </ul>
 
             <LandscapeBackdrop position="absolute" />
           </div>
 
-          {/* Kanan 6 kolom: Form Masuk / Daftar + Masuk sebagai juri */}
-          <div className="lg:col-span-6 flex flex-col justify-center">
+          {/* Kanan 7 kolom: Form Masuk / Daftar + Masuk sebagai juri */}
+          <div className="lg:col-span-7 flex flex-col justify-center">
             <Panel motif="grid-corner" className="w-full flex-1 flex flex-col justify-between">
               <div className="flex flex-col gap-5">
                 <div className="self-start">
@@ -386,8 +373,6 @@ export function AuthClient() {
                           tab === "login" ? "current-password" : "new-password"
                         }
                         value={password}
-                        onFocus={() => setPasswordFocused(true)}
-                        onBlur={() => setPasswordFocused(false)}
                         onChange={(e) => setPassword(e.target.value)}
                         className="h-12 w-full rounded-[12px] border border-border bg-surface pl-3.5 pr-12 text-[15px] text-ink"
                       />

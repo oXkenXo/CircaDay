@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState, ViewTransition } from "react";
 import { Character } from "@/components/battery/Character";
 import { DebugPanel } from "@/components/sensors/DebugPanel";
 import { Button } from "@/components/ui/Button";
@@ -201,6 +201,13 @@ export function AppShell({ children }: { children: ReactNode }) {
   }
 
   const shownAccountName = user?.fullName || displayName;
+  const activeNavIndex = NAV_ITEMS.findIndex((item) =>
+    pathname.startsWith(item.href),
+  );
+  const transitionTypesForNav = (targetIdx: number): string[] | undefined => {
+    if (activeNavIndex < 0 || targetIdx === activeNavIndex) return undefined;
+    return targetIdx > activeNavIndex ? ["maju"] : ["mundur"];
+  };
 
   return (
     <div className="min-h-[100svh] flex flex-col bg-bg text-ink">
@@ -211,8 +218,10 @@ export function AppShell({ children }: { children: ReactNode }) {
         Lewati ke isi
       </a>
 
-      {/* Top Bar — 56px mobile, 64px desktop sticky (FRONTEND.md 7) */}
+      {/* Top Bar — 56px mobile, 64px desktop sticky (FRONTEND.md 7, G7 anchored header) */}
       <header
+        data-vt-chrome="1"
+        style={{ viewTransitionName: "site-header" }}
         className={`sticky top-0 z-40 h-14 md:h-16 bg-bg transition-colors duration-[var(--dur-fast)] ${
           scrolled ? "border-b border-border" : "border-b border-transparent"
         }`}
@@ -223,17 +232,24 @@ export function AppShell({ children }: { children: ReactNode }) {
               href="/?tentang=1"
               className="inline-flex items-center gap-2.5 text-ink no-underline"
             >
-              <Character zone="Puncak" fill={78} size={24} />
+              <Character
+                zone="Puncak"
+                fill={78}
+                size={24}
+                blinking={false}
+                reactiveLiquid={false}
+              />
               <span className="text-wordmark">CircaDay</span>
             </Link>
 
             <nav aria-label="Navigasi utama" className="hidden md:flex items-center gap-6">
-              {NAV_ITEMS.map((item) => {
+              {NAV_ITEMS.map((item, idx) => {
                 const active = pathname.startsWith(item.href);
                 return (
                   <Link
                     key={item.href}
                     href={item.href}
+                    transitionTypes={transitionTypesForNav(idx)}
                     aria-current={active ? "page" : undefined}
                     data-text={item.label}
                     className={`tab-stable relative h-16 px-1 text-[15px] no-underline ${
@@ -244,10 +260,16 @@ export function AppShell({ children }: { children: ReactNode }) {
                   >
                     <span>{item.label}</span>
                     {active ? (
-                      <span
-                        aria-hidden="true"
-                        className="absolute inset-x-0 bottom-0 h-[2px] bg-ink"
-                      />
+                      <ViewTransition
+                        name="nav-aktif"
+                        share="nav-tab-bar"
+                        default="none"
+                      >
+                        <span
+                          aria-hidden="true"
+                          className="absolute inset-x-0 bottom-0 h-[2px] bg-ink"
+                        />
+                      </ViewTransition>
                     ) : null}
                   </Link>
                 );
@@ -417,24 +439,39 @@ export function AppShell({ children }: { children: ReactNode }) {
         </footer>
       ) : null}
 
-      {/* Bottom Nav mobile (< 768px) — 4 item, tinggi 64px + safe area */}
+      {/* Bottom Nav mobile (< 768px) — 4 item, tinggi 64px + safe area (G7 anchored) */}
       <nav
         aria-label="Navigasi bawah"
+        data-vt-chrome="1"
+        style={{ viewTransitionName: "site-bottom-nav" }}
         className="md:hidden fixed inset-x-0 bottom-0 z-40 bg-surface border-t border-border pb-[env(safe-area-inset-bottom)]"
       >
         <div className="grid grid-cols-4 h-16">
-          {NAV_ITEMS.map((item) => {
+          {NAV_ITEMS.map((item, idx) => {
             const Icon = item.icon;
             const active = pathname.startsWith(item.href);
             return (
               <Link
                 key={item.href}
                 href={item.href}
+                transitionTypes={transitionTypesForNav(idx)}
                 aria-current={active ? "page" : undefined}
-                className={`flex flex-col items-center justify-center gap-1 text-[14px] no-underline ${
+                className={`relative flex flex-col items-center justify-center gap-1 text-[14px] no-underline ${
                   active ? "text-ink font-medium" : "text-ink-2 font-normal"
                 }`}
               >
+                {active ? (
+                  <ViewTransition
+                    name="nav-aktif-mobile"
+                    share="nav-tab-bar"
+                    default="none"
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="absolute inset-x-3 top-0 h-[2px] bg-ink"
+                    />
+                  </ViewTransition>
+                ) : null}
                 <Icon className="w-5 h-5" strokeWidth={1.75} aria-hidden="true" />
                 <span>{item.label}</span>
               </Link>

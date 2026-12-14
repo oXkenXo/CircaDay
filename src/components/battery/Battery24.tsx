@@ -2,7 +2,7 @@
 
 import { ArrowDown, ArrowUp } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { memo, useCallback, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   BatteryTimeline,
   type TimelineTaskMarker,
@@ -386,7 +386,25 @@ export function Battery24({
   const [hoverIndex, setHoverIndex] = useState<number | null>(null);
   const [focusedIndex, setFocusedIndex] = useState<number>(0);
   const [internalDragging, setInternalDragging] = useState(false);
+  const [inViewport, setInViewport] = useState(true);
+  const containerRef = useRef<HTMLDivElement | null>(null);
   const cellRefs = useRef<(HTMLButtonElement | null)[]>([]);
+
+  // G6: Jeda gelombang LED ketika baterai berada di luar viewport agar 60fps tetap mulus
+  useEffect(() => {
+    if (typeof IntersectionObserver === "undefined") return;
+    const el = containerRef.current;
+    if (!el) return;
+    const obs = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (entry) setInViewport(entry.isIntersecting);
+      },
+      { rootMargin: "160px 0px" },
+    );
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, []);
 
   const isStage = variant !== "static";
   const isHero = variant === "stage-hero" || variant === "hero";
@@ -515,7 +533,11 @@ export function Battery24({
   const sleepStartIdx = displayedResult.rows.findIndex((r) => r.phase === "sleep");
 
   return (
-    <div className="relative flex flex-col gap-2.5 min-w-0 w-full">
+    <div
+      ref={containerRef}
+      data-offscreen={inViewport ? undefined : "true"}
+      className="relative flex flex-col gap-2.5 min-w-0 w-full"
+    >
       {/* Anotasi atas untuk varian `stage-annotated`: diposisikan tepat di sumbu X sel targetnya tanpa bertabrakan */}
       {isAnnotated ? (
         <div

@@ -27,6 +27,8 @@ export function LandingTopBar() {
 
   return (
     <header
+      data-vt-chrome="1"
+      style={{ viewTransitionName: "site-header" }}
       className={`sticky top-0 z-30 h-14 sm:h-16 transition-[background-color,border-color] duration-[var(--dur-select)] ease-[var(--ease-out)] ${
         scrolled
           ? "bg-surface/95 backdrop-blur-sm border-b border-border"
@@ -38,7 +40,13 @@ export function LandingTopBar() {
           href="/?tentang=1"
           className="inline-flex items-center gap-2.5 text-ink no-underline min-h-11"
         >
-          <Character zone="Puncak" fill={85} size={24} blinking={false} />
+          <Character
+            zone="Puncak"
+            fill={85}
+            size={24}
+            blinking={false}
+            reactiveLiquid={false}
+          />
           <span className="text-wordmark text-ink">CircaDay</span>
         </Link>
 

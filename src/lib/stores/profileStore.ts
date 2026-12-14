@@ -52,7 +52,10 @@ export function applyThemeToDocument(
 
   // GPU Radial Clip-Path View Transition: sapuan mulus 520ms dari tombol aktif di kompositor GPU (60/120fps, 0 lag)
   const docWithVT = document as Document & {
-    startViewTransition?: (cb: () => void) => { ready?: Promise<void> };
+    startViewTransition?: (cb: () => void) => {
+      ready?: Promise<void>;
+      finished?: Promise<void>;
+    };
   };
   if (
     prevTheme &&
@@ -80,6 +83,8 @@ export function applyThemeToDocument(
     );
 
     try {
+      // Tandai transisi tema agar CSS ViewTransition rute tidak bentrok dengan sapuan radial (G1 & G7)
+      root.dataset.vtTheme = "1";
       const vt = docWithVT.startViewTransition(commit);
       vt?.ready
         ?.then(() => {
@@ -100,8 +105,16 @@ export function applyThemeToDocument(
         .catch(() => {
           // Abaikan bila transisi dibatalkan oleh klik cepat berikutnya
         });
+      vt?.finished
+        ?.finally(() => {
+          delete root.dataset.vtTheme;
+        })
+        .catch(() => {
+          delete root.dataset.vtTheme;
+        });
       return;
     } catch {
+      delete root.dataset.vtTheme;
       // Fallback langsung bila transisi sebelumnya masih aktif
     }
   }
@@ -130,6 +143,7 @@ interface ProfileState {
         | "remindersEnabled"
       >
     >,
+    options?: ThemeTransitionOptions,
   ) => void;
   resetProfile: () => void;
 }
@@ -148,7 +162,7 @@ export const useProfileStore = create<ProfileState>()(
   persist(
     (set) => ({
       ...INITIAL_PROFILE,
-      updateProfile: (patch) =>
+      updateProfile: (patch, options) =>
         set((state) => {
           const next = { ...state, ...patch };
           if (patch.theme !== undefined) {
@@ -159,6 +173,7 @@ export const useProfileStore = create<ProfileState>()(
             applyThemeToDocument(
               patch.theme,
               Number.isFinite(rawOff) ? rawOff : 22,
+              options,
             );
           }
           return next;

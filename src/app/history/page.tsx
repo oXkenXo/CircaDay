@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { PageTransition } from "@/components/shell/PageTransition";
 import { HistoryClient } from "@/components/history/HistoryClient";
 
 export const metadata: Metadata = {
@@ -6,5 +7,9 @@ export const metadata: Metadata = {
 };
 
 export default function HistoryPage() {
-  return <HistoryClient />;
+  return (
+    <PageTransition>
+      <HistoryClient />
+    </PageTransition>
+  );
 }

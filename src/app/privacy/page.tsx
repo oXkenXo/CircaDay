@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PrivacyDiagram } from "@/components/landing/PrivacyDiagram";
+import { PageTransition } from "@/components/shell/PageTransition";
 import { SectionDivider } from "@/components/ui/SectionDivider";
 
 export const metadata: Metadata = {
@@ -20,7 +21,8 @@ const TOC = [
  */
 export default function PrivacyPage() {
   return (
-    <div className="mx-auto w-full max-w-[1120px] px-4 md:px-6 lg:px-8 pt-8 lg:pt-12 pb-20 text-ink">
+    <PageTransition>
+      <div className="mx-auto w-full max-w-[1120px] px-4 md:px-6 lg:px-8 pt-8 lg:pt-12 pb-20 text-ink">
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* Daftar isi sticky kiri (3/12) */}
         <aside className="hidden lg:block lg:col-span-3 sticky top-24">
@@ -172,6 +174,7 @@ export default function PrivacyPage() {
           </p>
         </article>
       </div>
-    </div>
+      </div>
+    </PageTransition>
   );
 }

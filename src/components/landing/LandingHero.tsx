@@ -3,7 +3,7 @@
 import { MoveHorizontal } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, ViewTransition } from "react";
 import { Battery24 } from "@/components/battery/Battery24";
 import { Character } from "@/components/battery/Character";
 import { markLandingSeen } from "@/components/landing/LandingTopBar";
@@ -148,8 +148,9 @@ export function LandingHero() {
             </div>
           </div>
 
-          {/* Kolom 6–12 (desktop): Bintang = Panggung instrumen stage-hero */}
+          {/* Kolom 6–12 (desktop): Bintang = Panggung instrumen stage-hero (G7 shared element) */}
           <div className="col-span-4 md:col-span-8 lg:col-span-7 min-w-0">
+            <ViewTransition name="panggung" share="morph" default="none">
             <Stage
               ariaLabel="Simulator baterai contoh di halaman utama"
               className="!p-5 sm:!p-7 lg:!p-8"
@@ -217,28 +218,19 @@ export function LandingHero() {
                     </span>
                   </div>
 
-                  {/* Tokoh baterai reaktif di panggung */}
-                  <div className="shrink-0">
-                    <div className="hidden sm:block">
+                  {/* Tokoh baterai reaktif tunggal di panggung (G2 & G7 shared element) */}
+                  <ViewTransition name="tokoh" share="morph" default="none">
+                    <div className="shrink-0">
                       <Character
                         zone={bedZone}
                         fill={activeResult.energyAtBed}
-                        size={128}
+                        size={112}
                         followCursor
                         breathing
                         onStage
                       />
                     </div>
-                    <div className="sm:hidden">
-                      <Character
-                        zone={bedZone}
-                        fill={activeResult.energyAtBed}
-                        size={80}
-                        breathing
-                        onStage
-                      />
-                    </div>
-                  </div>
+                  </ViewTransition>
                 </div>
 
                 {/* Baterai 24 sel LED + penanda kopi yang bisa diseret langsung (K9) */}
@@ -296,6 +288,7 @@ export function LandingHero() {
                 </div>
               </div>
             </Stage>
+            </ViewTransition>
           </div>
 
           {/* Mobile: CTA penuh lebar langsung di bawah instrumen + sub-judul di bawahnya */}

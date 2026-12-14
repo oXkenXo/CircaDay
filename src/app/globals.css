@@ -696,22 +696,173 @@ sup {
   scrollbar-color: var(--border) transparent;
 }
 
-/* Transisi tema Siang ↔ Malam via GPU View Transitions API (radial clip-path 520ms di kompositor GPU) */
-::view-transition-old(root),
-::view-transition-new(root) {
+/* G6: Jeda animasi gelombang LED saat panggung berada di luar viewport */
+[data-offscreen="true"] .cell-sheen::before {
+  animation-play-state: paused;
+}
+
+/* =====================================================================
+   View Transitions: Isolasi Tema Radial (G1) vs Transisi Halaman (G7)
+   ===================================================================== */
+
+/* Klik tetap menembus lapisan transisi agar interaksi terasa instan */
+::view-transition {
+  pointer-events: none;
+}
+
+/* 1. Transisi tema Siang ↔ Malam (radial clip-path 520ms dari titik klik) */
+html[data-vt-theme="1"]::view-transition-old(root),
+html[data-vt-theme="1"]::view-transition-new(root) {
   animation: none;
   mix-blend-mode: normal;
 }
 
-::view-transition-old(root) {
+html[data-vt-theme="1"]::view-transition-old(root) {
   z-index: 1;
 }
 
-::view-transition-new(root) {
+html[data-vt-theme="1"]::view-transition-new(root) {
   z-index: 2;
 }
 
-/* Hormati prefers-reduced-motion — DESIGN 9.2 & 9.4 */
+/* Selama transisi tema, lepas nama header/nav agar lingkaran radial menyapu seluruh layar */
+html[data-vt-theme="1"] [data-vt-chrome] {
+  view-transition-name: none !important;
+}
+
+/* 2. Transisi antar halaman React <ViewTransition> (G7, aktif saat bukan ganti tema) */
+html:not([data-vt-theme="1"])::view-transition-old(root) {
+  display: none;
+}
+
+html:not([data-vt-theme="1"])::view-transition-new(root) {
+  animation: none;
+}
+
+/* Header & navigasi tetap diam di atas selama transisi halaman */
+html:not([data-vt-theme="1"])::view-transition-group(site-header),
+html:not([data-vt-theme="1"])::view-transition-group(site-bottom-nav) {
+  animation: none;
+  z-index: 100;
+}
+
+html:not([data-vt-theme="1"])::view-transition-old(site-header),
+html:not([data-vt-theme="1"])::view-transition-old(site-bottom-nav) {
+  display: none;
+}
+
+html:not([data-vt-theme="1"])::view-transition-new(site-header),
+html:not([data-vt-theme="1"])::view-transition-new(site-bottom-nav) {
+  animation: none;
+}
+
+@keyframes cd-vt-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes cd-vt-slide-x {
+  from {
+    transform: translate3d(var(--vt-x, 32px), 0, 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes cd-vt-rise {
+  from {
+    transform: translate3d(0, 8px, 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* Arah maju (Hari ini → Pemulihan → Riwayat → Pengaturan): masuk dari kanan */
+::view-transition-old(.nav-maju) {
+  --vt-x: -28px;
+  animation:
+    140ms var(--ease-in-out) both cd-vt-fade reverse,
+    300ms var(--ease-out) both cd-vt-slide-x reverse;
+}
+
+::view-transition-new(.nav-maju) {
+  --vt-x: 32px;
+  animation:
+    220ms var(--ease-out) 60ms both cd-vt-fade,
+    320ms var(--ease-out) both cd-vt-slide-x;
+}
+
+/* Arah mundur (sebaliknya): masuk dari kiri */
+::view-transition-old(.nav-mundur) {
+  --vt-x: 28px;
+  animation:
+    140ms var(--ease-in-out) both cd-vt-fade reverse,
+    300ms var(--ease-out) both cd-vt-slide-x reverse;
+}
+
+::view-transition-new(.nav-mundur) {
+  --vt-x: -32px;
+  animation:
+    220ms var(--ease-out) 60ms both cd-vt-fade,
+    320ms var(--ease-out) both cd-vt-slide-x;
+}
+
+/* Rute lain (mis. landing ↔ simulator, privasi, auth): crossfade + naik 8px */
+::view-transition-old(.page-fade) {
+  animation: 140ms var(--ease-in-out) both cd-vt-fade reverse;
+}
+
+::view-transition-new(.page-fade) {
+  animation:
+    240ms var(--ease-out) 40ms both cd-vt-fade,
+    300ms var(--ease-out) both cd-vt-rise;
+}
+
+/* Suspense reveal: skeleton keluar mulus, isi masuk */
+::view-transition-old(.vt-skeleton-out) {
+  animation: 140ms var(--ease-out) both cd-vt-fade reverse;
+}
+
+::view-transition-new(.vt-content-in) {
+  animation:
+    240ms var(--ease-out) 40ms both cd-vt-fade,
+    280ms var(--ease-out) both cd-vt-rise;
+}
+
+/* Elemen bersama: tokoh (melayang di atas panggung) & panggung hero ↔ simulator */
+::view-transition-group(.morph) {
+  animation-duration: var(--dur-move);
+  animation-timing-function: var(--ease-out);
+}
+
+::view-transition-group(panggung) {
+  z-index: 40;
+}
+
+::view-transition-group(tokoh) {
+  z-index: 60;
+}
+
+/* Indikator garis tab aktif AppShell meluncur tanpa kedip crossfade */
+::view-transition-group(.nav-tab-bar) {
+  animation-duration: 280ms;
+  animation-timing-function: var(--ease-out);
+  z-index: 105;
+}
+
+::view-transition-old(.nav-tab-bar),
+::view-transition-new(.nav-tab-bar) {
+  animation: none;
+  height: 100%;
+}
+
+/* Hormati prefers-reduced-motion — DESIGN 9.2 & 9.4 & G7 (crossfade 120ms tanpa geser) */
 @media (prefers-reduced-motion: reduce) {
   .cell-charge-sweep::after,
   .cell-sheen::before {
@@ -728,5 +879,21 @@ sup {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+  ::view-transition-old(.nav-maju),
+  ::view-transition-old(.nav-mundur),
+  ::view-transition-old(.page-fade),
+  ::view-transition-old(.vt-skeleton-out) {
+    animation: 120ms linear both cd-vt-fade reverse !important;
+  }
+  ::view-transition-new(.nav-maju),
+  ::view-transition-new(.nav-mundur),
+  ::view-transition-new(.page-fade),
+  ::view-transition-new(.vt-content-in) {
+    animation: 120ms linear both cd-vt-fade !important;
+  }
+  ::view-transition-group(.morph),
+  ::view-transition-group(.nav-tab-bar) {
+    animation-duration: 0.01ms !important;
   }
 }

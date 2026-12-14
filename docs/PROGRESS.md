@@ -52,6 +52,16 @@ Diperbarui di akhir setiap sesi kerja (manusia atau AI). Urutan: status ringkas 
 
 ## Log harian
 
+### 2026-12-14 (H2) — Epic Global: Transisi `<ViewTransition>`, Tema Radial & Tokoh Hemat (G1–G7) selesai
+- **Dikerjakan**:
+  - Memasang skill `vercel-react-view-transitions` ke `.agents/skills/` dan menyimpan WIP landing sebelumnya ke `git stash` (`sonnet-landing-wip`).
+  - **G1**: Memperbaiki `ThemeToggleButton` (koordinat klik radial, aman SSR lewat `useSyncExternalStore`, sentuh 44×44px) dan mengisolasi `data-vt-theme="1"` di `profileStore.ts` + `globals.css`.
+  - **G2**: Menegakkan disiplin tokoh baterai di seluruh rute — menghapus tokoh dari `/auth` & CTA penutup landing, memastikan 1 node DOM tokoh di `LandingHero` & `TodayClient` (terhubung `characterMood` / `isSharpDrop` / `isSharpRise`), `Malu` di `not-found.tsx` & `error.tsx`, logo header 24px statis, dan memperbaiki bug slider + font 14px di `CharacterPlayground.tsx`.
+  - **G6**: Menambahkan jeda `IntersectionObserver` offscreen pada `Character.tsx` dan `Battery24.tsx` (`data-offscreen="true"`).
+  - **G7**: Menerapkan `<ViewTransition>` bawaan React 19.3 (`PageTransition.tsx`, `hari-ini/loading.tsx`, `StageLoadingSkeleton.tsx`), navigasi berarah `maju`/`mundur` di `AppShell.tsx`, shared elements `tokoh`, `panggung`, `nav-aktif`, serta reduced-motion crossfade 120ms.
+- **Verifikasi**: `npx tsc --noEmit` (0 error), `npx vitest run` (127/127 lulus), `npm run lint` (0 error/warning), `npm run build` (23/23 rute hijau).
+- **Next step**: Epic Landing (`/`) — G0 brief, 7 bagian berbasis 7342cfa tanpa slop, G2 screenshot/GIF + 4× CPU FPS, G3 audit 2 putaran, lalu berhenti untuk review pemilik.
+
 ### 2026-12-14 (H2) â€” Epic E3b (Landing & alur lebih informatif: kondisi â†’ energi â†’ tindakan) selesai ([CL])
 - **Dikerjakan**:
   - **Landing `/`**: alur cerita baru KONDISIMU â†’ ENERGIMU â†’ LAKUKAN INI â€” hero baru (judul "Atur jadwal harianmu sesuai energi, bukan sebaliknya", sub-judul 2 kalimat, keterangan "Untuk mahasiswa & pekerja digital Â· Tanpa akun Â· Bukan alat medis", label "Contoh: Raka, mahasiswa"), bagian **Masalahnya** (3 situasi persona README 1.3), **Cara kerja** (3 langkah bernomor + contoh baterai hidup dari mesin), **Sensor di perangkatmu** (scan wajah & cek bising sebagai fitur utama dengan visual bergaya panggung E4 + penjelasan MediaPipe/mikrofon bahasa biasa), **Bisa dipakai untuk** (4 pertanyaan nyata + tautan fitur), bagian 01â€“05 lama dipertahankan dengan jargon diganti bahasa biasa, FAQ 4 pertanyaan di bagian privasi, CTA akhir. Nav top bar diarahkan ke `#cara-pakai` & `#sensor`.

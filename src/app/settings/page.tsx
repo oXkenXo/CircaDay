@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { PageTransition } from "@/components/shell/PageTransition";
 import { SettingsClient } from "@/components/settings/SettingsClient";
 
 export const metadata: Metadata = {
@@ -6,5 +7,9 @@ export const metadata: Metadata = {
 };
 
 export default function SettingsPage() {
-  return <SettingsClient />;
+  return (
+    <PageTransition>
+      <SettingsClient />
+    </PageTransition>
+  );
 }
