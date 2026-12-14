@@ -12,6 +12,10 @@
       theme = dec >= off || dec < 5 ? "dark" : "light";
     }
     document.documentElement.dataset.theme = theme;
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) {
+      meta.setAttribute("content", theme === "dark" ? "#141A1C" : "#F3F7F5");
+    }
   } catch {
     document.documentElement.dataset.theme = "light";
   }
