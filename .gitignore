@@ -33,6 +33,7 @@ __pycache__/
 # misc
 .DS_Store
 *.pem
+supabase/.temp/
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*

@@ -2,6 +2,7 @@ import "server-only";
 import type { DailyLogRecord, DailyLogsSyncInput } from "@/lib/schemas/dailyLog";
 import type { TaskRecord } from "@/lib/schemas/task";
 import { createClient } from "@/lib/supabase/server";
+import type { Database } from "@/lib/supabase/database.types";
 
 /**
  * Aturan last-write-wins (BACKEND.md 12):
@@ -105,7 +106,7 @@ export async function syncUserDailyData(
         return {
           ...rest,
           user_id: userId, // Selalu dari sesi, tidak pernah dari body
-        };
+        } as Database["public"]["Tables"]["daily_logs"]["Insert"];
       });
 
     if (logsToUpsert.length > 0) {

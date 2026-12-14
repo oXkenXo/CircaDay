@@ -5,7 +5,7 @@ Diperbarui di akhir setiap sesi kerja (manusia atau AI). Urutan: status ringkas 
 ## Status ringkas
 - **Hari ini**: H2 (14 Des 2026)
 - **Fase**: Backend (F0–F11 + tugas BE kecil FE6 & FE9) dan seluruh Frontend (FE0–FE11) selesai dibangun, diaudit (`web-design-guidelines` + `unslop` + `DESIGN.md` 11 + `FRONTEND.md` 19), dan terverifikasi (`npx vitest run` 124/124 di 11 file test termasuk jsdom React component test, `tsc --noEmit` 0 error, `eslint` 0 error/warning, `npm run build` 22/22 rute, HTTP live `next start` 200/307 sukses, 0 hex di `src/components/**`, 0 `dangerouslySetInnerHTML`, 0 secret di `.next/static`)
-- **Next step**: (1) Unduh & letakkan file MediaPipe di `public/mediapipe/` bila ingin uji kamera live (lihat daftar file resmi pada laporan akhir); (2) jalankan uji visual browser 360/768/1024/1440px + Lighthouse mobile (Chrome remote debugging belum aktif di sesi ini); (3) setup Supabase (`schema.sql` + `.env.local`) dan jalankan uji manual BACKEND.md 15 & demo juri README 12.2 untuk mencentang checklist FR
+- **Next step**: (1) Unduh & letakkan file MediaPipe di `public/mediapipe/` bila ingin uji kamera live (lihat daftar file resmi pada laporan akhir); (2) jalankan uji visual browser 360/768/1024/1440px + Lighthouse mobile (Chrome remote debugging belum aktif di sesi ini); (3) jalankan uji manual BACKEND.md 15 & demo juri README 12.2 untuk mencentang checklist FR (Supabase live & `.env.local` sudah terhubung)
 - **Tugas BE kecil yang tertunda**: Selesai (`POST /api/auth/demo` mereset sandi & `full_name` juri via `auth.admin.updateUserById`; `middleware.ts` mengalihkan `/` → `/hari-ini` 307 jika cookie `cd_seen=1` tanpa `?tentang=1`, keduanya lulus unit test & HTTP live)
 - **UI**: versi pertama perlu dikerjakan ulang per epic (FRONTEND.md 20), mulai E1 → E2.
 - **Blocker**: –
@@ -50,6 +50,16 @@ Diperbarui di akhir setiap sesi kerja (manusia atau AI). Urutan: status ringkas 
 - [ ] FR-18 Dikte Suara · [ ] FR-34 Ekspor PDF · [ ] FR-35 Tema Adaptif (token gelap + `theme-init.js` + `/settings` siap) · [ ] FR-36 Notifikasi (sakelar `/settings` bila didukung) · [ ] FR-40 Audit Log & Users (API + `/admin` siap) · [ ] FR-44 PWA
 
 ## Log harian
+
+### 2026-12-14 (H1/H2) — Setup Supabase live, generate `database.types.ts`, & verifikasi tipe/tes (Antigravity / Gemini)
+- **Dikerjakan**:
+  - Setup proyek Supabase live (`schema.sql`, RLS, seed 6 kafein / 4 protokol / 3 skenario / 8 tips / 4 `app_config`), matikan Confirm email, serta konfigurasi peran `admin` (`admin@circaday.com`) dan `demo_admin` (`demo@circaday.com`).
+  - Generate `src/lib/supabase/database.types.ts` dan memasang generic `<Database>` ke `createBrowserClient`, `createServerClient`, `createAnonClient`, dan `createAdminClient`.
+  - Menyesuaikan tipe di `src/lib/server/adminCms.ts` dan `src/lib/server/dailyLogs.ts` agar kompatibel penuh dengan `<Database>`.
+- **File utama**: `src/lib/supabase/{database.types,client,server,admin}.ts`, `src/lib/server/{adminCms,dailyLogs}.ts`, `.gitignore`.
+- **Hasil uji**: Verifikasi REST API live Supabase (seed CMS & blokir RLS anonim `200 []`), `npx tsc --noEmit` (0 error), dan `npx vitest run` (**124/124 lulus**).
+- **Masalah**: –
+- **Next step**: Uji manual alur Auth/RBAC/CMS/AI di browser & centang checklist FR yang lulus di atas.
 
 ### 2026-12-14 (H1) — Review UI versi pertama & spek komposisi diperbaiki (Claude)
 - **Review** (landing `/` dan `/hari-ini`, 1440×900 & 375×812): patuh token, tetapi terasa seperti dokumen/dashboard admin.

@@ -17,14 +17,16 @@ import { invalidateAppConfigCache } from "@/lib/server/config";
 import { ApiError, validationErrorFromZod } from "@/lib/server/errors";
 import { logAudit } from "@/lib/server/log";
 import { createClient } from "@/lib/supabase/server";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database, Json } from "@/lib/supabase/database.types";
 
-const RESOURCE_TABLE: Record<CmsResource, string> = {
+const RESOURCE_TABLE = {
   "recovery-protocols": "cms_recovery_protocols",
   "caffeine-presets": "cms_caffeine_presets",
   scenarios: "cms_scenarios",
   "energy-tips": "cms_energy_tips",
   "app-config": "app_config",
-};
+} as const satisfies Record<CmsResource, keyof Database["public"]["Tables"]>;
 
 const CREATE_SCHEMAS = {
   "recovery-protocols": cmsRecoveryProtocolCreateSchema,
@@ -54,7 +56,7 @@ export async function listCmsResource(
   resource: CmsResource,
   includeInactive: boolean,
 ) {
-  const supabase = await createClient();
+  const supabase = (await createClient()) as unknown as SupabaseClient;
   const table = RESOURCE_TABLE[resource];
 
   let query = supabase.from(table).select("*");
@@ -100,7 +102,7 @@ export async function createCmsResource(
     throw validationErrorFromZod(parsed.error);
   }
 
-  const supabase = await createClient();
+  const supabase = (await createClient()) as unknown as SupabaseClient;
   const table = RESOURCE_TABLE[resource];
   const { data, error } = await supabase
     .from(table)
@@ -143,8 +145,12 @@ export async function updateCmsResource(
       throw validationErrorFromZod(parsed.error);
     }
 
-    const updatePayload: Record<string, unknown> = {
-      value: parsed.data.value,
+    const updatePayload: {
+      value: NonNullable<Json>;
+      updated_by: string;
+      description?: string;
+    } = {
+      value: parsed.data.value as NonNullable<Json>,
       updated_by: actorId,
     };
     if (parsed.data.description !== undefined) {
@@ -199,7 +205,7 @@ export async function updateCmsResource(
   }
 
   const table = RESOURCE_TABLE[resource];
-  const { data, error } = await supabase
+  const { data, error } = await (supabase as unknown as SupabaseClient)
     .from(table)
     .update(changes as Record<string, unknown>)
     .eq("id", id)
@@ -250,7 +256,7 @@ export async function deleteCmsResource(
     throw validationErrorFromZod(parsedId.error);
   }
 
-  const supabase = await createClient();
+  const supabase = (await createClient()) as unknown as SupabaseClient;
   const table = RESOURCE_TABLE[resource];
   const { data, error } = await supabase
     .from(table)
