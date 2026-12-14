@@ -5,6 +5,19 @@ Format: tanggal · keputusan · alasan · dampak.
 
 ---
 
+### 2026-12-14 · Arah desain dikunci (DESIGN.md & FRONTEND.md)
+- **Keputusan**:
+  1. Konsep visual: satu **baterai mendatar 24 sel** (satu sel per jam) + tokoh baterai bergaris sederhana sebagai identitas. Dipilih setelah 3 putaran Stitch; arah "dashboard", maskot stiker, cuaca, dan pastel warna-warni ditolak (terlalu kaku / slop / terlalu ramai).
+  2. Warna: hijau bertingkat untuk zona + coral pucat `cell-habis #F6C9BC` untuk Kritis; `accent-text #B34A30` (bukan `#C4553A` dari Stitch yang hanya 4,1:1).
+  3. Pembatas antar bagian: pita hero `band #E7F0EC` + panel putih satu tingkat + garis antar baris (permintaan pengguna: tampilan Stitch terasa tanpa batas). Panel tidak boleh bersarang.
+  4. Font Gabarito (judul/angka) + Lexend (teks), via `next/font`.
+  5. Label zona di UI: Segar / Cukup / Mulai lelah / Kehabisan / Tidur; kode & API tetap Puncak/Stabil/Rendah/Kritis. Istilah PRD lain diterjemahkan (DESIGN.md bagian 9).
+  6. Mode What-If ("Gimana kalau"): headline ikut berganti ke hasil simulasi (mis. "Kalau kopi jam 1 siang, energimu jadi 18% saat tidur"), sel yang membaik bergaris putus-putus, tiga slider PRD 4.10 tampil langsung.
+  7. Skill desain: Impeccable, UI UX Pro Max, vercel-react-best-practices, web-design-guidelines, unslop (daftar & cara pasang di AGENTS.md). Anthropic frontend-design tidak dipakai karena Impeccable sudah membangun di atasnya.
+- **Penyimpangan dari PRD**: FR-41 "badge" ditampilkan sebagai teks status diam di footer (`Saran: AI aktif / saran lokal`), dan label "Fallback" (FR-28) ditampilkan sebagai "Saran lokal". Artinya sama; uji penerimaan membaca label baru ini.
+- **Alasan**: Penilaian UI/UX 25% + penghargaan estetika; target semua umur; rulebook melarang template; hindari ciri AI slop.
+- **Dampak**: Frontend mengikuti DESIGN.md (tampilan) dan FRONTEND.md (perilaku & halaman). Hasil Stitch hanya acuan, tidak masuk repo.
+
 ### 2026-12-14 · Detail implementasi backend F6–F11 (anon client publik, middleware, CSP)
 - **Keputusan**:
   1. Menambahkan `createAnonClient()` (tanpa cookie, `persistSession: false`) di `src/lib/supabase/server.ts` khusus untuk `GET /api/cms/public` dan pembacaan template `cms_energy_tips`, agar RLS anon selalu berlaku dan respons ber-cache CDN (`Cache-Control: public, s-maxage=60, stale-while-revalidate=300`) tidak terpengaruh cookie sesi admin.

@@ -49,6 +49,12 @@ Diperbarui di akhir setiap sesi kerja (manusia atau AI). Urutan: status ringkas 
 
 ## Log harian
 
+### 2026-12-14 (H2) — Arah desain dikunci; DESIGN.md & FRONTEND.md ditulis (Claude)
+- **Dikerjakan**: Eksplorasi desain lewat 3 putaran Stitch, lalu dikunci. Ditulis `DESIGN.md` (token warna siang/malam + kontras WCAG, tipografi Gabarito/Lexend, bentuk, pembatas pita hero + panel, tokoh baterai, komponen, bahasa & kamus istilah) dan `FRONTEND.md` (20 aturan animasi, 20 indikator slop, 10 aturan UI, 20 tips, prinsip psikologi pakai/larang, desain semua halaman, Battery24, keadaan, store & adapter, AI, sensor, demo, tema malam, a11y, performa, test, urutan kerja). `AGENTS.md` ditambah daftar skill desain + aturan pasang.
+- **File utama**: `DESIGN.md`, `FRONTEND.md`, `AGENTS.md`, `README.md`, `docs/DECISIONS.md`.
+- **Masalah**: –
+- **Next step**: Mulai frontend sesuai FRONTEND.md bagian 18 (token + AppShell → Battery24 → check-in/kopi/tugas → Gimana kalau + preset + demo). Setup Supabase tetap perlu dilakukan.
+
 ### 2026-12-14 (H2) — Penguatan integration test seluruh 10 API route & middleware RBAC (Antigravity / Gemini)
 - **Dikerjakan**: Menambahkan integration test untuk seluruh 10 route handler (`src/app/api/routes.test.ts`: 3 route `/api/ai/*`, `/api/cms/public` cache header, `/api/auth/demo` rate limit & cek role `demo_admin`, `/api/admin/cms/[resource]`, `/api/admin/logs` paginasi & filter, `/api/admin/users` penyamaran email & blokir self-demote, `/api/logs/daily` validasi 31 hari & `user_id` sesi, `/api/user/data` konfirmasi `"HAPUS"`) serta unit test `src/middleware.test.ts` (redirect `/admin` untuk publik/`user`, izinkan `demo_admin`/`admin`). Memperbarui catatan status per FR di checklist.
 - **File utama**: `src/app/api/routes.test.ts`, `src/middleware.test.ts`, `docs/PROGRESS.md`.

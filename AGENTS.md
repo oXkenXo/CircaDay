@@ -13,8 +13,24 @@ Tenggat: 18 Des 2026 20.00 WIB (code freeze 18 Des 12.00 WIB).
 2. `docs/DECISIONS.md` — keputusan teknis yang sudah diambil; jangan diubah tanpa alasan.
 3. `README.md` — PRD v2.1 lengkap. Baca bagian yang relevan dengan FR yang dikerjakan.
 4. `BACKEND.md` — wajib jika menyentuh Supabase, `src/app/api/**`, `src/lib/server/**`, `src/lib/ai/**`, `middleware.ts`.
+5. `DESIGN.md` + `FRONTEND.md` — wajib jika menyentuh tampilan: `src/app/**` (selain `api`), `src/components/**`, `globals.css`, store, sensor di klien.
 
-Urutan otoritas: README (PRD) > BACKEND.md > kode yang ada.
+Urutan otoritas: README (PRD) > BACKEND.md / DESIGN.md / FRONTEND.md > skill desain > kode yang ada.
+
+## Skill desain (wajib untuk pekerjaan UI)
+Sebelum mengerjakan UI, cek apakah skill berikut sudah terpasang di tool-mu. **Kalau belum, pasang dulu.
+Kalau pemasangan gagal atau tool-mu tidak mendukung skill, berhenti dan beri tahu pengguna** — jangan diam-diam lanjut tanpa skill.
+
+| Skill | Peran | Pasang |
+|---|---|---|
+| Impeccable | Arah & kerajinan visual saat membangun | `npx skills add https://github.com/pbakaus/impeccable --skill impeccable` |
+| UI UX Pro Max | Cek pola UX, aksesibilitas, konsistensi | `npx skills add https://github.com/nextlevelbuilder/ui-ux-pro-max-skill --skill ui-ux-pro-max` |
+| vercel-react-best-practices | Pola React/Next.js | `npx skills add vercel-labs/agent-skills --skill vercel-react-best-practices` |
+| web-design-guidelines | Audit akhir tiap halaman | `npx skills add vercel-labs/agent-skills --skill web-design-guidelines` |
+| unslop | Audit "rasa AI" pada teks & tampilan (CC BY 4.0, heydamir/unslop) | Claude Code: `claude plugin install unslop --marketplace heydamir/unslop`; Antigravity/Codex/lainnya: salin folder skill ke `.agents/skills/unslop/` |
+
+- Saran skill yang bertentangan dengan DESIGN.md/FRONTEND.md **kalah**. Catat di DECISIONS jika perlu menyimpang.
+- Hasil Stitch/generator UI hanya acuan visual; rulebook melarang template, jadi kodenya tidak ditempel.
 
 ## Lakukan di akhir setiap sesi kerja
 - Update `docs/PROGRESS.md`: centang FR yang lulus kriteria README bagian 7; tambah entri log harian
@@ -31,6 +47,7 @@ Urutan otoritas: README (PRD) > BACKEND.md > kode yang ada.
 - Teks dari AI dirender sebagai teks biasa, bukan HTML.
 - Validasi semua input dengan Zod; skema di `src/lib/schemas/` dipakai klien & server.
 - Waktu = jam desimal (23.5 = 23.30). UI dan pesan error berbahasa Indonesia.
+- UI: hanya token DESIGN.md (tanpa hex di komponen), tanpa `dangerouslySetInnerHTML`, lolos 20 indikator slop FRONTEND.md bagian 3.
 - Ikuti prioritas P0 → P1 → P2 dan aturan pemotongan README 13.1. Jangan menambah fitur di luar PRD tanpa mencatatnya di DECISIONS.
 
 ## Perintah

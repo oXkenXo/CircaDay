@@ -10,6 +10,8 @@ Jika README dan PDF berbeda, **kode acuan `tools/engine_reference.py` menang unt
 - Status pengerjaan & log harian → [docs/PROGRESS.md](docs/PROGRESS.md)
 - Keputusan teknis → [docs/DECISIONS.md](docs/DECISIONS.md)
 - Panduan backend (Supabase, API, Hybrid AI, admin) → [BACKEND.md](BACKEND.md)
+- Sistem visual (warna, font, tokoh baterai, istilah UI) → [DESIGN.md](DESIGN.md)
+- Panduan frontend (aturan animasi/UI, anti-slop, desain tiap halaman) → [FRONTEND.md](FRONTEND.md)
 - Aturan untuk AI coding assistant apa pun → [AGENTS.md](AGENTS.md)
 
 > ⚠️ **Bukan alat medis.** CircaDay adalah alat bantu refleksi diri. Kurva energi berasal dari model heuristik
@@ -46,6 +48,8 @@ Repo ini baru berisi **berkas pendamping Hari 1** (PRD Lampiran D). Belum ada ko
 CircaDay/
 ├── README.md                      ← PRD v2.1 (dokumen ini)
 ├── BACKEND.md                     ← panduan backend: struktur, kontrak API, AI pipeline, keamanan
+├── DESIGN.md                      ← sistem visual: token warna, tipografi, tokoh baterai, bahasa UI
+├── FRONTEND.md                    ← panduan frontend: aturan, anti-slop, desain per halaman, state
 ├── AGENTS.md                      ← aturan untuk SEMUA AI assistant (sumber tunggal)
 ├── CLAUDE.md, GEMINI.md           ← penunjuk ke AGENTS.md
 ├── .github/copilot-instructions.md, .cursor/rules/circaday.mdc  ← penunjuk ke AGENTS.md
