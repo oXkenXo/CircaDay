@@ -1,7 +1,6 @@
 import { createBrowserClient } from "@supabase/ssr";
+import type { Database } from "./database.types";
 
-// TODO(BACKEND.md 4.3): Pasang generic <Database> setelah menjalankan:
-// npx supabase gen types typescript --project-id <id> > src/lib/supabase/database.types.ts
 export function createClient() {
   // Next.js hanya menyisipkan env publik ke bundle klien jika dibaca literal.
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -13,5 +12,5 @@ export function createClient() {
     );
   }
 
-  return createBrowserClient(supabaseUrl, supabaseAnonKey);
+  return createBrowserClient<Database>(supabaseUrl, supabaseAnonKey);
 }

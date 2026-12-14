@@ -3,14 +3,13 @@ import { createServerClient } from "@supabase/ssr";
 import { createClient as createSupabaseJsClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
 import { getServerEnv } from "@/lib/server/env";
+import type { Database } from "./database.types";
 
-// TODO(BACKEND.md 4.3): Pasang generic <Database> setelah menjalankan:
-// npx supabase gen types typescript --project-id <id> > src/lib/supabase/database.types.ts
 export async function createClient() {
   const env = getServerEnv();
   const cookieStore = await cookies();
 
-  return createServerClient(
+  return createServerClient<Database>(
     env.NEXT_PUBLIC_SUPABASE_URL,
     env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
     {
@@ -39,7 +38,7 @@ export async function createClient() {
  */
 export function createAnonClient() {
   const env = getServerEnv();
-  return createSupabaseJsClient(
+  return createSupabaseJsClient<Database>(
     env.NEXT_PUBLIC_SUPABASE_URL,
     env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
     {

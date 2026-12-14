@@ -1,13 +1,12 @@
 import "server-only";
 import { createClient } from "@supabase/supabase-js";
 import { getServerEnv } from "@/lib/server/env";
+import type { Database } from "./database.types";
 
-// TODO(BACKEND.md 4.3): Pasang generic <Database> setelah menjalankan:
-// npx supabase gen types typescript --project-id <id> > src/lib/supabase/database.types.ts
 export function createAdminClient() {
   const env = getServerEnv();
 
-  return createClient(
+  return createClient<Database>(
     env.NEXT_PUBLIC_SUPABASE_URL,
     env.SUPABASE_SERVICE_ROLE_KEY,
     {
