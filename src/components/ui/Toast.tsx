@@ -1,0 +1,130 @@
+"use client";
+
+import { AnimatePresence, motion } from "motion/react";
+import { useEffect, useRef } from "react";
+import { useStatusStore } from "@/lib/stores/statusStore";
+
+const TOAST_DURATION_MS = 5000;
+
+/**
+ * Toast tunggal dengan jeda saat hover/fokus dan saat tab tersembunyi (FRONTEND.md 4 no. 9 & 9.3).
+ */
+export function ToastHost() {
+  const toast = useStatusStore((s) => s.toast);
+  const clearToast = useStatusStore((s) => s.clearToast);
+
+  const remainingRef = useRef<number>(TOAST_DURATION_MS);
+  const startTimeRef = useRef<number>(0);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pausedRef = useRef<boolean>(false);
+
+  useEffect(() => {
+    if (!toast) return;
+
+    remainingRef.current = TOAST_DURATION_MS;
+    pausedRef.current = false;
+
+    const clearTimer = () => {
+      if (timerRef.current) {
+        clearTimeout(timerRef.current);
+        timerRef.current = null;
+      }
+    };
+
+    const startTimer = () => {
+      clearTimer();
+      if (pausedRef.current || document.visibilityState === "hidden") return;
+      startTimeRef.current = Date.now();
+      timerRef.current = setTimeout(() => {
+        clearToast();
+      }, remainingRef.current);
+    };
+
+    const pauseTimer = () => {
+      if (timerRef.current) {
+        remainingRef.current = Math.max(
+          0,
+          remainingRef.current - (Date.now() - startTimeRef.current),
+        );
+        clearTimer();
+      }
+    };
+
+    const handleVisibility = () => {
+      if (document.visibilityState === "hidden") {
+        pauseTimer();
+      } else if (!pausedRef.current) {
+        startTimer();
+      }
+    };
+
+    startTimer();
+    document.addEventListener("visibilitychange", handleVisibility);
+
+    return () => {
+      clearTimer();
+      document.removeEventListener("visibilitychange", handleVisibility);
+    };
+  }, [toast, clearToast]);
+
+  const handlePause = () => {
+    pausedRef.current = true;
+    if (timerRef.current) {
+      remainingRef.current = Math.max(
+        0,
+        remainingRef.current - (Date.now() - startTimeRef.current),
+      );
+      clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+  };
+
+  const handleResume = () => {
+    pausedRef.current = false;
+    if (toast && document.visibilityState !== "hidden") {
+      startTimeRef.current = Date.now();
+      timerRef.current = setTimeout(() => {
+        clearToast();
+      }, Math.max(500, remainingRef.current));
+    }
+  };
+
+  return (
+    <div
+      aria-live="polite"
+      aria-atomic="true"
+      className="fixed z-50 left-1/2 -translate-x-1/2 bottom-[calc(76px+env(safe-area-inset-bottom))] md:left-6 md:translate-x-0 md:bottom-6 pointer-events-none"
+    >
+      <AnimatePresence mode="popLayout">
+        {toast ? (
+          <motion.div
+            key={toast.id}
+            initial={{ opacity: 0, scale: 0.95, y: 8 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.95, y: 8 }}
+            transition={{ duration: 0.18, ease: [0.23, 1, 0.32, 1] }}
+            onPointerEnter={handlePause}
+            onPointerLeave={handleResume}
+            onFocus={handlePause}
+            onBlur={handleResume}
+            className="pointer-events-auto flex items-center gap-4 bg-ink text-on-ink rounded-[10px] px-4 py-3 shadow-float max-w-[calc(100vw-32px)] sm:max-w-[440px]"
+          >
+            <p className="text-[15px] leading-[1.4]">{toast.message}</p>
+            {toast.actionLabel && toast.onAction ? (
+              <button
+                type="button"
+                onClick={() => {
+                  toast.onAction?.();
+                  clearToast();
+                }}
+                className="shrink-0 text-[15px] font-medium underline underline-offset-4 cursor-pointer whitespace-nowrap"
+              >
+                {toast.actionLabel}
+              </button>
+            ) : null}
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
+    </div>
+  );
+}

@@ -1,26 +1,319 @@
 @import "tailwindcss";
 
+/* =====================================================================
+   CircaDay Design Tokens — DESIGN.md (Siang bawaan + Malam [data-theme="dark"])
+   Semua abu & tinta condong ke hijau (±150–160°), tanpa hex di komponen.
+   ===================================================================== */
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --bg: #F3F7F5;
+  --surface: #FFFFFF;
+  --border: #DDE5E1;
+  --band: #E7F0EC;
+  --dot: #CFE0D7;
+  --ink: #1F2E29;
+  --ink-2: #546962;
+  --on-ink: #FFFFFF;
+  --cell-segar: #3E9A74;
+  --cell-cukup: #7CC0A0;
+  --cell-lelah: #C4E3D3;
+  --cell-habis: #F6C9BC;
+  --cell-tidur: #E3EAF3;
+  --accent: #EE7F62;
+  --accent-text: #B34A30;
+  --focus: #1F2E29;
+  --scrim: rgba(31, 46, 41, 0.4);
+  --shadow-float: 0 1px 2px rgba(31, 46, 41, 0.06), 0 8px 24px rgba(31, 46, 41, 0.10);
+
+  /* Token gerak — FRONTEND.md 2 */
+  --dur-fast: 120ms;
+  --dur-select: 180ms;
+  --dur-base: 240ms;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.645, 0.045, 0.355, 1);
+}
+
+[data-theme="dark"] {
+  --bg: #141A1C;
+  --surface: #1B2326;
+  --border: #2A3438;
+  --band: #182023;
+  --dot: #24322E;
+  --ink: #E6EDEA;
+  --ink-2: #9AA9A4;
+  --on-ink: #141A1C;
+  --cell-segar: #4E9C7C;
+  --cell-cukup: #3B6E5A;
+  --cell-lelah: #2D4A40;
+  --cell-habis: #6E4137;
+  --cell-tidur: #232E3A;
+  --accent: #E3876D;
+  --accent-text: #F09A80;
+  --focus: #E6EDEA;
+  --scrim: rgba(10, 14, 15, 0.6);
+  --shadow-float: 0 1px 2px rgba(0, 0, 0, 0.24), 0 8px 24px rgba(0, 0, 0, 0.36);
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-border: var(--border);
+  --color-band: var(--band);
+  --color-dot: var(--dot);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-on-ink: var(--on-ink);
+  --color-cell-segar: var(--cell-segar);
+  --color-cell-cukup: var(--cell-cukup);
+  --color-cell-lelah: var(--cell-lelah);
+  --color-cell-habis: var(--cell-habis);
+  --color-cell-tidur: var(--cell-tidur);
+  --color-accent: var(--accent);
+  --color-accent-text: var(--accent-text);
+  --color-focus: var(--focus);
+  --color-scrim: var(--scrim);
+
+  --font-display: var(--font-gabarito), system-ui, sans-serif;
+  --font-sans: var(--font-lexend), system-ui, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  --shadow-float: var(--shadow-float);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  background-color: var(--bg);
+  color: var(--ink);
+  font-kerning: normal;
+  text-size-adjust: 100%;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background-color: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-lexend), system-ui, sans-serif;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.6;
+  overflow-x: clip;
+}
+
+@media (min-width: 1024px) {
+  body {
+    font-size: 17px;
+  }
+}
+
+/* Skala judul mengalir — FRONTEND.md 5.2 no. 5 */
+.text-big-num {
+  font-family: var(--font-gabarito), system-ui, sans-serif;
+  font-size: clamp(2rem, 1.4rem + 1.9vw, 3rem);
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.text-page-title {
+  font-family: var(--font-gabarito), system-ui, sans-serif;
+  font-size: clamp(1.75rem, 1.25rem + 1.6vw, 2.5rem);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.text-section-title {
+  font-family: var(--font-gabarito), system-ui, sans-serif;
+  font-size: clamp(1.25rem, 1.15rem + 0.3vw, 1.375rem);
+  font-weight: 700;
+  line-height: 1.27;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+.text-wordmark {
+  font-family: var(--font-gabarito), system-ui, sans-serif;
+  font-size: clamp(1.25rem, 1.15rem + 0.3vw, 1.375rem);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.01em;
+}
+
+/* Angka tabular & kode dengan nol bergaris — FRONTEND.md 5.1 no. 7 */
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.mono-slashed {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-variant-numeric: slashed-zero tabular-nums;
+}
+
+/* Grid titik persegi di pita hero — DESIGN.md 4.2 */
+.hero-band-dots {
+  background-color: var(--band);
+  position: relative;
+}
+
+.hero-band-dots::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: radial-gradient(circle, var(--dot) 1.5px, transparent 1.5px);
+  background-size: 16px 16px;
+  background-position: 0 0;
+  mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0.15) 0%,
+    rgba(0, 0, 0, 0.35) 18%,
+    rgba(0, 0, 0, 0.72) 44%,
+    rgba(0, 0, 0, 0.95) 72%,
+    rgba(0, 0, 0, 1) 100%
+  );
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0.15) 0%,
+    rgba(0, 0, 0, 0.35) 18%,
+    rgba(0, 0, 0, 0.72) 44%,
+    rgba(0, 0, 0, 0.95) 72%,
+    rgba(0, 0, 0, 1) 100%
+  );
+}
+
+/* Cincin fokus wajib 2px offset 2px — DESIGN.md 2.1 & FRONTEND.md 5.1 no. 11 */
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* Target anchor tidak tertutup header sticky 64px — FRONTEND.md 4 no. 6 */
+[id] {
+  scroll-margin-top: 72px;
+}
+
+/* Area sentuh 44px via pseudo-element — FRONTEND.md 4 no. 2 */
+.hit {
+  position: relative;
+}
+
+.hit::before {
+  content: "";
+  position: absolute;
+  inset: -10px;
+}
+
+/* Tab & nav tanpa geser layout saat aktif — FRONTEND.md 5.2 no. 1 */
+.tab-stable {
+  display: inline-grid;
+  align-items: center;
+  justify-items: center;
+}
+
+.tab-stable > span {
+  grid-area: 1 / 1;
+}
+
+.tab-stable::after {
+  content: attr(data-text);
+  grid-area: 1 / 1;
+  font-weight: 500;
+  visibility: hidden;
+  pointer-events: none;
+  user-select: none;
+  height: 0;
+  overflow: hidden;
+}
+
+/* Tautan bergaris bawah offset 0.2em — FRONTEND.md 5.2 no. 3 */
+.link-clean {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  text-decoration-thickness: 1px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .link-clean:hover {
+    text-decoration-thickness: 2px;
+  }
+}
+
+/* Tombol tekan scale(0.97) — FRONTEND.md 2 no. 1 */
+.btn-press {
+  white-space: nowrap;
+  transition: transform var(--dur-fast) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out);
+}
+
+.btn-press:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+@supports (text-box-trim: trim-both) {
+  .btn-trim {
+    text-box-trim: trim-both;
+    text-box-edge: cap alphabetic;
+  }
+}
+
+/* Akronim small caps — FRONTEND.md 5.2 no. 6 */
+abbr.acronym {
+  font-variant-caps: all-small-caps;
+  text-decoration: none;
+  letter-spacing: 0.02em;
+}
+
+/* Superskrip tanpa merenggangkan baris — FRONTEND.md 5.2 no. 4 */
+sup {
+  line-height: 0;
+  position: relative;
+  vertical-align: baseline;
+  top: -0.5em;
+}
+
+/* Tanda kutip menggantung — FRONTEND.md 5.1 no. 17 */
+.hanging-quote {
+  hanging-punctuation: first;
+  text-indent: -0.4em;
+}
+
+/* Judul baris maks 2 baris — FRONTEND.md 5.2 no. 10 */
+.clamp-2 {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+/* Paragraf rapi tanpa widow — Lampiran B no. 12 */
+p {
+  text-wrap: pretty;
+}
+
+/* Kolom sempit — FRONTEND.md 5.2 no. 9 */
+.hyphen-narrow {
+  hyphens: auto;
+}
+
+/* Pemilihan teks sesuai palet */
+::selection {
+  background-color: var(--cell-lelah);
+  color: var(--ink);
+}
+
+/* Hormati prefers-reduced-motion — FRONTEND.md 2 */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 120ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .btn-press:active:not(:disabled) {
+    transform: none;
+  }
 }
