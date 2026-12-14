@@ -1,15 +1,22 @@
 "use client";
 
 import { ChevronRight, Download } from "lucide-react";
-import { LayoutGroup, motion, useReducedMotion } from "motion/react";
+import {
+  AnimatePresence,
+  LayoutGroup,
+  motion,
+  useReducedMotion,
+} from "motion/react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Battery24, MiniBattery } from "@/components/battery/Battery24";
 import { Character } from "@/components/battery/Character";
 import type { TrendPoint } from "@/components/history/TrendChart";
+import { AccentVector } from "@/components/ui/AccentVector";
 import { Button } from "@/components/ui/Button";
 import { Panel } from "@/components/ui/Panel";
+import { RollingNumber } from "@/components/ui/RollingNumber";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { Sheet } from "@/components/ui/Sheet";
 import { SourceLabel } from "@/components/ui/SourceLabel";
@@ -31,6 +38,7 @@ import {
   formatShortDateId,
   LOAD_LABEL,
   shiftIsoDate,
+  topRowDrains,
   ZONE_LABEL,
 } from "@/lib/format";
 import { useTodayIsoWib } from "@/lib/hooks/useClientClock";
@@ -49,7 +57,7 @@ const LazyTrendChart = dynamic(
     ssr: false,
     loading: () => (
       <div
-        className="w-full h-[240px] rounded-[12px] bg-band"
+        className="w-full h-[240px] rounded-[4px] bg-band"
         aria-busy="true"
       />
     ),
@@ -57,11 +65,12 @@ const LazyTrendChart = dynamic(
 );
 
 function stageCellClass(phase: "awake" | "sleep", zone: string): string {
+  // Peta 7x24 memakai 168 sel: warna panggung matte tanpa 168 animasi CSS serentak agar tetap >=50fps di CPU 4x (G6)
   if (phase === "sleep") return "cell-sleep-hatch";
-  if (zone === "Puncak") return "bg-stage-segar cell-sheen";
-  if (zone === "Stabil") return "bg-stage-cukup cell-sheen";
-  if (zone === "Rendah") return "bg-stage-lelah cell-sheen";
-  return "bg-accent cell-sheen";
+  if (zone === "Puncak") return "bg-stage-segar";
+  if (zone === "Stabil") return "bg-stage-cukup";
+  if (zone === "Rendah") return "bg-stage-lelah";
+  return "bg-accent";
 }
 
 function formatIdDecimals(text: string): string {
@@ -76,21 +85,35 @@ function escapeCsv(
   return s;
 }
 
-interface HoveredCellInfo {
+interface ActiveCellInfo {
   date: string;
+  colIdx: number;
   clock: number;
   energy: number;
   zoneLabel: string;
+  drainSummary: string;
 }
 
+/**
+ * Halaman `/history` (LANGKAH C, FRONTEND 8.5, DESIGN 4.2, 4.9, 8.4, 9.5):
+ * - Terisi: TANPA tokoh, vektor `skala-jam` di samping judul, ritme 12 kol (Panggung Peta 7×24 M20 → 8+4 Tren & Ringkasan → 5+7 Pola & Arsip).
+ * - Kosong: 1 tokoh `Malu` (112px) + ajakan isi hari ini + vektor `skala-jam`.
+ */
 export function HistoryClient() {
   const reduced = useReducedMotion();
   const [rangeDays, setRangeDays] = useState<7 | 30>(7);
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
-  const [hoveredCell, setHoveredCell] = useState<HoveredCellInfo | null>(null);
+  const [activeCell, setActiveCell] = useState<ActiveCellInfo | null>(null);
+  const [hoveredArchiveDate, setHoveredArchiveDate] = useState<string | null>(
+    null,
+  );
   const [pattern, setPattern] = useState<AiWeeklyPatternOutput | null>(null);
   const [patternSource, setPatternSource] = useState<AiSource>("fallback");
   const [patternLoading, setPatternLoading] = useState(false);
+  const heatmapContainerRef = useRef<HTMLDivElement | null>(null);
+  const [heatmapInView, setHeatmapInView] = useState(
+    () => typeof IntersectionObserver === "undefined",
+  );
 
   const logsMap = useDayStore((s) => s.logs);
   const tasks = useTaskStore((s) => s.tasks);
@@ -128,6 +151,23 @@ export function HistoryClient() {
         return { log, dayTasks, sim };
       });
   }, [logsMap, minDate, today, tasks, profile, K]);
+
+  // Satu IntersectionObserver tunggal untuk memicu stagger peta 7×24 saat masuk viewport (hemat CPU & aman jsdom)
+  useEffect(() => {
+    const el = heatmapContainerRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(
+      (obsEntries) => {
+        if (obsEntries[0]?.isIntersecting) {
+          setHeatmapInView(true);
+          io.disconnect();
+        }
+      },
+      { threshold: 0.1 },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [entries.length]);
 
   const trendData: TrendPoint[] = useMemo(
     () =>
@@ -281,7 +321,7 @@ export function HistoryClient() {
     [entries, selectedDate],
   );
 
-  // Label sumbu jam 24 kolom untuk peta 7x24 (mengikuti jam bangun hari terbaru)
+  // Label sumbu jam 24 kolom untuk peta 7×24
   const mapHourAxis = useMemo(() => {
     const refRows = lastSeven[lastSeven.length - 1]?.sim.rows;
     if (!refRows) return [];
@@ -291,544 +331,644 @@ export function HistoryClient() {
     }));
   }, [lastSeven]);
 
-  // Keadaan kosong (FRONTEND.md 9.2 & DESIGN 13 no. 10)
+  const highlightedDate = activeCell?.date ?? hoveredArchiveDate;
+
+  // =========================================================================
+  // KEADAAN KOSONG (DESIGN 8.4: 1 tokoh Malu 112px + vektor skala-jam + ajakan)
+  // =========================================================================
   if (entries.length === 0) {
     return (
-      <div className="mx-auto max-w-[680px] px-4 md:px-6 py-14 lg:py-20">
-        <Panel>
-          <div className="py-6 flex flex-col items-center text-center gap-5">
-            <Character
-              zone="Stabil"
-              fill={55}
-              size={112}
-              expression="Malu"
-              blinking
-            />
-            <div className="flex flex-col gap-2">
+      <div className="relative overflow-x-clip">
+        <div className="mx-auto w-full max-w-[1200px] px-4 md:px-6 lg:px-8 pt-6 lg:pt-10 pb-16 flex flex-col gap-8">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div className="flex flex-col gap-1">
               <h1 className="text-page-title text-ink">
-                Riwayat{" "}
-                <span className="font-normal text-ink-2">belum terisi</span>
+                Riwayat <span className="font-normal text-ink-2">energi</span>
               </h1>
-              <p className="text-[16px] text-ink-2 max-w-[44ch]">
-                Belum ada catatan harian. Isi hari ini dulu atau muat data
-                contoh 7 hari untuk melihat peta energi dan trennya.
+              <p className="text-[15px] text-ink-2 max-w-[54ch]">
+                Catatan pola energi harianmu selama 7 sampai 30 hari terakhir.
               </p>
             </div>
-            <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
-              <Link
-                href="/hari-ini"
-                className="btn-press btn-trim inline-flex items-center justify-center h-12 px-6 rounded-full bg-ink text-on-ink font-medium text-[15px] no-underline"
-              >
-                Isi hari ini
-              </Link>
-              <Button
-                variant="secondary"
-                onClick={() => setDemoConfirmOpen(true)}
-              >
-                Pakai data contoh
-              </Button>
-            </div>
+            <AccentVector
+              variant="skala-jam"
+              className="hidden md:block w-[112px] shrink-0"
+            />
           </div>
-        </Panel>
+
+          <Panel className="!p-8 sm:!p-12">
+            <div className="flex flex-col md:flex-row items-center justify-between gap-8 max-w-[820px] mx-auto">
+              <div className="shrink-0">
+                <Character
+                  zone="Stabil"
+                  fill={55}
+                  size={112}
+                  expression="Malu"
+                  blinking
+                />
+              </div>
+
+              <div className="flex flex-col items-start gap-4 flex-1 min-w-0">
+                <div className="flex flex-col gap-1.5">
+                  <h2 className="text-section-title text-ink">
+                    Belum ada catatan harian{" "}
+                    <span className="font-normal text-ink-2">
+                      untuk ditampilkan
+                    </span>
+                  </h2>
+                  <p className="text-[16px] text-ink-2 leading-[1.6] max-w-[48ch]">
+                    Isi kondisimu hari ini dulu, atau muat data contoh 7 hari
+                    supaya peta energi dan trennya langsung terlihat.
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-3 pt-1">
+                  <Link
+                    href="/hari-ini"
+                    className="btn-press btn-trim inline-flex items-center justify-center h-12 px-6 rounded-full bg-ink text-on-ink font-medium text-[15px] no-underline whitespace-nowrap"
+                  >
+                    Isi hari ini
+                  </Link>
+                  <Button
+                    variant="secondary"
+                    onClick={() => setDemoConfirmOpen(true)}
+                  >
+                    Pakai data contoh 7 hari
+                  </Button>
+                </div>
+              </div>
+            </div>
+          </Panel>
+        </div>
       </div>
     );
   }
 
+  // =========================================================================
+  // KEADAAN TERISI (TANPA TOKOH — DESIGN 8.4; VEKTOR skala-jam DI SAMPING JUDUL)
+  // =========================================================================
   return (
-    <div className="mx-auto w-full max-w-[1200px] px-4 md:px-6 lg:px-8 pt-6 lg:pt-10 pb-16 flex flex-col gap-10 lg:gap-12">
-      {/* Baris kepala + filter 7/30 hari + Unduh CSV */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex flex-col gap-1">
-          <div className="flex items-baseline gap-3">
-            <h1 className="text-page-title text-ink">
-              Riwayat <span className="font-normal text-ink-2">energi</span>
-            </h1>
-            {isDemoMode ? (
-              <span className="text-[14px] text-ink-2">Data contoh</span>
-            ) : null}
-          </div>
-          <p className="text-[15px] text-ink-2">
-            Halaman ini untuk melihat pola energi harianmu selama 7 sampai 30
-            hari terakhir.
-          </p>
-        </div>
+    <div className="relative overflow-x-clip">
+      <div className="mx-auto w-full max-w-[1200px] px-4 md:px-6 lg:px-8 pt-6 lg:pt-10 pb-16 flex flex-col gap-8 lg:gap-10">
+        {/* Baris kepala + vektor skala-jam di ruang sepi samping judul + filter 7/30 + Unduh CSV */}
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-6 min-w-0">
+            <div className="flex flex-col gap-1 min-w-0">
+              <div className="flex items-baseline gap-3 flex-wrap">
+                <h1 className="text-page-title text-ink">
+                  Riwayat{" "}
+                  <span className="font-normal text-ink-2">energi</span>
+                </h1>
+                {isDemoMode ? (
+                  <span className="text-[14px] text-ink-2">Data contoh</span>
+                ) : null}
+              </div>
+              <p className="text-[15px] text-ink-2 max-w-[52ch]">
+                Pola energi harianmu selama 7 sampai 30 hari terakhir.
+              </p>
+            </div>
 
-        <div className="flex items-center justify-between sm:justify-end gap-2.5 w-full sm:w-auto">
-          <SegmentedControl<string>
-            ariaLabel="Rentang hari riwayat"
-            value={String(rangeDays)}
-            onChange={(val) => setRangeDays(val === "30" ? 30 : 7)}
-            options={[
-              { value: "7", label: "7 hari" },
-              { value: "30", label: "30 hari" },
-            ]}
-          />
-
-          <Button
-            variant="secondary"
-            onClick={handleExportCsv}
-            className="!h-11 !px-4 text-[14px] sm:text-[15px] shrink-0"
-          >
-            <Download
-              size={16}
-              strokeWidth={1.75}
-              absoluteStrokeWidth
-              aria-hidden="true"
+            {/* Vektor kreatif ruang sepi (DESIGN 4.9): skala-jam ringkas di samping judul, di luar wadah */}
+            <AccentVector
+              variant="skala-jam"
+              className="hidden xl:block w-[104px] shrink-0"
             />
-            <span>Unduh CSV</span>
-          </Button>
-        </div>
-      </div>
+          </div>
 
-      {/* =================================================================
-          BINTANG (FRONTEND 8.5 & DESIGN 12): PANGGUNG PETA ENERGI 7×24
-         ================================================================= */}
-      <Stage ariaLabel="Peta energi 7 hari kali 24 jam">
-        <div className="flex flex-col gap-5">
-          <div className="flex flex-wrap items-baseline justify-between gap-3">
-            <div className="flex flex-col gap-1">
-              <div className="flex items-baseline gap-2.5">
-                <span className="mono-slashed text-[14px] text-on-stage-2">
-                  01
-                </span>
+          <div className="flex items-center justify-between sm:justify-end gap-2.5 w-full sm:w-auto shrink-0">
+            <SegmentedControl<string>
+              ariaLabel="Rentang hari riwayat"
+              value={String(rangeDays)}
+              onChange={(val) => setRangeDays(val === "30" ? 30 : 7)}
+              options={[
+                { value: "7", label: "7 hari" },
+                { value: "30", label: "30 hari" },
+              ]}
+            />
+
+            <Button
+              variant="secondary"
+              onClick={handleExportCsv}
+              className="!h-11 !px-4 text-[14px] sm:text-[15px] shrink-0"
+            >
+              <Download
+                size={16}
+                strokeWidth={1.75}
+                absoluteStrokeWidth
+                aria-hidden="true"
+              />
+              <span>Unduh CSV</span>
+            </Button>
+          </div>
+        </div>
+
+        {/* =================================================================
+            BINTANG (12 kol): PANGGUNG PETA ENERGI 7×24 (M20 stagger + tooltip hover/ketuk)
+           ================================================================= */}
+        <Stage ariaLabel="Peta energi 7 hari kali 24 jam">
+          <div className="flex flex-col gap-5">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+              <div className="flex flex-col gap-1">
                 <h2 className="text-section-title text-on-stage">
                   Peta energi{" "}
                   <span className="font-normal text-on-stage-2">
                     7 hari terakhir
                   </span>
                 </h2>
+                {stats ? (
+                  <p className="text-[15px] text-on-stage-2 tabular">
+                    Hari terbaikmu:{" "}
+                    <strong className="font-medium text-on-stage">
+                      {formatShortDateId(stats.highest.log.log_date)} (
+                      {Math.round(stats.highest.sim.avgEnergy)}%)
+                    </strong>
+                    . Penguras terbesar: {stats.dominantLabel}.
+                  </p>
+                ) : null}
               </div>
-              {stats ? (
-                <p className="text-[15px] text-on-stage-2 tabular">
-                  Hari terbaikmu:{" "}
-                  <strong className="font-medium text-on-stage">
-                    {formatShortDateId(stats.highest.log.log_date)} (
-                    {Math.round(stats.highest.sim.avgEnergy)}%)
-                  </strong>
-                  . Penguras terbesar: {stats.dominantLabel}.
-                </p>
-              ) : null}
-            </div>
 
-            {/* Status sel aktif (hover desktop / ketuk mobile) */}
-            <div
-              aria-live="polite"
-              className="min-h-7 text-[14px] text-on-stage-2 tabular"
-            >
-              {hoveredCell ? (
-                <span className="text-on-stage font-medium">
-                  {formatShortDateId(hoveredCell.date)} ·{" "}
-                  {formatHour(hoveredCell.clock)} · {Math.round(hoveredCell.energy)}
-                  % · {hoveredCell.zoneLabel}
-                </span>
-              ) : (
-                <span>Arahkan atau ketuk kotak untuk rincian jam.</span>
-              )}
-            </div>
-          </div>
-
-          {/* Sumbu jam sejajar tepat di atas 24 kolom */}
-          <div className="flex flex-col gap-1.5">
-            <div className="flex items-center gap-2 sm:gap-3">
-              <span className="w-9 sm:w-12 shrink-0" aria-hidden="true" />
-              <div className="relative flex-1 h-5 text-[14px] text-on-stage-2 tabular">
-                {mapHourAxis
-                  .filter((h) => h.idx % 3 === 0)
-                  .map((h) => {
-                    const mobileVisible = h.idx % 6 === 0;
-                    const leftPct =
-                      h.idx === 0 ? 0 : ((h.idx + 0.5) / 24) * 100;
-                    return (
-                      <span
-                        key={h.idx}
-                        style={{ left: `${leftPct}%` }}
-                        className={`absolute top-0 whitespace-nowrap ${
-                          h.idx === 0 ? "" : "-translate-x-1/2"
-                        } ${mobileVisible ? "block" : "hidden md:block"}`}
-                      >
-                        {h.label}
-                      </span>
-                    );
-                  })}
-              </div>
-            </div>
-
-            {/* 7 baris hari × 24 kolom jam (M20 sapuan kolom) */}
-            <div
-              className="flex flex-col gap-1.5"
-              onMouseLeave={() => setHoveredCell(null)}
-            >
-              {lastSeven.map(({ log, sim }) => {
-                const isRowActive = hoveredCell?.date === log.log_date;
-                return (
-                  <div
-                    key={log.log_date}
-                    className={`flex items-center gap-2 sm:gap-3 rounded-[8px] py-0.5 transition-colors ${
-                      isRowActive ? "bg-stage-well" : ""
-                    }`}
-                  >
-                    <button
-                      type="button"
-                      onClick={() => setSelectedDate(log.log_date)}
-                      className="w-9 sm:w-12 text-left text-[14px] font-medium text-on-stage-2 hover:text-on-stage shrink-0 cursor-pointer tabular"
+              {/* Tooltip 4px terdedikasi (tanpa menutupi judul, nol geser tinggi layout) */}
+              <div
+                aria-live="polite"
+                className="min-h-[54px] flex items-center md:justify-end shrink-0"
+              >
+                <AnimatePresence mode="wait" initial={false}>
+                  {activeCell ? (
+                    <motion.div
+                      key={`${activeCell.date}-${activeCell.colIdx}`}
+                      role="status"
+                      initial={reduced ? false : { opacity: 0, y: 3 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={reduced ? undefined : { opacity: 0, y: -3 }}
+                      transition={
+                        reduced
+                          ? { duration: 0.01 }
+                          : { duration: 0.14, ease: EASE_OUT }
+                      }
+                      className="rounded-[4px] bg-surface text-ink border border-border shadow-float px-3.5 py-2 tabular"
                     >
-                      {formatDayShortId(log.log_date)}
-                    </button>
-                    <div className="flex-1 grid grid-cols-24 gap-[1px] sm:gap-[3px]">
-                      {sim.rows.map((r, colIdx) => {
-                        const zText =
-                          r.phase === "sleep" ? "Tidur" : ZONE_LABEL[r.zone];
-                        const isCrit =
-                          r.phase === "awake" && r.zone === "Kritis";
-                        const isLow =
-                          r.phase === "awake" && r.zone === "Rendah";
-                        return (
-                          <motion.button
-                            key={r.h}
-                            type="button"
-                            data-heatmap-cell="true"
-                            initial={reduced ? false : { opacity: 0 }}
-                            animate={{ opacity: 1 }}
-                            transition={
-                              reduced
-                                ? { duration: 0.01 }
-                                : {
-                                    duration: 0.16,
-                                    delay: colIdx * 0.014,
-                                    ease: EASE_OUT,
-                                  }
-                            }
-                            aria-label={`${formatShortDateId(log.log_date)} jam ${formatHour(r.clock)}, energi ${Math.round(r.energy)}%, ${zText}`}
-                            onMouseEnter={() =>
-                              setHoveredCell({
-                                date: log.log_date,
-                                clock: r.clock,
-                                energy: r.energy,
-                                zoneLabel: zText,
-                              })
-                            }
-                            onFocus={() =>
-                              setHoveredCell({
-                                date: log.log_date,
-                                clock: r.clock,
-                                energy: r.energy,
-                                zoneLabel: zText,
-                              })
-                            }
-                            onClick={() => setSelectedDate(log.log_date)}
-                            className={`relative h-5 sm:h-7 rounded-[3px] sm:rounded-[4px] cursor-pointer focus-visible:outline-2 focus-visible:outline-focus-stage ${stageCellClass(
-                              r.phase,
-                              r.zone,
-                            )}`}
-                          >
-                            {isCrit ? (
-                              <span
-                                aria-hidden="true"
-                                className="hidden sm:block pointer-events-none absolute bottom-1 left-1/2 -translate-x-1/2 w-[4px] h-[4px] rotate-45 bg-on-stage/90"
-                              />
-                            ) : isLow ? (
-                              <span
-                                aria-hidden="true"
-                                className="hidden sm:block pointer-events-none absolute bottom-1 left-1/2 -translate-x-1/2 w-2 h-[1.5px] rounded-full bg-on-stage-2/80"
-                              />
-                            ) : null}
-                          </motion.button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                );
-              })}
+                      <p className="text-[14px] font-medium text-ink whitespace-nowrap">
+                        {formatShortDateId(activeCell.date)} ·{" "}
+                        {formatHour(activeCell.clock)} ·{" "}
+                        {Math.round(activeCell.energy)}% ·{" "}
+                        {activeCell.zoneLabel}
+                      </p>
+                      <p className="text-[14px] text-ink-2">
+                        {activeCell.drainSummary}
+                      </p>
+                    </motion.div>
+                  ) : (
+                    <motion.p
+                      key="heatmap-hint"
+                      initial={reduced ? false : { opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      exit={reduced ? undefined : { opacity: 0 }}
+                      transition={
+                        reduced
+                          ? { duration: 0.01 }
+                          : { duration: 0.14, ease: EASE_OUT }
+                      }
+                      className="text-[14px] text-on-stage-2"
+                    >
+                      Arahkan atau ketuk kotak untuk rincian jam &amp; energi.
+                    </motion.p>
+                  )}
+                </AnimatePresence>
+              </div>
             </div>
-          </div>
 
-          {/* Legenda warna satu baris */}
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-stage-line text-[14px] text-on-stage-2">
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-              {[
-                { label: "Segar", cls: "bg-stage-segar" },
-                { label: "Cukup", cls: "bg-stage-cukup" },
-                { label: "Mulai lelah", cls: "bg-stage-lelah" },
-                { label: "Kehabisan", cls: "bg-accent" },
-                { label: "Tidur", cls: "cell-sleep-hatch" },
-              ].map((it) => (
-                <span
-                  key={it.label}
-                  className="inline-flex items-center gap-1.5 whitespace-nowrap"
-                >
-                  <span
-                    aria-hidden="true"
-                    className={`w-3 h-3 rounded-[3px] border border-stage-line ${it.cls}`}
-                  />
-                  <span>{it.label}</span>
-                </span>
-              ))}
-            </div>
-            <span>Klik baris hari untuk melihat rincian lengkap.</span>
-          </div>
-        </div>
-      </Stage>
+            {/* Area peta 7×24 */}
+            <div className="relative flex flex-col gap-1.5">
 
-      <hr className="border-t border-border" />
-
-      {/* =================================================================
-          AREA TREN & RINGKASAN: SPLIT 8/4 SEJAJAR IMPAS (`items-stretch`)
-         ================================================================= */}
-      <div className="grid grid-cols-4 md:grid-cols-8 lg:grid-cols-12 gap-6 items-stretch">
-        <div className="col-span-4 md:col-span-8 lg:col-span-8 flex flex-col">
-          <Panel id="tren-energi" className="flex-1 flex flex-col">
-            <div className="flex flex-col gap-4 flex-1 justify-between">
-              <div className="flex items-baseline justify-between gap-3">
-                <div className="flex items-baseline gap-2.5">
-                  <span className="mono-slashed text-[14px] text-ink-2">02</span>
-                  <h2 className="text-section-title text-ink">
-                    Tren energi{" "}
-                    <span className="font-normal text-ink-2">
-                      {rangeDays} hari
-                    </span>
-                  </h2>
+              {/* Sumbu jam sejajar tepat di atas 24 kolom */}
+              <div className="flex items-center gap-2 sm:gap-3">
+                <span className="w-9 sm:w-12 shrink-0" aria-hidden="true" />
+                <div className="relative flex-1 h-5 text-[14px] text-on-stage-2 tabular">
+                  {mapHourAxis
+                    .filter((h) => h.idx % 3 === 0)
+                    .map((h) => {
+                      const mobileVisible = h.idx % 6 === 0;
+                      const leftPct =
+                        h.idx === 0 ? 0 : ((h.idx + 0.5) / 24) * 100;
+                      return (
+                        <span
+                          key={h.idx}
+                          style={{ left: `${leftPct}%` }}
+                          className={`absolute top-0 whitespace-nowrap ${
+                            h.idx === 0 ? "" : "-translate-x-1/2"
+                          } ${mobileVisible ? "block" : "hidden md:block"}`}
+                        >
+                          {h.label}
+                        </span>
+                      );
+                    })}
                 </div>
               </div>
 
-              <LazyTrendChart data={trendData} />
+              {/* 7 baris hari × 24 kolom jam (M20 muncul bertahap saat masuk viewport) */}
+              <div
+                ref={heatmapContainerRef}
+                className="flex flex-col gap-1.5"
+                onMouseLeave={() => setActiveCell(null)}
+              >
+                {lastSeven.map(({ log, sim }, rowIdx) => {
+                  const isRowActive = highlightedDate === log.log_date;
+                  return (
+                    <div
+                      key={log.log_date}
+                      className={`flex items-center gap-2 sm:gap-3 rounded-[4px] py-0.5 transition-colors ${
+                        isRowActive ? "bg-stage-well" : ""
+                      }`}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => setSelectedDate(log.log_date)}
+                        title={`Buka rincian ${formatShortDateId(log.log_date)}`}
+                        className="w-9 sm:w-12 text-left text-[14px] font-medium text-on-stage-2 hover:text-on-stage shrink-0 cursor-pointer tabular"
+                      >
+                        {formatDayShortId(log.log_date)}
+                      </button>
+                      <div className="flex-1 grid grid-cols-24 gap-[1px] sm:gap-[3px]">
+                        {sim.rows.map((r, colIdx) => {
+                          const zText =
+                            r.phase === "sleep" ? "Tidur" : ZONE_LABEL[r.zone];
+                          const isCrit =
+                            r.phase === "awake" && r.zone === "Kritis";
+                          const isLow =
+                            r.phase === "awake" && r.zone === "Rendah";
+                          const isSelectedCell =
+                            activeCell?.date === log.log_date &&
+                            activeCell?.colIdx === colIdx;
+                          const drainStr =
+                            r.phase === "sleep"
+                              ? `Pengisian tidur +${Math.round(r.boost)}%`
+                              : topRowDrains(r)
+                                  .map((d) => `${d.label} −${Math.round(d.value)}`)
+                                  .join(" · ") || "Pengurasan ringan";
 
-              {stats ? (
-                <p className="text-[15px] text-ink-2 tabular pt-2 border-t border-border">
-                  Tertinggi{" "}
-                  <strong className="font-medium text-ink">
-                    {formatShortDateId(stats.highest.log.log_date)} (
-                    {Math.round(stats.highest.sim.avgEnergy)}%)
-                  </strong>{" "}
-                  · terendah{" "}
-                  <strong className="font-medium text-ink">
-                    {formatShortDateId(stats.lowest.log.log_date)} (
-                    {Math.round(stats.lowest.sim.avgEnergy)}%)
-                  </strong>
-                  .
-                </p>
-              ) : null}
+                          const cellInfo: ActiveCellInfo = {
+                            date: log.log_date,
+                            colIdx,
+                            clock: r.clock,
+                            energy: r.energy,
+                            zoneLabel: zText,
+                            drainSummary: drainStr,
+                          };
+
+                          return (
+                            <motion.button
+                              key={r.h}
+                              type="button"
+                              data-heatmap-cell="true"
+                              initial={
+                                reduced ? false : { opacity: 0, scale: 0.9 }
+                              }
+                              animate={
+                                heatmapInView || reduced
+                                  ? { opacity: 1, scale: 1 }
+                                  : { opacity: 0, scale: 0.9 }
+                              }
+                              transition={
+                                reduced
+                                  ? { duration: 0.01 }
+                                  : {
+                                      duration: 0.18,
+                                      delay: rowIdx * 0.03 + colIdx * 0.01,
+                                      ease: EASE_OUT,
+                                    }
+                              }
+                              aria-label={`${formatShortDateId(log.log_date)} jam ${formatHour(r.clock)}, energi ${Math.round(r.energy)}%, ${zText}`}
+                              onPointerEnter={(e) => {
+                                if (e.pointerType === "mouse") {
+                                  setActiveCell(cellInfo);
+                                }
+                              }}
+                              onFocus={() => setActiveCell(cellInfo)}
+                              onClick={() => {
+                                // Ketuk pertama pada sel memilih tooltip; ketuk ulang membuka detail hari
+                                if (isSelectedCell) {
+                                  setSelectedDate(log.log_date);
+                                } else {
+                                  setActiveCell(cellInfo);
+                                }
+                              }}
+                              className={`relative h-5 sm:h-7 rounded-[2px] cursor-pointer focus-visible:outline-2 focus-visible:outline-focus-stage ${
+                                isSelectedCell
+                                  ? "outline-2 outline-focus-stage z-10"
+                                  : ""
+                              } ${stageCellClass(r.phase, r.zone)}`}
+                            >
+                              {isCrit ? (
+                                <span
+                                  aria-hidden="true"
+                                  className="hidden sm:block pointer-events-none absolute bottom-1 left-1/2 -translate-x-1/2 w-[4px] h-[4px] rotate-45 bg-on-stage/90"
+                                />
+                              ) : isLow ? (
+                                <span
+                                  aria-hidden="true"
+                                  className="hidden sm:block pointer-events-none absolute bottom-1 left-1/2 -translate-x-1/2 w-2 h-[1.5px] rounded-full bg-on-stage-2/80"
+                                />
+                              ) : null}
+                            </motion.button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
-          </Panel>
-        </div>
 
-        {/* Kanan 4 kolom: 4 angka ringkas bertumpuk (2×2 di mobile) */}
-        <div className="col-span-4 md:col-span-8 lg:col-span-4 flex flex-col">
-          <Panel
-            id="ringkasan-angka"
-            className="flex-1 flex flex-col"
-          >
-            <div className="flex flex-col gap-4 flex-1 justify-between">
-              <div className="flex items-baseline gap-2.5">
-                <span className="mono-slashed text-[14px] text-ink-2">03</span>
+            {/* Legenda warna satu baris — kotak 2px (DESIGN 4.2) */}
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-stage-line text-[14px] text-on-stage-2">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                {[
+                  { label: "Segar", cls: "bg-stage-segar" },
+                  { label: "Cukup", cls: "bg-stage-cukup" },
+                  { label: "Mulai lelah", cls: "bg-stage-lelah" },
+                  { label: "Kehabisan", cls: "bg-accent" },
+                  { label: "Tidur", cls: "cell-sleep-hatch" },
+                ].map((it) => (
+                  <span
+                    key={it.label}
+                    className="inline-flex items-center gap-1.5 whitespace-nowrap"
+                  >
+                    <span
+                      aria-hidden="true"
+                      className={`w-3 h-3 rounded-[2px] border border-stage-line ${it.cls}`}
+                    />
+                    <span>{it.label}</span>
+                  </span>
+                ))}
+              </div>
+              <span>Klik nama hari untuk membuka rincian lengkap.</span>
+            </div>
+          </div>
+        </Stage>
+
+        {/* =================================================================
+            BARIS 2 (8+4 sejajar impas): TREN ENERGI + RINGKASAN PERIODE
+           ================================================================= */}
+        <section
+          aria-label="Tren dan ringkasan periode"
+          className="grid grid-cols-4 md:grid-cols-8 lg:grid-cols-12 gap-6 items-stretch"
+        >
+          <div className="col-span-4 md:col-span-8 lg:col-span-8 flex flex-col">
+            <Panel id="tren-energi" className="flex-1 flex flex-col">
+              <div className="flex flex-col gap-4 flex-1 justify-between">
+                <h2 className="text-section-title text-ink">
+                  Tren energi{" "}
+                  <span className="font-normal text-ink-2">
+                    {rangeDays} hari
+                  </span>
+                </h2>
+
+                <LazyTrendChart data={trendData} />
+
+                {stats ? (
+                  <p className="text-[15px] text-ink-2 tabular pt-3 border-t border-border">
+                    Tertinggi{" "}
+                    <strong className="font-medium text-ink">
+                      {formatShortDateId(stats.highest.log.log_date)} (
+                      {Math.round(stats.highest.sim.avgEnergy)}%)
+                    </strong>{" "}
+                    · terendah{" "}
+                    <strong className="font-medium text-ink">
+                      {formatShortDateId(stats.lowest.log.log_date)} (
+                      {Math.round(stats.lowest.sim.avgEnergy)}%)
+                    </strong>
+                    .
+                  </p>
+                ) : null}
+              </div>
+            </Panel>
+          </div>
+
+          <div className="col-span-4 md:col-span-8 lg:col-span-4 flex flex-col">
+            <Panel id="ringkasan-angka" className="flex-1 flex flex-col">
+              <div className="flex flex-col gap-4 flex-1 justify-between">
                 <h2 className="text-section-title text-ink">
                   Ringkasan{" "}
                   <span className="font-normal text-ink-2">periode</span>
                 </h2>
-              </div>
 
-              {stats ? (
-                <dl className="grid grid-cols-2 lg:grid-cols-1 divide-y divide-border tabular flex-1">
-                  <div className="py-3 first:pt-0 flex flex-col gap-0.5 pr-3 lg:pr-0">
-                    <dt className="text-[14px] text-ink-2">Rata-rata energi</dt>
-                    <dd className="font-display font-bold text-[34px] leading-tight text-ink">
-                      {Math.round(stats.avgE)}
-                      <span className="text-[20px] font-semibold">%</span>
-                    </dd>
-                  </div>
-                  <div className="py-3 flex flex-col gap-0.5 pl-3 lg:pl-0 border-l lg:border-l-0 border-border">
-                    <dt className="text-[14px] text-ink-2">Tidur rata-rata</dt>
-                    <dd className="font-display font-bold text-[34px] leading-tight text-ink">
-                      {formatNumberId(stats.avgSleep)}{" "}
-                      <span className="text-[18px] font-medium text-ink-2">
-                        jam
-                      </span>
-                    </dd>
-                  </div>
-                  <div className="py-3 flex flex-col gap-0.5 pr-3 lg:pr-0">
-                    <dt className="text-[14px] text-ink-2">Layar rata-rata</dt>
-                    <dd className="font-display font-bold text-[34px] leading-tight text-ink">
-                      {formatNumberId(stats.avgScreen)}{" "}
-                      <span className="text-[18px] font-medium text-ink-2">
-                        jam
-                      </span>
-                    </dd>
-                  </div>
-                  <div className="py-3 last:pb-0 flex flex-col gap-0.5 pl-3 lg:pl-0 border-l lg:border-l-0 border-border">
-                    <dt className="text-[14px] text-ink-2">Sesi pemulihan</dt>
-                    <dd className="font-display font-bold text-[34px] leading-tight text-ink">
-                      {stats.totalRecovery}
-                    </dd>
-                  </div>
-                </dl>
-              ) : null}
-            </div>
-          </Panel>
-        </div>
-      </div>
-
-      <hr className="border-t border-border" />
-
-      {/* =================================================================
-          KOLOM SEMPIT 760px: POLA MINGGU INI (FR-27)
-         ================================================================= */}
-      <div className="mx-auto w-full max-w-[780px]">
-        <Panel id="pola-mingguan">
-          <div className="flex flex-col gap-4">
-            <div className="flex items-baseline justify-between gap-3">
-              <div className="flex items-baseline gap-2.5">
-                <span className="mono-slashed text-[14px] text-ink-2">04</span>
-                <h2 className="text-section-title text-ink">
-                  Pola{" "}
-                  <span className="font-normal text-ink-2">minggu ini</span>
-                </h2>
-              </div>
-              {visiblePattern ? <SourceLabel source={patternSource} /> : null}
-            </div>
-
-            {lastSeven.length < 7 ? (
-              <p className="text-[15px] text-ink-2">
-                Pola mingguan muncul setelah 7 hari tercatat. Sekarang baru{" "}
-                {lastSeven.length} hari.
-              </p>
-            ) : patternLoading && !visiblePattern ? (
-              <div className="flex flex-col gap-3" aria-busy="true">
-                <div className="h-5 w-3/4 rounded-[6px] bg-band" />
-                <div className="h-5 w-2/3 rounded-[6px] bg-band" />
-                <div className="h-5 w-4/5 rounded-[6px] bg-band" />
-                <p className="text-[14px] text-ink-2">
-                  Menganalisis pola 7 hari…
-                </p>
-              </div>
-            ) : visiblePattern ? (
-              <div className="flex flex-col gap-4 max-w-[65ch]">
-                <ol className="flex flex-col gap-2.5 list-decimal pl-5 text-[16px] leading-[1.6] text-ink">
-                  {visiblePattern.patterns.map((p, idx) => (
-                    <li key={`${p.factor}-${idx}`}>
-                      <span className="font-medium">{p.factor}:</span>{" "}
-                      {formatIdDecimals(p.description)}
-                    </li>
-                  ))}
-                </ol>
-                <div className="pt-4 border-t border-border">
-                  <p className="text-[15px] font-medium text-ink">
-                    Coba minggu depan:{" "}
-                    {formatIdDecimals(visiblePattern.experiment.title)}
-                  </p>
-                  <p className="text-[15px] text-ink-2 mt-1 leading-[1.6]">
-                    {formatIdDecimals(visiblePattern.experiment.description)}
-                  </p>
-                </div>
-              </div>
-            ) : null}
-          </div>
-        </Panel>
-      </div>
-
-      <hr className="border-t border-border" />
-
-      {/* =================================================================
-          ARSIP HARIAN LEBAR PENUH (FR-30) + TAUTAN SOROTAN PETA + M19
-         ================================================================= */}
-      <LayoutGroup id="history-archive">
-        <Panel id="arsip-harian">
-          <div className="flex flex-col gap-4">
-            <div className="flex items-baseline gap-2.5">
-              <span className="mono-slashed text-[14px] text-ink-2">05</span>
-              <h2 className="text-section-title text-ink">
-                Arsip <span className="font-normal text-ink-2">harian</span>
-              </h2>
-            </div>
-
-            <ul className="divide-y divide-border">
-              {[...entries].reverse().map(({ log, sim }) => {
-                const isLinkedHover = hoveredCell?.date === log.log_date;
-                return (
-                  <li key={log.log_date}>
-                    <button
-                      type="button"
-                      onClick={() => setSelectedDate(log.log_date)}
-                      onMouseEnter={() =>
-                        setHoveredCell({
-                          date: log.log_date,
-                          clock: log.wake_hour,
-                          energy: sim.avgEnergy,
-                          zoneLabel: "Rata-rata harian",
-                        })
-                      }
-                      onMouseLeave={() => setHoveredCell(null)}
-                      className={`w-full min-h-14 py-3 flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 text-left px-3 -mx-3 rounded-[12px] cursor-pointer transition-colors ${
-                        isLinkedHover ? "bg-band" : "hover:bg-bg"
-                      }`}
-                    >
-                      <span className="text-[15px] font-medium text-ink w-28 shrink-0">
-                        {formatShortDateId(log.log_date)}
-                      </span>
-                      <motion.div
-                        layoutId={
-                          reduced
-                            ? undefined
-                            : `archive-battery-${log.log_date}`
-                        }
-                        transition={{
-                          type: "spring",
-                          stiffness: 260,
-                          damping: 28,
-                        }}
-                        className="inline-flex"
-                      >
-                        <MiniBattery result={sim} />
-                      </motion.div>
-                      <div className="flex items-center gap-4 ml-auto tabular text-[14px] text-ink-2">
-                        <span className="whitespace-nowrap">
-                          Rata-rata{" "}
-                          <strong className="font-medium text-ink">
-                            {Math.round(sim.avgEnergy)}%
-                          </strong>
-                        </span>
-                        <span className="whitespace-nowrap">
-                          Kesiapan tidur{" "}
-                          <strong className="font-medium text-ink">
-                            {Math.round(sim.sleepReadiness)}
-                          </strong>
-                        </span>
-                        <ChevronRight
-                          size={16}
-                          strokeWidth={1.75}
-                          absoluteStrokeWidth
-                          className="text-ink-2 shrink-0"
-                          aria-hidden="true"
+                {stats ? (
+                  <dl className="grid grid-cols-2 lg:grid-cols-1 divide-y divide-border tabular flex-1">
+                    <div className="py-3 first:pt-0 flex flex-col gap-0.5 pr-3 lg:pr-0">
+                      <dt className="text-[14px] text-ink-2">
+                        Rata-rata energi
+                      </dt>
+                      <dd className="font-display font-bold text-[34px] leading-tight text-ink">
+                        <RollingNumber
+                          value={String(Math.round(stats.avgE))}
+                          unit="%"
                         />
-                      </div>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
+                      </dd>
+                    </div>
+                    <div className="py-3 flex flex-col gap-0.5 pl-3 lg:pl-0 border-l lg:border-l-0 border-border">
+                      <dt className="text-[14px] text-ink-2">
+                        Tidur rata-rata
+                      </dt>
+                      <dd className="font-display font-bold text-[34px] leading-tight text-ink flex items-baseline gap-1.5">
+                        <RollingNumber
+                          value={formatNumberId(stats.avgSleep)}
+                        />
+                        <span className="text-[16px] font-medium text-ink-2">
+                          jam
+                        </span>
+                      </dd>
+                    </div>
+                    <div className="py-3 flex flex-col gap-0.5 pr-3 lg:pr-0">
+                      <dt className="text-[14px] text-ink-2">
+                        Layar rata-rata
+                      </dt>
+                      <dd className="font-display font-bold text-[34px] leading-tight text-ink flex items-baseline gap-1.5">
+                        <RollingNumber
+                          value={formatNumberId(stats.avgScreen)}
+                        />
+                        <span className="text-[16px] font-medium text-ink-2">
+                          jam
+                        </span>
+                      </dd>
+                    </div>
+                    <div className="py-3 last:pb-0 flex flex-col gap-0.5 pl-3 lg:pl-0 border-l lg:border-l-0 border-border">
+                      <dt className="text-[14px] text-ink-2">
+                        Sesi pemulihan
+                      </dt>
+                      <dd className="font-display font-bold text-[34px] leading-tight text-ink">
+                        <RollingNumber value={String(stats.totalRecovery)} />
+                      </dd>
+                    </div>
+                  </dl>
+                ) : null}
+              </div>
+            </Panel>
           </div>
-        </Panel>
+        </section>
 
-        {/* Sheet Detail Hari (FR-30) */}
-        <Sheet
-          open={selectedEntry !== null}
-          onOpenChange={(open) => {
-            if (!open) setSelectedDate(null);
-          }}
-          title={
-            selectedEntry
-              ? formatShortDateId(selectedEntry.log.log_date)
-              : "Detail hari"
-          }
-          maxWidthClass="sm:max-w-[720px]"
-        >
-          {selectedEntry ? (
-            <DayArchiveDetail
-              log={selectedEntry.log}
-              tasks={selectedEntry.dayTasks}
-              sim={selectedEntry.sim}
-            />
-          ) : null}
-        </Sheet>
-      </LayoutGroup>
+        {/* =================================================================
+            BARIS 3 (5+7 penuh 1200px): POLA MINGGU INI (sticky kiri) + ARSIP HARIAN (kanan)
+           ================================================================= */}
+        <LayoutGroup id="history-archive">
+          <section
+            aria-label="Pola mingguan dan arsip harian"
+            className="grid grid-cols-4 md:grid-cols-8 lg:grid-cols-12 gap-6 items-start"
+          >
+            {/* Kiri 5 kolom (sticky di desktop): Pola minggu ini (FR-27) */}
+            <div className="col-span-4 md:col-span-8 lg:col-span-5 lg:sticky lg:top-24">
+              <Panel id="pola-mingguan">
+                <div className="flex flex-col gap-4">
+                  <div className="flex items-baseline justify-between gap-3">
+                    <h2 className="text-section-title text-ink">
+                      Pola{" "}
+                      <span className="font-normal text-ink-2">minggu ini</span>
+                    </h2>
+                    {visiblePattern ? (
+                      <SourceLabel source={patternSource} />
+                    ) : null}
+                  </div>
+
+                  {lastSeven.length < 7 ? (
+                    <p className="text-[15px] text-ink-2 leading-[1.6]">
+                      Pola mingguan muncul setelah 7 hari tercatat. Sekarang
+                      baru {lastSeven.length} hari.
+                    </p>
+                  ) : patternLoading && !visiblePattern ? (
+                    <div className="flex flex-col gap-3" aria-busy="true">
+                      <div className="h-5 w-3/4 rounded-[4px] bg-band" />
+                      <div className="h-5 w-2/3 rounded-[4px] bg-band" />
+                      <div className="h-5 w-4/5 rounded-[4px] bg-band" />
+                      <p className="text-[14px] text-ink-2">
+                        Menganalisis pola 7 hari…
+                      </p>
+                    </div>
+                  ) : visiblePattern ? (
+                    <div className="flex flex-col gap-4">
+                      <ol className="flex flex-col gap-2.5 list-decimal pl-5 text-[15px] leading-[1.6] text-ink">
+                        {visiblePattern.patterns.map((p, idx) => (
+                          <li key={`${p.factor}-${idx}`}>
+                            <span className="font-medium">{p.factor}:</span>{" "}
+                            {formatIdDecimals(p.description)}
+                          </li>
+                        ))}
+                      </ol>
+                      <div className="pt-4 border-t border-border">
+                        <p className="text-[15px] font-medium text-ink">
+                          Coba minggu depan:{" "}
+                          {formatIdDecimals(visiblePattern.experiment.title)}
+                        </p>
+                        <p className="text-[15px] text-ink-2 mt-1 leading-[1.6]">
+                          {formatIdDecimals(
+                            visiblePattern.experiment.description,
+                          )}
+                        </p>
+                      </div>
+                    </div>
+                  ) : null}
+                </div>
+              </Panel>
+            </div>
+
+            {/* Kanan 7 kolom: Arsip harian dengan MiniBattery + sorotan tertaut + M19 */}
+            <div className="col-span-4 md:col-span-8 lg:col-span-7">
+              <Panel id="arsip-harian">
+                <div className="flex flex-col gap-4">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <h2 className="text-section-title text-ink">
+                      Arsip{" "}
+                      <span className="font-normal text-ink-2">
+                        {entries.length} hari
+                      </span>
+                    </h2>
+                  </div>
+
+                  <ul className="divide-y divide-border">
+                    {[...entries].reverse().map(({ log, sim }) => {
+                      const isLinkedHover = highlightedDate === log.log_date;
+                      return (
+                        <li key={log.log_date}>
+                          <button
+                            type="button"
+                            onClick={() => setSelectedDate(log.log_date)}
+                            onMouseEnter={() =>
+                              setHoveredArchiveDate(log.log_date)
+                            }
+                            onMouseLeave={() => setHoveredArchiveDate(null)}
+                            className={`w-full min-h-14 py-3 flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 text-left px-3 -mx-3 rounded-[4px] cursor-pointer transition-colors ${
+                              isLinkedHover ? "bg-band" : "hover:bg-bg"
+                            }`}
+                          >
+                            <span className="text-[15px] font-medium text-ink w-28 shrink-0">
+                              {formatShortDateId(log.log_date)}
+                            </span>
+                            <motion.div
+                              layoutId={
+                                reduced
+                                  ? undefined
+                                  : `archive-battery-${log.log_date}`
+                              }
+                              transition={{
+                                type: "spring",
+                                stiffness: 260,
+                                damping: 28,
+                              }}
+                              className="w-[144px] sm:w-[196px] shrink-0"
+                            >
+                              <MiniBattery result={sim} />
+                            </motion.div>
+                            <div className="flex items-center gap-4 ml-auto tabular text-[14px] text-ink-2">
+                              <span className="whitespace-nowrap">
+                                Rata-rata{" "}
+                                <strong className="font-medium text-ink">
+                                  {Math.round(sim.avgEnergy)}%
+                                </strong>
+                              </span>
+                              <span className="whitespace-nowrap hidden sm:inline">
+                                Tidur{" "}
+                                <strong className="font-medium text-ink">
+                                  {Math.round(sim.sleepReadiness)}
+                                </strong>
+                              </span>
+                              <ChevronRight
+                                size={16}
+                                strokeWidth={1.75}
+                                absoluteStrokeWidth
+                                className="text-ink-2 shrink-0"
+                                aria-hidden="true"
+                              />
+                            </div>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              </Panel>
+            </div>
+          </section>
+
+          {/* Sheet Detail Hari (FR-30) */}
+          <Sheet
+            open={selectedEntry !== null}
+            onOpenChange={(open) => {
+              if (!open) setSelectedDate(null);
+            }}
+            title={
+              selectedEntry
+                ? formatShortDateId(selectedEntry.log.log_date)
+                : "Detail hari"
+            }
+            maxWidthClass="sm:max-w-[720px]"
+          >
+            {selectedEntry ? (
+              <DayArchiveDetail
+                log={selectedEntry.log}
+                tasks={selectedEntry.dayTasks}
+                sim={selectedEntry.sim}
+              />
+            ) : null}
+          </Sheet>
+        </LayoutGroup>
+      </div>
     </div>
   );
 }
@@ -854,7 +994,7 @@ function DayArchiveDetail({
       <motion.div
         layoutId={reduced ? undefined : `archive-battery-${log.log_date}`}
         transition={{ type: "spring", stiffness: 260, damping: 28 }}
-        className="rounded-[18px] bg-stage p-4 sm:p-5 border border-stage-line"
+        className="rounded-[4px] bg-stage p-4 sm:p-5 border border-stage-line"
       >
         <Battery24
           result={sim}

@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Battery24 } from "@/components/battery/Battery24";
 import { Character, type CharacterExpression } from "@/components/battery/Character";
+import { HistoryClient } from "@/components/history/HistoryClient";
 import { LandingHero } from "@/components/landing/LandingHero";
 import { AmbientPlayer } from "@/components/recovery/AmbientPlayer";
 import { RecoveryClient } from "@/components/recovery/RecoveryClient";
@@ -17,9 +18,13 @@ import { Panel } from "@/components/ui/Panel";
 import { Stage } from "@/components/ui/Stage";
 import { ValueToken } from "@/components/ui/ValueToken";
 import { DEFAULT_SCENARIOS } from "@/lib/cms/fallback";
+import { generateDemoSeed } from "@/lib/demo/seed";
 import { simulate } from "@/lib/engine/engine";
+import { todayIsoWib } from "@/lib/format";
+import { useDayStore } from "@/lib/stores/dayStore";
 import { useProfileStore } from "@/lib/stores/profileStore";
 import { useStatusStore } from "@/lib/stores/statusStore";
+import { useTaskStore } from "@/lib/stores/taskStore";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({
@@ -75,6 +80,8 @@ afterEach(() => {
   cleanup();
   useStatusStore.setState({ user: null, syncStatus: "local", lastSyncedAt: null });
   useProfileStore.setState({ displayName: "" });
+  useDayStore.setState({ logs: {}, hasSavedFirstCheckin: false });
+  useTaskStore.setState({ tasks: [] });
 });
 
 describe("Komponen UI: Battery24 (FRONTEND.md 9.1)", () => {
@@ -217,6 +224,34 @@ describe("Komponen UI: AmbientPlayer (A7)", () => {
 
     expect(screen.getByText("Langkah 1 dari 4")).toBeTruthy();
     expect(screen.getByText("Tarik")).toBeTruthy();
+  });
+});
+
+describe("Komponen UI: HistoryClient (LANGKAH C)", () => {
+  it("keadaan kosong merender tokoh Malu + vektor skala-jam + ajakan Isi hari ini", () => {
+    const { container } = render(<HistoryClient />);
+
+    expect(container.querySelector('[data-accent-vector="skala-jam"]')).toBeTruthy();
+    expect(container.querySelector("clipPath")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Isi hari ini" })).toBeTruthy();
+  });
+
+  it("keadaan terisi merender peta 7x24 tanpa tokoh dan tooltip saat sel diketuk", () => {
+    const seed = generateDemoSeed(todayIsoWib());
+    useDayStore.setState({ logs: seed.logs, hasSavedFirstCheckin: true });
+    useTaskStore.setState({ tasks: seed.tasks });
+
+    const { container } = render(<HistoryClient />);
+
+    expect(container.querySelector('[data-accent-vector="skala-jam"]')).toBeTruthy();
+    // Tidak ada Character (tidak ada clipPath) di keadaan terisi
+    expect(container.querySelector("clipPath")).toBeNull();
+    const cells = container.querySelectorAll('[data-heatmap-cell="true"]');
+    expect(cells.length).toBe(168);
+
+    // Ketuk sel memunculkan tooltip jam & energi
+    fireEvent.click(cells[10]);
+    expect(screen.getByRole("status")).toBeTruthy();
   });
 });
 

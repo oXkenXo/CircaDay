@@ -52,6 +52,13 @@ Diperbarui di akhir setiap sesi kerja (manusia atau AI). Urutan: status ringkas 
 
 ## Log harian
 
+### 2026-12-14 (H2) — LANGKAH C: Epic `/history` (peta 7×24 stagger + tooltip, `skala-jam`, arsip `MiniBattery`, kosong `Malu`) — G0–G4 (2 putaran)
+- **Dikerjakan**:
+  - Memperbarui `src/components/history/HistoryClient.tsx` & `TrendChart.tsx`: memasang `<AccentVector variant="skala-jam" />` di samping judul; menghapus seluruh nomor indeks `01`–`05` & menyelaraskan radius ke `4px`/`2px`; menata ulang bagian bawah dari kotak sempit `780px` menjadi `5+7` (`Pola minggu ini` sticky kiri + `Arsip harian` dengan `MiniBattery` lebar tetap di kanan); memakai `RollingNumber` pada 4 angka ringkas; memicu stagger 168 sel lewat 1 `IntersectionObserver` tunggal + sel matte (CPU 4× naik `22,8 → 61,2 fps`); menempatkan tooltip `4px` di slot kanan atas panggung (nol tumpang tindih judul); 0 tokoh saat terisi & 1 tokoh `Malu` (`112px`) saat kosong.
+  - Menambah 2 unit test `HistoryClient` (kosong & terisi) di `src/components/components.test.tsx`.
+- **Verifikasi**: `npx tsc --noEmit` (0 error), `npx vitest run` (**133/133 lulus**), `npm run lint` (0 error/warning), `npm run build` (23/23 rute), audit statis (`HEX=0`, `DHTML=0`), Chrome CDP Putaran 2 (`skalaJamPresent: true`, `tooltipVisible: true`, `mainCharacters: 0` terisi / `1` kosong, `minFont: 14`, `overflow: 0` di 1440/375/360px, 4× CPU **`61,2 fps`**, `consoleErrors: []`). Brief, review, & media (`1,19 MB`, 6 screenshot + 2 GIF) di `docs/epics/EPIC/history*`.
+- **Next step**: BERHENTI untuk review pemilik atas LANGKAH C sebelum lanjut ke LANGKAH D (`/settings`, `/auth`, `/privacy`, `404`).
+
 ### 2026-12-14 (H2) — LANGKAH B: Epic `/recovery` (hitung mundur besar, tokoh terisi pelan, Napas kotak sinkron, vektor `orbit`, selesai `Lega` + `RollingNumber`) — G0–G4 (2 putaran)
 - **Dikerjakan**:
   - Memperbarui `src/components/recovery/RecoveryClient.tsx`: menghapus nomor indeks `01` dan menyatukan 2 paragraf subjudul jadi satu kalimat padat; menyelaraskan seluruh radius wadah/ikon/video ke `4px` (meter 10 sel `6px`/`3px`); memasang `<AccentVector variant="orbit" />` murni di ruang kosong luar panggung (DESIGN 4.9); menampilkan `Character` yang isinya naik pelan mengikuti progres sesi + hitung mundur besar `RollingNumber` + `"Langkah X dari Y"` di panggung sesi berjalan; menyinkronkan skala & bentuk `Napas kotak` pada semua 4 fase (`Tarik → Tahan → Buang → Tahan`); serta menggulirkan `RollingNumber` energi naik ke `Character` `Lega` + `batteryTerminal` + konfirmasi sensor mati (FR-12) di layar selesai.

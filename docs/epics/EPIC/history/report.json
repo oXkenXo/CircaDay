@@ -1,0 +1,55 @@
+{
+  "historyKosong1440": {
+    "innerWidth": 1440,
+    "scrollWidth": 1440,
+    "overflow": 0,
+    "skalaJamPresent": true,
+    "mainCharacters": 1,
+    "heatmapCells": 0,
+    "minFont": 14,
+    "sub14": []
+  },
+  "historyKosong375": {
+    "innerWidth": 375,
+    "scrollWidth": 375,
+    "overflow": 0,
+    "skalaJamPresent": true,
+    "mainCharacters": 1,
+    "heatmapCells": 0,
+    "minFont": 14,
+    "sub14": []
+  },
+  "tooltipVisible": true,
+  "historyTerisi1440": {
+    "innerWidth": 1440,
+    "scrollWidth": 1440,
+    "overflow": 0,
+    "skalaJamPresent": true,
+    "mainCharacters": 0,
+    "heatmapCells": 168,
+    "minFont": 14,
+    "sub14": []
+  },
+  "fps4xCpu1440": 61.2,
+  "historyTerisi375": {
+    "innerWidth": 375,
+    "scrollWidth": 375,
+    "overflow": 0,
+    "skalaJamPresent": true,
+    "mainCharacters": 0,
+    "heatmapCells": 168,
+    "minFont": 14,
+    "sub14": []
+  },
+  "history360": {
+    "innerWidth": 360,
+    "scrollWidth": 360,
+    "overflow": 0,
+    "skalaJamPresent": true,
+    "mainCharacters": 0,
+    "heatmapCells": 168,
+    "minFont": 14,
+    "sub14": []
+  },
+  "consoleErrors": []
+}

@@ -5,6 +5,14 @@ Format: tanggal · keputusan · alasan · dampak.
 
 ---
 
+### 2026-12-14 · LANGKAH C (`/history`): peta 7×24 matte 61fps, tooltip slot terdedikasi, `5+7` pola+arsip, `skala-jam` di judul
+- **Keputusan**:
+  1. **Satu `IntersectionObserver` & sel peta matte (`HistoryClient.tsx`)**: mengganti 168 `whileInView` observer & 168 animasi `.cell-sheen` pada peta 7×24 menjadi 1 observer tunggal + warna panggung matte (`bg-stage-*` + pembeda bentuk `◆`/`—`), menaikkan kinerja CPU 4× dari `22,8 fps` → **`61,2 fps`** sekaligus aman di jsdom.
+  2. **Komposisi penuh `12 → 8+4 → 5+7` tanpa kotak sempit**: mengganti kotak `780px` mengambang untuk `Pola minggu ini` menjadi split `5+7` (`Pola minggu ini` sticky kiri + `Arsip harian` dengan `MiniBattery` lebar tetap `144px`/`196px` di kanan), menghapus seluruh nomor indeks `01`–`05` dan menyelaraskan semua radius ke `4px`/`2px` (`TrendChart` tooltip = `4px`).
+  3. **Tooltip sel terdedikasi & tokoh hemat**: tooltip `4px` menempati slot `min-h-[54px]` di kanan kepala panggung (nol tutup judul, nol geser layout); 0 tokoh saat terisi, tepat 1 tokoh `Malu` (`112px`) saat kosong; `<AccentVector variant="skala-jam" />` (`104px`/`112px`) di ruang kosong samping judul.
+- **Alasan**: Memenuhi target kinerja G6 (`≥ 50 fps`), melarang kolom sempit mengambang, dan menjaga disiplin tokoh DESIGN 8.4 serta bentuk tegas 4.2.
+- **Dampak**: 133/133 unit test, `tsc --noEmit`, `eslint`, `next build` (23/23 rute), dan Chrome CDP Putaran 2 (`61,2 fps`, `mainCharacters: 0` terisi / `1` kosong, `overflow: 0`) hijau. Review & media (`1,19 MB`) di `docs/epics/EPIC/history-review.md` & `docs/epics/EPIC/history/`.
+
 ### 2026-12-14 · LANGKAH B (`/recovery`): tokoh terisi kontinu, Napas kotak sinkron 4 fase, vektor `orbit`, & layar selesai M9 + RollingNumber
 - **Keputusan**:
   1. **Tokoh terisi pelan saat sesi berjalan (`RecoveryClient.tsx`)**: menampilkan 1 `Character` di panggung sesi berjalan (`Stage` sudut terpotong 7+5) yang `fill`-nya naik kontinu mengikuti progres waktu seluruh langkah (`overallProgress`), disertai hitung mundur besar `RollingNumber` 52px dan status `"Langkah X dari Y"` (tanpa nomor indeks dekoratif `01`).

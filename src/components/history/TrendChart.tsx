@@ -66,7 +66,7 @@ export function TrendChart({ data }: { data: TrendPoint[] }) {
             contentStyle={{
               backgroundColor: "var(--surface)",
               borderColor: "var(--border)",
-              borderRadius: 12,
+              borderRadius: 4,
               color: "var(--ink)",
               fontSize: 14,
             }}
