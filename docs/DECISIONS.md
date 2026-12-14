@@ -5,6 +5,13 @@ Format: tanggal · keputusan · alasan · dampak.
 
 ---
 
+### 2026-12-14 · Epic E3 (/ Landing): `hideLegend` pada `Battery24` & perbandingan 3 tuas What-If jujur dari mesin
+- **Keputusan**:
+  1. Menambahkan prop opsional `hideLegend?: boolean` pada `Battery24.tsx` (default `false`) agar dua baterai bertumpuk pada `WhatIfComparison` (`stage-compare`) hanya menampilkan satu legenda utuh di bagian bawah panggung tanpa duplikasi.
+  2. Bagian 4 landing memakai hasil aktual `simulate(applyWhatIf(preset, ...))` dari mesin CircaDay untuk 3 tuas (`Kopi 13.00`, `HP off 22.00`, `Tidur 20 mnt`) dengan label singkat agar muat penuh tanpa scroll menyamping di `360px`.
+- **Alasan**: Mencegah duplikasi legenda, menghilangkan overflow mobile `459px`, dan menjaga 100% kejujuran angka dari mesin energi.
+- **Dampak**: Seluruh 5 breakpoint landing lulus `fitsFirstFold: true` dan `scrollWidth === innerWidth`.
+
 ### 2026-12-14 · Epic E2 (/hari-ini): normalisasi tampilan istilah zona & auto-resync DPR kanvas Character
 - **Keputusan**:
   1. `InsightPanel.tsx` menormalisasi tampilan kata legacy `"Kritis"` / `"Puncak"` / `"Stabil"` dari respons fallback menjadi `"Kehabisan"` / `"Segar"` / `"Cukup"` di lapisan tampilan UI tanpa mengubah kontrak JSON API atau unit test backend.

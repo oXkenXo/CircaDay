@@ -1,29 +1,32 @@
 "use client";
 
 import { MoveHorizontal } from "lucide-react";
-import { useReducedMotion } from "motion/react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { Battery24 } from "@/components/battery/Battery24";
 import { Character } from "@/components/battery/Character";
 import { markLandingSeen } from "@/components/landing/LandingTopBar";
+import { Button } from "@/components/ui/Button";
 import { RollingNumber } from "@/components/ui/RollingNumber";
-import { Slider } from "@/components/ui/Slider";
+import { Stage } from "@/components/ui/Stage";
 import { DEFAULT_SCENARIOS } from "@/lib/cms/fallback";
 import { applyWhatIf, simulate, zoneOf } from "@/lib/engine/engine";
-import { formatHour } from "@/lib/format";
+import { formatHour, ZONE_LABEL } from "@/lib/format";
+import { EASE_OUT } from "@/lib/motion";
 
 const PRESET = DEFAULT_SCENARIOS[0].payload;
 const BASE_LAST_COFFEE = 16;
 
 /**
- * Hero interaktif landing page (FRONTEND.md 8.0):
- * baterai 24 sel hidup dari mesin energi asli + 1 slider kopi terakhir.
- * Tidak menulis apa pun ke store pengguna.
+ * Hero interaktif landing page (FRONTEND.md 8.0 & DESIGN.md v2):
+ * - 12 kolom terbelah 5/7 di atas `bg` polos
+ * - Panggung gelap `stage-hero` (baterai 24 sel LED hidup + Character 600 bit + seret penanda kopi K9)
+ * - Tidak menulis apa pun ke store pengguna.
  */
 export function LandingHero() {
   const reduced = useReducedMotion();
-  const [coffeeHour, setCoffeeHour] = useState(BASE_LAST_COFFEE);
+  const [coffeeHour, setCoffeeHour] = useState<number>(BASE_LAST_COFFEE);
   const [noCoffee, setNoCoffee] = useState(false);
   const [hasDragged, setHasDragged] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
@@ -46,16 +49,20 @@ export function LandingHero() {
   const targetPct = Math.round(activeResult.energyAtBed);
   const displayedPct = headlineSettled || reduced ? targetPct : 100;
   const bedZone = zoneOf(activeResult.energyAtBed);
+  const isCritical = bedZone === "Kritis";
   const bedLabel = formatHour(PRESET.bedTime);
+  const deltaPoints = Math.round(
+    activeResult.energyAtBed - baseResult.energyAtBed,
+  );
 
-  // Momen pembuka: setelah sel mulai terisi, angka headline bergulir dari 100% ke 4%
+  // Urutan pembuka (DESIGN 9.3, <= 1,6 dtk, bisa diinterupsi kapan saja)
   useEffect(() => {
-    if (reduced) return;
-    const t = setTimeout(() => setHeadlineSettled(true), 320);
+    if (reduced || headlineSettled) return;
+    const t = setTimeout(() => setHeadlineSettled(true), 420);
     return () => clearTimeout(t);
-  }, [reduced]);
+  }, [reduced, headlineSettled]);
 
-  // Debounce 500ms untuk aria-live agar pembaca layar tidak dibanjiri saat geser
+  // Debounce 500ms untuk aria-live pembaca layar
   useEffect(() => {
     const t = setTimeout(() => {
       setLiveHeadline(
@@ -65,161 +72,238 @@ export function LandingHero() {
     return () => clearTimeout(t);
   }, [targetPct, bedLabel, activeResult.sleepReadiness]);
 
+  const handleCoffeeDrag = (hour: number | null) => {
+    setHeadlineSettled(true);
+    setHasDragged(true);
+    if (hour === null) {
+      setNoCoffee(true);
+    } else {
+      setNoCoffee(false);
+      setCoffeeHour(hour);
+    }
+  };
+
+  const handleToggleNoCoffee = () => {
+    setHeadlineSettled(true);
+    setHasDragged(true);
+    setNoCoffee((v) => !v);
+  };
+
   return (
     <section
       aria-labelledby="landing-h1"
-      className="bg-band min-h-[calc(100svh-64px)] border-b border-border flex items-center"
+      className="bg-bg min-h-[calc(100svh-56px)] sm:min-h-[calc(100svh-64px)] flex items-center"
     >
-      <div className="relative z-10 mx-auto w-full max-w-[1120px] px-4 md:px-6 lg:px-8 py-10 lg:py-14 flex flex-col gap-8">
-        {/* Teks pembuka */}
-        <div className="flex flex-col gap-4 max-w-[68ch]">
-          <h1 id="landing-h1" className="text-landing-h1 text-ink">
-            Lihat kapan energimu habis, sebelum benar-benar habis.
-          </h1>
-          <p className="text-[17px] leading-[1.6] text-ink-2 max-w-[52ch]">
-            CircaDay menghitung baterai energimu dari tidur, kopi, layar, dan
-            tugas. Geser jam kopinya, lihat bedanya.
-          </p>
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-3 pt-2">
+      <div className="mx-auto w-full max-w-[1200px] px-4 md:px-6 lg:px-8 py-4 sm:py-8 lg:py-10">
+        <div className="grid grid-cols-4 md:grid-cols-8 lg:grid-cols-12 gap-5 lg:gap-8 items-center">
+          {/* Kolom 1–5 (desktop): H1 + sub-judul + CTA utama */}
+          <div className="col-span-4 md:col-span-8 lg:col-span-5 flex flex-col gap-4 lg:gap-5">
+            <h1
+              id="landing-h1"
+              className="font-display font-bold text-[clamp(2.15rem,1.4rem+2.1vw,3.4rem)] leading-[1.08] tracking-[-0.03em] text-ink text-balance"
+            >
+              Lihat kapan energimu habis,{" "}
+              <span className="font-normal text-ink-2">
+                sebelum benar-benar habis.
+              </span>
+            </h1>
+
+            {/* Sub-judul tampil di desktop/tablet langsung di bawah H1 */}
+            <p className="hidden md:block text-[17px] leading-[1.6] text-ink-2 max-w-[44ch]">
+              CircaDay menghitung baterai energimu dari tidur, kopi, layar, dan
+              tugas. Geser jam kopinya, lihat bedanya.
+            </p>
+
+            {/* CTA desktop/tablet di sisi kiri */}
+            <div className="hidden md:flex flex-wrap items-center gap-x-6 gap-y-3 pt-1">
+              <Link
+                href="/hari-ini"
+                onClick={markLandingSeen}
+                className="btn-press btn-trim inline-flex items-center justify-center h-14 px-7 rounded-full bg-ink text-on-ink font-medium text-[17px] no-underline whitespace-nowrap"
+              >
+                Buka simulator
+              </Link>
+              <Link
+                href="/hari-ini?demo=1"
+                onClick={markLandingSeen}
+                className="inline-flex items-center min-h-11 text-[15px] font-medium text-ink link-clean whitespace-nowrap"
+              >
+                Lihat contoh hari yang melelahkan
+              </Link>
+            </div>
+          </div>
+
+          {/* Kolom 6–12 (desktop): Bintang = Panggung instrumen stage-hero */}
+          <div className="col-span-4 md:col-span-8 lg:col-span-7 min-w-0">
+            <Stage
+              ariaLabel="Simulator baterai contoh di halaman utama"
+              className="!p-5 sm:!p-7 lg:!p-8"
+            >
+              <div className="flex flex-col gap-4 sm:gap-5">
+                {/* Kepala panggung: Angka panggung + Kata zona + Tokoh 600 bit */}
+                <div className="flex items-start justify-between gap-4">
+                  <div className="min-w-0 flex-1 flex flex-col gap-1">
+                    <p className="text-stage-label text-on-stage-2">
+                      {noCoffee
+                        ? `Kalau tanpa kopi, saat tidur ${bedLabel}`
+                        : isModified
+                          ? `Kalau kopi jam ${formatHour(coffeeHour)}, saat tidur ${bedLabel}`
+                          : `Energimu saat tidur ${bedLabel}`}
+                    </p>
+
+                    <div className="flex items-baseline gap-3 flex-wrap">
+                      <span
+                        className={`text-stage-num ${
+                          isCritical ? "text-accent" : "text-on-stage"
+                        }`}
+                      >
+                        <RollingNumber
+                          value={String(displayedPct)}
+                          unit="%"
+                          zoneKey={bedZone}
+                        />
+                      </span>
+                      <span className="text-[18px] sm:text-[19px] font-medium leading-none text-on-stage">
+                        {ZONE_LABEL[bedZone]}
+                      </span>
+                    </div>
+
+                    <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 text-[14px] sm:text-[15px] text-on-stage-2 tabular pt-0.5">
+                      <span className="whitespace-nowrap">
+                        Kesiapan tidur{" "}
+                        <strong className="font-medium text-on-stage">
+                          {Math.round(activeResult.sleepReadiness)}
+                        </strong>
+                      </span>
+                      <AnimatePresence initial={false}>
+                        {isModified ? (
+                          <motion.span
+                            key="hero-delta"
+                            initial={reduced ? false : { opacity: 0, x: -4 }}
+                            animate={{ opacity: 1, x: 0 }}
+                            exit={reduced ? undefined : { opacity: 0 }}
+                            transition={
+                              reduced
+                                ? { duration: 0.01 }
+                                : { duration: 0.18, ease: EASE_OUT }
+                            }
+                            className="text-stage-segar font-medium"
+                          >
+                            {deltaPoints >= 0
+                              ? `Naik ${deltaPoints} poin dari ${Math.round(baseResult.energyAtBed)}%.`
+                              : `Turun ${Math.abs(deltaPoints)} poin dari ${Math.round(baseResult.energyAtBed)}%.`}
+                          </motion.span>
+                        ) : null}
+                      </AnimatePresence>
+                    </div>
+
+                    <span className="sr-only" aria-live="polite">
+                      {liveHeadline}
+                    </span>
+                  </div>
+
+                  {/* Tokoh baterai reaktif di panggung */}
+                  <div className="shrink-0">
+                    <div className="hidden sm:block">
+                      <Character
+                        zone={bedZone}
+                        fill={activeResult.energyAtBed}
+                        size={128}
+                        followCursor
+                        breathing
+                        onStage
+                      />
+                    </div>
+                    <div className="sm:hidden">
+                      <Character
+                        zone={bedZone}
+                        fill={activeResult.energyAtBed}
+                        size={80}
+                        breathing
+                        onStage
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Baterai 24 sel LED + penanda kopi yang bisa diseret langsung (K9) */}
+                <Battery24
+                  result={baseResult}
+                  compareResult={isModified ? activeResult : undefined}
+                  bedTime={PRESET.bedTime}
+                  screenOffTime={PRESET.screenOffTime}
+                  lastCaffeineTime={noCoffee ? null : coffeeHour}
+                  whatIfActive
+                  variant="stage-hero"
+                  animateEntrance
+                  isDragging={isDragging}
+                  onCoffeeChange={handleCoffeeDrag}
+                  onDragStateChange={setIsDragging}
+                />
+
+                {/* Baris kontrol kopi ringkas + petunjuk seret yang hilang setelah disentuh */}
+                <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 pt-3 border-t border-stage-line">
+                  <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[14px] text-on-stage-2 min-w-0">
+                    <AnimatePresence initial={false} mode="popLayout">
+                      {!hasDragged ? (
+                        <motion.span
+                          key="drag-hint"
+                          initial={reduced ? false : { opacity: 0 }}
+                          animate={{ opacity: 1 }}
+                          exit={reduced ? undefined : { opacity: 0 }}
+                          transition={{ duration: 0.18, ease: EASE_OUT }}
+                          className="inline-flex items-center gap-1.5 font-medium text-on-stage shrink-0"
+                        >
+                          <MoveHorizontal
+                            size={16}
+                            strokeWidth={1.75}
+                            absoluteStrokeWidth
+                            aria-hidden="true"
+                          />
+                          <span>Coba geser</span>
+                        </motion.span>
+                      ) : null}
+                    </AnimatePresence>
+                    <span className="text-[14px] text-on-stage-2">
+                      Contoh: tidur 5 jam, kopi sore, layar larut.
+                    </span>
+                  </div>
+
+                  <Button
+                    variant="toggle"
+                    surface="stage"
+                    active={noCoffee}
+                    onClick={handleToggleNoCoffee}
+                    className="!h-10 !px-4 text-[14px] shrink-0"
+                  >
+                    Tanpa kopi
+                  </Button>
+                </div>
+              </div>
+            </Stage>
+          </div>
+
+          {/* Mobile: CTA penuh lebar langsung di bawah instrumen + sub-judul di bawahnya */}
+          <div className="md:hidden col-span-4 flex flex-col gap-3 pt-1">
             <Link
               href="/hari-ini"
               onClick={markLandingSeen}
-              className="btn-press btn-trim inline-flex items-center justify-center h-14 px-7 rounded-full bg-ink text-on-ink font-medium text-[16px] no-underline whitespace-nowrap"
+              className="btn-press btn-trim inline-flex items-center justify-center w-full h-14 px-7 rounded-full bg-ink text-on-ink font-medium text-[17px] no-underline whitespace-nowrap"
             >
               Buka simulator
             </Link>
-            <Link
-              href="/hari-ini?demo=1"
-              onClick={markLandingSeen}
-              className="inline-flex items-center min-h-11 text-[15px] font-medium text-ink link-clean"
-            >
-              Lihat contoh hari yang melelahkan
-            </Link>
-          </div>
-        </div>
-
-        {/* Tokoh + headline hidup + baterai 24 sel interaktif */}
-        <div className="flex flex-col gap-5 pt-2">
-          <div className="flex items-center gap-5 sm:gap-7">
-            <div className="shrink-0">
-              <div className="hidden md:block">
-                <Character
-                  zone={bedZone}
-                  fill={activeResult.energyAtBed}
-                  size={160}
-                  followCursor
-                />
-              </div>
-              <div className="md:hidden">
-                <Character
-                  zone={bedZone}
-                  fill={activeResult.energyAtBed}
-                  size={96}
-                />
-              </div>
-            </div>
-
-            <div className="flex flex-col gap-1.5 min-w-0">
-              <p className="text-page-title text-ink">
-                Energimu tinggal{" "}
-                <span className="text-accent-text tabular">
-                  <RollingNumber value={`${displayedPct}%`} />
-                </span>{" "}
-                saat tidur jam {bedLabel}
-              </p>
-              <p className="text-[15px] text-ink-2 tabular">
-                Kesiapan tidur{" "}
-                <span className="font-medium text-ink">
-                  {Math.round(activeResult.sleepReadiness)}
-                </span>
-                {isModified ? (
-                  <>
-                    {" "}
-                    ·{" "}
-                    <span>
-                      Sebelumnya {Math.round(baseResult.energyAtBed)}% (kesiapan{" "}
-                      {Math.round(baseResult.sleepReadiness)})
-                    </span>
-                  </>
-                ) : null}
-              </p>
-              <span className="sr-only" aria-live="polite">
-                {liveHeadline}
-              </span>
-            </div>
-          </div>
-
-          <Battery24
-            result={baseResult}
-            compareResult={isModified ? activeResult : undefined}
-            bedTime={PRESET.bedTime}
-            screenOffTime={PRESET.screenOffTime}
-            variant="hero"
-            animateEntrance
-            isDragging={isDragging}
-          />
-
-          {/* Satu slider interaktif: Kopi terakhir jam */}
-          <div className="rounded-[16px] bg-surface border border-border px-4 sm:px-6 py-4 flex flex-col gap-3">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex flex-wrap items-center gap-3">
-                <span className="text-[15px] font-medium text-ink">
-                  Kopi terakhir jam
-                </span>
-                <span className="text-[16px] font-medium text-ink tabular">
-                  {noCoffee ? "Tanpa kopi" : formatHour(coffeeHour)}
-                </span>
-                {!hasDragged ? (
-                  <span className="inline-flex items-center gap-1.5 text-[14px] text-ink-2">
-                    <MoveHorizontal
-                      className="w-4 h-4"
-                      strokeWidth={1.75}
-                      aria-hidden="true"
-                    />
-                    Coba geser
-                  </span>
-                ) : null}
-              </div>
-
-              <button
-                type="button"
-                aria-pressed={noCoffee}
-                onClick={() => {
-                  setNoCoffee((v) => !v);
-                  setHasDragged(true);
-                }}
-                className={`btn-press h-10 px-4 rounded-full border text-[14px] font-medium cursor-pointer ${
-                  noCoffee
-                    ? "bg-ink text-on-ink border-ink"
-                    : "bg-surface text-ink border-border"
-                }`}
+            <div className="flex items-center justify-between gap-3">
+              <Link
+                href="/hari-ini?demo=1"
+                onClick={markLandingSeen}
+                className="inline-flex items-center min-h-11 text-[15px] font-medium text-ink link-clean"
               >
-                Tanpa kopi
-              </button>
+                Lihat contoh hari yang melelahkan
+              </Link>
             </div>
-
-            <div className={noCoffee ? "opacity-45" : ""}>
-              <Slider
-                id="landing-coffee-slider"
-                label="Kopi terakhir jam"
-                value={coffeeHour}
-                min={11}
-                max={20}
-                step={0.5}
-                valueText={noCoffee ? "Tanpa kopi" : formatHour(coffeeHour)}
-                hideHeader
-                onChange={(val) => {
-                  if (noCoffee) setNoCoffee(false);
-                  setCoffeeHour(val);
-                  setHasDragged(true);
-                  setIsDragging(true);
-                }}
-                onCommit={() => setIsDragging(false)}
-              />
-            </div>
-
-            <p className="text-[14px] text-ink-2">
-              Contoh: hari dengan tidur 5 jam, kopi sore, dan HP sampai larut.
+            <p className="text-[15px] leading-[1.6] text-ink-2 pt-1">
+              CircaDay menghitung baterai energimu dari tidur, kopi, layar, dan
+              tugas. Geser jam kopinya, lihat bedanya.
             </p>
           </div>
         </div>

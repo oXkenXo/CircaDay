@@ -1,21 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { MiniBattery } from "@/components/battery/Battery24";
+import { Character } from "@/components/battery/Character";
 import { AnnotatedBattery } from "@/components/landing/AnnotatedBattery";
+import { EnergyBalance } from "@/components/landing/EnergyBalance";
 import { LandingCtaButton } from "@/components/landing/LandingCtaButton";
 import { LandingHero } from "@/components/landing/LandingHero";
 import { LandingTopBar } from "@/components/landing/LandingTopBar";
 import { PrivacyDiagram } from "@/components/landing/PrivacyDiagram";
+import { WhatIfComparison } from "@/components/landing/WhatIfComparison";
 import { LandscapeBackdrop } from "@/components/ui/LandscapeBackdrop";
-import {
-  DEFAULT_RECOVERY_PROTOCOLS,
-  DEFAULT_SCENARIOS,
-} from "@/lib/cms/fallback";
-import {
-  applyWhatIf,
-  DEFAULT_CONSTANTS,
-  simulate,
-} from "@/lib/engine/engine";
+import { SectionDivider } from "@/components/ui/SectionDivider";
 
 export const metadata: Metadata = {
   title: "CircaDay — Simulator baterai energi 24 jam",
@@ -30,101 +24,11 @@ export const metadata: Metadata = {
   },
 };
 
-function scaleToCells(value: number, maxRef: number): number {
-  return Math.min(4, Math.max(1, Math.round((value / maxRef) * 4)));
-}
-
-function MiniFactorCells({
-  filled,
-  tone,
-}: {
-  filled: number;
-  tone: "drain" | "fill";
-}) {
-  const fillClass = tone === "drain" ? "bg-cell-habis border-accent-text/40" : "bg-cell-segar border-ink/20";
-  return (
-    <span
-      className="inline-flex items-center gap-1 shrink-0"
-      aria-label={`Pengaruh ${filled} dari 4`}
-    >
-      {[1, 2, 3, 4].map((idx) => (
-        <span
-          key={idx}
-          aria-hidden="true"
-          className={`w-3.5 h-5 rounded-[3px] border ${
-            idx <= filled ? fillClass : "bg-bg border-border"
-          }`}
-        />
-      ))}
-    </span>
-  );
-}
-
 /**
- * Halaman Landing `/` (FRONTEND.md 8.0):
- * Server Component dengan hanya hero sebagai Client Component.
- * Semua angka perbandingan dihitung langsung dari mesin energi saat build.
+ * Halaman Landing `/` (FRONTEND.md 8.0 & DESIGN.md v2):
+ * Ritme bergantian: hero 5/7 → lebar penuh `surface` → neraca 4/8 sticky → puncak `band` perbandingan → kolom sempit privasi → penutup bukit + tokoh 96px.
  */
 export default function LandingPage() {
-  const preset = DEFAULT_SCENARIOS[0].payload;
-  const baseSim = simulate(preset);
-  const shiftedSim = simulate(applyWhatIf(preset, { lastCaffeineTime: 13 }));
-
-  const c = DEFAULT_CONSTANTS;
-  const avgRecoveryBoost =
-    DEFAULT_RECOVERY_PROTOCOLS.reduce((sum, p) => sum + p.energy_boost, 0) /
-    DEFAULT_RECOVERY_PROTOCOLS.length;
-
-  const drainFactors = [
-    {
-      name: "Kurang tidur",
-      desc: "Setiap jam kurang dari target langsung menurunkan kapasitas awal baterai sejak bangun.",
-      level: scaleToCells(c.k_tidur * 3, 30),
-    },
-    {
-      name: "Layar sampai larut",
-      desc: "Durasi layar panjang menguras pelan tiap jam dan menekan kesiapan tidur di malam hari.",
-      level: scaleToCells(c.w_layar * c.I_layar.tinggi * 10 + c.P_layar_0 / 2, 30),
-    },
-    {
-      name: "Tugas berat",
-      desc: "Pekerjaan dengan beban fokus tinggi mengambil daya lebih besar daripada tugas ringan.",
-      level: scaleToCells(c.w_tugas.heavy * 2, 20),
-    },
-    {
-      name: "Ruangan bising",
-      desc: "Suara latar yang keras menambah beban kognitif pada jam saat kamu bekerja.",
-      level: scaleToCells(c.P_bising.Bising * c.dur_bising, 18),
-    },
-  ];
-
-  const fillFactors = [
-    {
-      name: "Tidur cukup",
-      desc: "Memenuhi target tidur membuat pagi dimulai dari daya penuh tanpa utang energi.",
-      level: scaleToCells(c.R_tidur * 8, 100),
-      note: null,
-    },
-    {
-      name: "Tidur siang",
-      desc: "Istirahat pendek di tengah hari meredam penurunan alami di sore hari.",
-      level: scaleToCells(c.R_nap_max, 24),
-      note: null,
-    },
-    {
-      name: "Sesi pemulihan 30 detik",
-      desc: "Peregangan leher, senam mata, atau napas kotak memberi dorongan daya singkat.",
-      level: scaleToCells(avgRecoveryBoost, 40),
-      note: null,
-    },
-    {
-      name: "Kopi (sementara)",
-      desc: "Menahan kantuk dalam waktu dekat, tetapi sisa kafein di malam hari mengganggu tidur.",
-      level: scaleToCells(c.cap_kafein * 3, 24),
-      note: "naik, lalu turun lagi",
-    },
-  ];
-
   return (
     <div className="min-h-screen flex flex-col bg-bg text-ink">
       <a
@@ -137,141 +41,122 @@ export default function LandingPage() {
       <LandingTopBar />
 
       <main id="isi" className="flex-1 flex flex-col">
-        {/* 1. Hero interaktif */}
+        {/* 1. Hero 5/7 dengan panggung instrumen stage-hero */}
         <LandingHero />
 
-        {/* 2. Satu hari, 24 sel */}
+        <div className="mx-auto w-full max-w-[1200px] px-4 md:px-6 lg:px-8">
+          <SectionDivider variant="ticks" accentDot />
+        </div>
+
+        {/* 2. Satu hari, 24 sel (lebar penuh surface + stage-annotated) */}
         <section
           id="cara-kerja"
           aria-labelledby="sec-24sel"
-          className="mx-auto w-full max-w-[1120px] px-4 md:px-6 lg:px-8 py-14 lg:py-20 flex flex-col gap-6"
+          className="bg-surface border-y border-border py-16 lg:py-24"
         >
-          <div className="flex flex-col gap-2 max-w-[60ch]">
-            <h2 id="sec-24sel" className="text-page-title text-ink">
-              Satu hari, 24 sel
-            </h2>
-            <p className="text-[16px] text-ink-2">
-              Tidak perlu membaca grafik rumit. Satu batang baterai merangkum
-              seluruh harimu dari jam bangun sampai tidur lagi.
-            </p>
+          <div className="mx-auto w-full max-w-[1200px] px-4 md:px-6 lg:px-8 flex flex-col gap-8">
+            <div className="grid grid-cols-4 md:grid-cols-8 lg:grid-cols-12 gap-6 items-end">
+              <div className="col-span-4 md:col-span-8 lg:col-span-6 flex flex-col gap-2">
+                <div className="flex items-baseline gap-2.5">
+                  <span className="mono-slashed text-[14px] text-ink-2">01</span>
+                  <h2 id="sec-24sel" className="text-page-title text-ink">
+                    Satu hari,{" "}
+                    <span className="font-normal text-ink-2">24 sel</span>
+                  </h2>
+                </div>
+                <p className="text-[16px] leading-[1.6] text-ink-2 max-w-[56ch]">
+                  Tidak perlu membaca grafik rumit. Satu batang baterai
+                  merangkum seluruh harimu dari jam bangun sampai tidur lagi.
+                </p>
+              </div>
+            </div>
+
+            <AnnotatedBattery />
           </div>
-          <AnnotatedBattery />
         </section>
 
-        {/* 3. Yang menguras dan mengisi energimu */}
+        <div className="mx-auto w-full max-w-[1200px] px-4 md:px-6 lg:px-8 py-4">
+          <SectionDivider variant="wave" />
+        </div>
+
+        {/* 3. Neraca energi (4/8 sticky desktop, semua nilai dari DEFAULT_CONSTANTS) */}
         <section
           aria-labelledby="sec-faktor"
-          className="mx-auto w-full max-w-[1120px] px-4 md:px-6 lg:px-8 py-12 lg:py-16 flex flex-col gap-6 border-t border-border"
+          className="mx-auto w-full max-w-[1200px] px-4 md:px-6 lg:px-8 py-12 lg:py-20"
         >
-          <h2 id="sec-faktor" className="text-page-title text-ink">
-            Yang menguras dan mengisi energimu
-          </h2>
+          <div className="grid grid-cols-4 md:grid-cols-8 lg:grid-cols-12 gap-8 items-start">
+            <div className="col-span-4 md:col-span-8 lg:col-span-4 lg:sticky lg:top-24 flex flex-col gap-3">
+              <div className="flex items-baseline gap-2.5">
+                <span className="mono-slashed text-[14px] text-ink-2">02</span>
+                <h2 id="sec-faktor" className="text-page-title text-ink">
+                  Yang menguras{" "}
+                  <span className="font-normal text-ink-2">
+                    dan mengisi energimu
+                  </span>
+                </h2>
+              </div>
+              <p className="text-[16px] leading-[1.6] text-ink-2 max-w-[40ch]">
+                Setiap faktor dihitung proporsional dari konstanta mesin energi
+                CircaDay, bukan perkiraan kasar.
+              </p>
+            </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <article className="rounded-[16px] bg-surface border border-border p-5 md:p-6 flex flex-col gap-4">
-              <h3 className="text-section-title text-ink">Menguras</h3>
-              <ul className="divide-y divide-border">
-                {drainFactors.map((item) => (
-                  <li key={item.name} className="py-3.5 first:pt-0 last:pb-0 flex flex-col gap-1">
-                    <div className="flex items-center justify-between gap-4">
-                      <span className="text-[16px] font-medium text-ink">
-                        {item.name}
-                      </span>
-                      <MiniFactorCells filled={item.level} tone="drain" />
-                    </div>
-                    <p className="text-[15px] text-ink-2">{item.desc}</p>
-                  </li>
-                ))}
-              </ul>
-            </article>
-
-            <article className="rounded-[16px] bg-surface border border-border p-5 md:p-6 flex flex-col gap-4">
-              <h3 className="text-section-title text-ink">Mengisi</h3>
-              <ul className="divide-y divide-border">
-                {fillFactors.map((item) => (
-                  <li key={item.name} className="py-3.5 first:pt-0 last:pb-0 flex flex-col gap-1">
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                      <span className="text-[16px] font-medium text-ink">
-                        {item.name}
-                      </span>
-                      <div className="flex items-center gap-2.5">
-                        <MiniFactorCells filled={item.level} tone="fill" />
-                        {item.note ? (
-                          <span className="text-[13px] text-ink-2">
-                            {item.note}
-                          </span>
-                        ) : null}
-                      </div>
-                    </div>
-                    <p className="text-[15px] text-ink-2">{item.desc}</p>
-                  </li>
-                ))}
-              </ul>
-            </article>
+            <div className="col-span-4 md:col-span-8 lg:col-span-8">
+              <EnergyBalance />
+            </div>
           </div>
         </section>
 
-        {/* 4. Gimana kalau (perbandingan nyata dari mesin saat build) */}
+        <div className="mx-auto w-full max-w-[1200px] px-4 md:px-6 lg:px-8 py-4">
+          <SectionDivider variant="notch" />
+        </div>
+
+        {/* 4. Satu perubahan kecil, malamnya beda (puncak halaman di pita band) */}
         <section
           aria-labelledby="sec-whatif"
-          className="mx-auto w-full max-w-[1120px] px-4 md:px-6 lg:px-8 py-12 lg:py-16 flex flex-col gap-6 border-t border-border"
+          className="bg-band border-y border-border py-16 lg:py-24"
         >
-          <h2 id="sec-whatif" className="text-page-title text-ink">
-            Satu perubahan kecil, malamnya beda
-          </h2>
-
-          <div className="rounded-[16px] bg-surface border border-border p-5 md:p-6 flex flex-col divide-y divide-border">
-            <div className="py-4 first:pt-0 flex flex-col md:flex-row md:items-center justify-between gap-3">
-              <span className="text-[16px] font-medium text-ink md:w-56 shrink-0">
-                Hari ini
-              </span>
-              <MiniBattery result={baseSim} />
-              <span className="text-[15px] text-ink-2 tabular md:text-right md:ml-auto">
-                <strong className="font-medium text-accent-text">
-                  {Math.round(baseSim.energyAtBed)}%
-                </strong>{" "}
-                saat tidur · kesiapan{" "}
-                <strong className="font-medium text-ink">
-                  {Math.round(baseSim.sleepReadiness)}
-                </strong>
-              </span>
+          <div className="mx-auto w-full max-w-[1200px] px-4 md:px-6 lg:px-8 flex flex-col gap-8">
+            <div className="flex flex-col gap-2 max-w-[60ch]">
+              <div className="flex items-baseline gap-2.5">
+                <span className="mono-slashed text-[14px] text-ink-2">03</span>
+                <h2 id="sec-whatif" className="text-page-title text-ink">
+                  Satu perubahan kecil,{" "}
+                  <span className="font-normal text-ink-2">malamnya beda</span>
+                </h2>
+              </div>
+              <p className="text-[16px] leading-[1.6] text-ink-2">
+                Bandingkan contoh hari yang sama sebelum dan sesudah menggeser
+                satu kebiasaan.
+              </p>
             </div>
 
-            <div className="py-4 last:pb-0 flex flex-col md:flex-row md:items-center justify-between gap-3">
-              <span className="text-[16px] font-medium text-ink md:w-56 shrink-0">
-                Kalau kopi jam 1 siang
-              </span>
-              <MiniBattery result={baseSim} compareResult={shiftedSim} />
-              <span className="text-[15px] text-ink-2 tabular md:text-right md:ml-auto">
-                <strong className="font-medium text-ink">
-                  {Math.round(shiftedSim.energyAtBed)}%
-                </strong>{" "}
-                saat tidur · kesiapan{" "}
-                <strong className="font-medium text-ink">
-                  {Math.round(shiftedSim.sleepReadiness)}
-                </strong>
-              </span>
-            </div>
+            <WhatIfComparison />
           </div>
-
-          <p className="text-[14px] text-ink-2">
-            Sel bergaris putus menandai jam yang membaik. Angka dari mesin
-            CircaDay untuk contoh hari yang sama.
-          </p>
         </section>
 
-        {/* 5. Privasi & AI fallback */}
+        <div className="mx-auto w-full max-w-[1200px] px-4 md:px-6 lg:px-8 py-4">
+          <SectionDivider variant="ticks" />
+        </div>
+
+        {/* 5. Privasi & AI fallback (kolom sempit 760px) */}
         <section
           aria-labelledby="sec-privasi"
-          className="mx-auto w-full max-w-[1120px] px-4 md:px-6 lg:px-8 py-12 lg:py-16 flex flex-col gap-6 border-t border-border"
+          className="mx-auto w-full max-w-[820px] px-4 md:px-6 lg:px-8 py-12 lg:py-20 flex flex-col gap-6"
         >
-          <h2 id="sec-privasi" className="text-page-title text-ink">
-            Kamera dan mikrofon tetap di perangkatmu
-          </h2>
+          <div className="flex items-baseline gap-2.5">
+            <span className="mono-slashed text-[14px] text-ink-2">04</span>
+            <h2 id="sec-privasi" className="text-page-title text-ink">
+              Kamera dan mikrofon{" "}
+              <span className="font-normal text-ink-2">
+                tetap di perangkatmu
+              </span>
+            </h2>
+          </div>
 
           <PrivacyDiagram />
 
-          <div className="flex flex-col gap-3 max-w-[65ch] text-[16px] text-ink-2">
+          <div className="flex flex-col gap-3 max-w-[64ch] text-[16px] leading-[1.65] text-ink-2">
             <p>
               Scan wajah untuk kelelahan dan cek kebisingan ruangan diolah
               sepenuhnya di browser. Video dan suara tidak pernah dikirim atau
@@ -292,23 +177,40 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* 6. Penutup (band + lanskap bukit satu hue) */}
+        {/* 6. Penutup (band + lanskap bukit satu hue + tokoh 96px berdiri tepat di puncak bukit) */}
         <section
           aria-labelledby="sec-penutup"
-          className="relative overflow-hidden bg-band border-t border-border pt-14 pb-32 sm:pb-44"
+          className="relative overflow-hidden bg-band border-t border-border pt-16 pb-40 sm:pb-52"
         >
-          <div className="relative z-10 mx-auto max-w-[1120px] px-4 md:px-6 lg:px-8 flex flex-col items-start gap-5">
+          <div className="relative z-10 mx-auto max-w-[1200px] px-4 md:px-6 lg:px-8 flex flex-col items-start gap-5">
             <h2 id="sec-penutup" className="text-page-title text-ink">
-              Mulai dari hari ini. Tanpa akun.
+              Mulai dari hari ini.{" "}
+              <span className="font-normal text-ink-2">Tanpa akun.</span>
             </h2>
-            <LandingCtaButton href="/hari-ini" label="Buka simulator" large />
+            <LandingCtaButton
+              href="/hari-ini"
+              label="Buka simulator"
+              large
+            />
+          </div>
+
+          {/* Tokoh 96px Segar berdiri di puncak bukit (DESIGN 12) */}
+          <div className="pointer-events-none absolute right-6 sm:right-14 lg:right-28 bottom-[82px] sm:bottom-[118px] z-10">
+            <Character
+              zone="Puncak"
+              fill={92}
+              size={96}
+              expression="Segar"
+              blinking
+              reactiveLiquid={false}
+            />
           </div>
           <LandscapeBackdrop position="absolute" />
         </section>
       </main>
 
       <footer className="bg-surface border-t border-border py-5 px-4 md:px-6 lg:px-8">
-        <div className="mx-auto max-w-[1120px] text-[14px] text-ink-2">
+        <div className="mx-auto max-w-[1200px] text-[14px] text-ink-2">
           CircaDay · Techcomfest 2027 ·{" "}
           <Link href="/privacy" className="text-ink link-clean">
             Privasi

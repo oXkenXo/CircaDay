@@ -331,6 +331,7 @@ export interface Battery24Props {
   tasks?: TimelineTaskMarker[];
   whatIfActive?: boolean;
   showCoffeeDragHint?: boolean;
+  hideLegend?: boolean;
   onCoffeeChange?: (time: number | null) => void;
   onScreenOffChange?: (time: number) => void;
   onNapChange?: (next: { time?: number; minutes: number }) => void;
@@ -374,6 +375,7 @@ export function Battery24({
   tasks = [],
   whatIfActive = false,
   showCoffeeDragHint = false,
+  hideLegend = false,
   onCoffeeChange,
   onScreenOffChange,
   onNapChange,
@@ -734,7 +736,7 @@ export function Battery24({
       ) : null}
 
       {/* ⑩ Legenda & ⑪ Ringkasan satu kalimat di atas permukaan yang sama */}
-      {!isHero ? (
+      {!isHero && !hideLegend ? (
         <div
           className={`flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2 pt-2 border-t text-[14px] min-w-0 ${
             isStage
