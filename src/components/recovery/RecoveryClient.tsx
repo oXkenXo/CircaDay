@@ -33,6 +33,10 @@ import {
 import { currentClockWib, formatHour, ZONE_LABEL } from "@/lib/format";
 import { useTodayIsoWib } from "@/lib/hooks/useClientClock";
 import { EASE_IN_OUT, EASE_OUT, SPRING_BOUNCY } from "@/lib/motion";
+import {
+  createFaceLandmarker,
+  waitForVideoElement,
+} from "@/lib/sensors/faceLandmarker";
 import { extractHeadAngles } from "@/lib/sensors/fatigue";
 import {
   type ManagedMediaStream,
@@ -50,7 +54,7 @@ import { useProfileStore } from "@/lib/stores/profileStore";
 import { useStatusStore } from "@/lib/stores/statusStore";
 import { useTaskStore } from "@/lib/stores/taskStore";
 
-type SessionPhase = "idle" | "consent" | "running" | "done";
+type SessionPhase = "idle" | "consent" | "loading" | "running" | "done";
 
 function ProtocolIcon({
   category,
@@ -126,6 +130,7 @@ export function RecoveryClient() {
   const caffeineSensitivity = useProfileStore((s) => s.caffeineSensitivity);
   const targetSleepHours = useProfileStore((s) => s.targetSleepHours);
   const showToast = useStatusStore((s) => s.showToast);
+  const setDebug = useStatusStore((s) => s.setDebug);
 
   const K = useMemo(
     () => withConstants(cms.engineConstants ?? DEFAULT_CONSTANTS),
@@ -187,12 +192,18 @@ export function RecoveryClient() {
   const [doneShownEnergy, setDoneShownEnergy] = useState(0);
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const streamRef = useRef<ManagedMediaStream | null>(null);
   const audioCtxRef = useRef<AudioContext | null>(null);
   const rafRef = useRef<number | null>(null);
   const tickRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const readingRef = useRef<SensorReading>({});
   const landmarkerRef = useRef<{ close?: () => void } | null>(null);
+  const phaseRef = useRef<SessionPhase>(phase);
+
+  useEffect(() => {
+    phaseRef.current = phase;
+  }, [phase]);
 
   const cleanupSensors = useCallback(() => {
     if (rafRef.current !== null) {
@@ -209,6 +220,10 @@ export function RecoveryClient() {
     }
     if (videoRef.current) {
       videoRef.current.srcObject = null;
+    }
+    if (canvasRef.current) {
+      const ctx = canvasRef.current.getContext("2d");
+      ctx?.clearRect(0, 0, canvasRef.current.width, canvasRef.current.height);
     }
     if (audioCtxRef.current) {
       audioCtxRef.current.close().catch(() => {});
@@ -227,7 +242,10 @@ export function RecoveryClient() {
 
   useEffect(() => {
     const onVis = () => {
-      if (document.visibilityState === "hidden" && phase === "running") {
+      if (
+        document.visibilityState === "hidden" &&
+        (phaseRef.current === "running" || phaseRef.current === "loading")
+      ) {
         cleanupSensors();
         setPhase("idle");
       }
@@ -237,7 +255,7 @@ export function RecoveryClient() {
       document.removeEventListener("visibilitychange", onVis);
       cleanupSensors();
     };
-  }, [phase, cleanupSensors]);
+  }, [cleanupSensors]);
 
   // Gulirkan RollingNumber energi naik setelah masuk layar selesai (M9)
   useEffect(() => {
@@ -293,65 +311,98 @@ export function RecoveryClient() {
       setEnergyBeforeSession(Math.round(simResult.energyAtBed));
 
       let effectiveManual = useManual || protocol.sensor_type === "timer";
+      if (!effectiveManual) {
+        setPhase("loading");
+      }
 
       if (!effectiveManual && protocol.sensor_type === "camera") {
         try {
           const managed = await openCameraStream();
           streamRef.current = managed;
 
-          const vision = await import("@mediapipe/tasks-vision");
-          const fileset = await vision.FilesetResolver.forVisionTasks(
-            "/mediapipe/wasm",
-          );
-          const landmarker = await vision.FaceLandmarker.createFromOptions(
-            fileset,
-            {
-              baseOptions: {
-                modelAssetPath: "/mediapipe/face_landmarker.task",
-                delegate: "GPU",
-              },
-              outputFaceBlendshapes: true,
-              outputFacialTransformationMatrixes: true,
-              runningMode: "VIDEO",
-              numFaces: 1,
-            },
-          );
+          const { landmarker } = await createFaceLandmarker();
           landmarkerRef.current = landmarker;
 
           setPhase("running");
-          await new Promise((r) => requestAnimationFrame(r));
-          if (videoRef.current && streamRef.current) {
-            videoRef.current.srcObject = managed.stream;
-            await videoRef.current.play();
-
-            let lastDetect = 0;
-            const loop = (now: number) => {
-              if (!videoRef.current || !streamRef.current) return;
-              if (videoRef.current.readyState >= 2 && now - lastDetect >= 120) {
-                lastDetect = now;
-                try {
-                  const res = landmarker.detectForVideo(videoRef.current, now);
-                  const mat = res.facialTransformationMatrixes?.[0]?.data;
-                  const angles = mat
-                    ? extractHeadAngles(mat)
-                    : { yawDeg: 0, pitchDeg: 0 };
-                  const blendshapes: Record<string, number> = {};
-                  for (const c of res.faceBlendshapes?.[0]?.categories ?? []) {
-                    blendshapes[c.categoryName] = c.score;
-                  }
-                  readingRef.current = {
-                    yawDeg: angles.yawDeg,
-                    pitchDeg: angles.pitchDeg,
-                    blendshapes,
-                  };
-                } catch {
-                  // Lewati frame bermasalah
-                }
-              }
-              rafRef.current = requestAnimationFrame(loop);
-            };
-            rafRef.current = requestAnimationFrame(loop);
+          const videoEl = await waitForVideoElement(() => videoRef.current);
+          if (!videoEl || !streamRef.current) {
+            throw new Error("VIDEO_NOT_READY");
           }
+
+          videoEl.srcObject = managed.stream;
+          await videoEl.play();
+
+          let lastDetect = 0;
+          let lastDetectTs = -1;
+          const loop = (now: number) => {
+            const curVideo = videoRef.current;
+            if (!curVideo || !streamRef.current) return;
+            if (
+              curVideo.readyState >= 2 &&
+              curVideo.videoWidth > 0 &&
+              curVideo.videoHeight > 0 &&
+              now - lastDetect >= 60
+            ) {
+              lastDetect = now;
+              try {
+                const ts = Math.max(lastDetectTs + 1, Math.floor(now));
+                lastDetectTs = ts;
+                const res = landmarker.detectForVideo(curVideo, ts);
+                const mat = res.facialTransformationMatrixes?.[0]?.data;
+                const angles = mat ? extractHeadAngles(mat) : { yawDeg: 0, pitchDeg: 0 };
+                const blendshapes: Record<string, number> = {};
+                for (const c of res.faceBlendshapes?.[0]?.categories ?? []) {
+                  blendshapes[c.categoryName] = c.score;
+                }
+                const lastBlinkAvg =
+                  ((blendshapes.eyeBlinkLeft ?? 0) + (blendshapes.eyeBlinkRight ?? 0)) / 2;
+                readingRef.current = {
+                  yawDeg: angles.yawDeg,
+                  pitchDeg: angles.pitchDeg,
+                  blendshapes,
+                };
+                setDebug({
+                  lastYawDeg: angles.yawDeg,
+                  lastPitchDeg: angles.pitchDeg,
+                  lastBlinkAvg,
+                });
+
+                // Gambar overlay landmark tipis pada canvas (FR-12)
+                const canvas = canvasRef.current;
+                if (canvas) {
+                  if (
+                    canvas.width !== curVideo.videoWidth ||
+                    canvas.height !== curVideo.videoHeight
+                  ) {
+                    canvas.width = curVideo.videoWidth;
+                    canvas.height = curVideo.videoHeight;
+                  }
+                  const ctx = canvas.getContext("2d");
+                  if (ctx) {
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                    const pts = res.faceLandmarks?.[0];
+                    if (pts) {
+                      const cellColor = getComputedStyle(document.documentElement)
+                        .getPropertyValue("--cell-segar")
+                        .trim();
+                      if (cellColor) ctx.fillStyle = cellColor;
+                      const radius = Math.max(1.8, canvas.width / 260);
+                      for (let i = 0; i < pts.length; i += 6) {
+                        const p = pts[i];
+                        ctx.beginPath();
+                        ctx.arc(p.x * canvas.width, p.y * canvas.height, radius, 0, Math.PI * 2);
+                        ctx.fill();
+                      }
+                    }
+                  }
+                }
+              } catch {
+                // Lewati frame bermasalah
+              }
+            }
+            rafRef.current = requestAnimationFrame(loop);
+          };
+          rafRef.current = requestAnimationFrame(loop);
         } catch {
           cleanupSensors();
           effectiveManual = true;
@@ -400,7 +451,7 @@ export function RecoveryClient() {
 
       setPhase("running");
     },
-    [cleanupSensors, simResult.energyAtBed],
+    [cleanupSensors, simResult.energyAtBed, setDebug],
   );
 
   // Interval verifikasi langkah (tiap 200ms)
@@ -545,6 +596,14 @@ export function RecoveryClient() {
                         hideVideo ? "opacity-0" : "opacity-100"
                       }`}
                     />
+                    {/* Overlay titik landmark tipis (FR-12, tetap tampil saat video disembunyikan) */}
+                    <canvas
+                      ref={canvasRef}
+                      width={480}
+                      height={360}
+                      aria-hidden="true"
+                      className="absolute inset-0 w-full h-full object-cover scale-x-[-1] pointer-events-none"
+                    />
                     {/* 4 penanda sudut kamera teknis (DESIGN 12) */}
                     <span
                       aria-hidden="true"
@@ -562,7 +621,6 @@ export function RecoveryClient() {
                       aria-hidden="true"
                       className="pointer-events-none absolute bottom-3 right-3 w-5 h-5 border-b-2 border-r-2 border-stage-segar"
                     />
-
                     {hideVideo ? (
                       <div className="absolute inset-0 flex items-center justify-center p-4 text-center">
                         <p className="text-[15px] text-on-stage-2 max-w-[34ch]">
@@ -1061,22 +1119,38 @@ export function RecoveryClient() {
           </div>
         </div>
 
-        {/* Modal privasi FR-10 sebelum izin kamera/mikrofon */}
+        {/* Modal privasi FR-10 sebelum izin kamera/mikrofon + status menyiapkan sensor */}
         <Sheet
-          open={phase === "consent" && selected !== null}
+          open={
+            (phase === "consent" || phase === "loading") && selected !== null
+          }
           onOpenChange={(open) => {
-            if (!open) setPhase("idle");
+            if (!open) {
+              cleanupSensors();
+              setPhase("idle");
+            }
           }}
           title={selected ? `Mulai ${selected.title}` : "Izin sensor"}
           description="Pilih memakai sensor lokal atau mode pengatur waktu tanpa sensor."
         >
-          {selected && selected.sensor_type !== "timer" ? (
+          {phase === "loading" && selected ? (
+            <div className="rounded-[4px] bg-stage text-on-stage border border-stage-line py-10 px-5 flex flex-col items-center gap-3 text-center">
+              <p className="text-[16px] font-medium text-on-stage">
+                {selected.sensor_type === "camera"
+                  ? "Menyiapkan kamera…"
+                  : "Menyiapkan mikrofon…"}
+              </p>
+              <p className="text-[14px] text-on-stage-2 max-w-[38ch]">
+                Jika sensor tidak tersedia, sesi otomatis beralih ke mode manual.
+              </p>
+            </div>
+          ) : selected && selected.sensor_type !== "timer" ? (
             <PrivacyConsentView
               sensor={selected.sensor_type}
               purpose={
                 selected.sensor_type === "camera"
-                  ? "verifikasi gerakan sesi pemulihan 30 detik"
-                  : "verifikasi hembusan napas selama sesi 30 detik"
+                  ? `Kamera memverifikasi gerakan untuk “${selected.title}” secara lokal di perangkatmu.`
+                  : `Mikrofon mendeteksi hembusan napas untuk “${selected.title}” secara lokal di perangkatmu.`
               }
               onAllow={() => void beginRunning(selected, false)}
               onUseManual={() => void beginRunning(selected, true)}

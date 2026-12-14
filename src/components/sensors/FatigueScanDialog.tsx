@@ -11,6 +11,11 @@ import { Slider } from "@/components/ui/Slider";
 import { currentClockWib } from "@/lib/format";
 import { EASE_OUT } from "@/lib/motion";
 import {
+  createFaceLandmarker,
+  type FaceLandmarkerInstance,
+  waitForVideoElement,
+} from "@/lib/sensors/faceLandmarker";
+import {
   computeFatigueFromFrames,
   extractHeadAngles,
   type FatigueFrameSample,
@@ -128,35 +133,15 @@ export function FatigueScanDialog({
       return;
     }
 
-    let landmarker: {
-      detectForVideo: (
-        video: HTMLVideoElement,
-        timestampMs: number,
-      ) => {
-        faceLandmarks?: { x: number; y: number }[][];
-        faceBlendshapes?: { categories: { categoryName: string; score: number }[] }[];
-        facialTransformationMatrixes?: { data: Float32Array | number[] }[];
-      };
-      close?: () => void;
-    } | null = null;
+    // Muat MediaPipe FaceLandmarker secara lazy (hanya saat scan dimulai, GPU lalu fallback CPU)
+    let landmarker: FaceLandmarkerInstance | null = null;
 
     try {
-      const vision = await import("@mediapipe/tasks-vision");
-      const fileset = await vision.FilesetResolver.forVisionTasks(
-        "/mediapipe/wasm",
-      );
-      landmarker = await vision.FaceLandmarker.createFromOptions(fileset, {
-        baseOptions: {
-          modelAssetPath: "/mediapipe/face_landmarker.task",
-          delegate: "GPU",
-        },
-        outputFaceBlendshapes: true,
-        outputFacialTransformationMatrixes: true,
-        runningMode: "VIDEO",
-        numFaces: 1,
-      });
+      const loaded = await createFaceLandmarker();
+      landmarker = loaded.landmarker;
       landmarkerRef.current = landmarker;
     } catch {
+      // Jika aset WASM/model belum tersedia atau gagal dimuat, tetap jalankan mode manual mulus
       cleanupMedia();
       setStage("manual");
       return;
@@ -164,8 +149,8 @@ export function FatigueScanDialog({
 
     setStage("scanning");
 
-    await new Promise((r) => requestAnimationFrame(r));
-    const videoEl = videoRef.current;
+    // Tunggu elemen video mount agar aman pada perangkat lambat
+    const videoEl = await waitForVideoElement(() => videoRef.current);
     if (!videoEl || !streamRef.current) {
       cleanupMedia();
       setStage("manual");
@@ -184,6 +169,7 @@ export function FatigueScanDialog({
     const frames: FatigueFrameSample[] = [];
     const startedAt = performance.now();
     let lastSampleTime = 0;
+    let lastDetectTs = -1;
     let frameCounter = 0;
     let fpsWindowStart = startedAt;
 
@@ -216,10 +202,17 @@ export function FatigueScanDialog({
         fpsWindowStart = now;
       }
 
-      if (videoRef.current.readyState >= 2 && now - lastSampleTime >= 120) {
+      if (
+        videoRef.current.readyState >= 2 &&
+        videoRef.current.videoWidth > 0 &&
+        videoRef.current.videoHeight > 0 &&
+        now - lastSampleTime >= 45
+      ) {
         lastSampleTime = now;
         try {
-          const detection = landmarker.detectForVideo(videoRef.current, now);
+          const ts = Math.max(lastDetectTs + 1, Math.floor(now));
+          lastDetectTs = ts;
+          const detection = landmarker.detectForVideo(videoRef.current, ts);
           const hasFace = Boolean(
             detection.faceLandmarks && detection.faceLandmarks.length > 0,
           );

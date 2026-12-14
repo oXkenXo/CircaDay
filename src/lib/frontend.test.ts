@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_PROFILE, toEngineInput } from "@/lib/adapters/toEngineInput";
 import { hashRequestPayload } from "@/lib/ai/client";
+import { recommendCaffeinePlan } from "@/lib/caffeinePlan";
 import { generateDemoSeed } from "@/lib/demo/seed";
-import { simulate } from "@/lib/engine/engine";
+import { caffeineCutoff, simulate } from "@/lib/engine/engine";
 import {
   formatHour,
   formatMg,
@@ -12,7 +13,7 @@ import {
 import type { DailyLogRecord } from "@/lib/schemas/dailyLog";
 import { createPasswordChangeSchema, displayNameSchema } from "@/lib/schemas/account";
 import type { TaskRecord } from "@/lib/schemas/task";
-import { computeFatigueFromFrames } from "@/lib/sensors/fatigue";
+import { computeFatigueFromFrames, extractHeadAngles } from "@/lib/sensors/fatigue";
 import { classifyNoiseDbfs, computeDbfs, medianNumber } from "@/lib/sensors/noise";
 import { isStepConditionMet } from "@/lib/sensors/recoveryVerify";
 
@@ -159,6 +160,65 @@ describe("Sensor lokal: noise.ts, fatigue.ts, recoveryVerify.ts", () => {
     expect(valid.valid).toBe(true);
     expect(valid.score).toBeGreaterThanOrEqual(0);
     expect(valid.score).toBeLessThanOrEqual(100);
+
+    const fresh = computeFatigueFromFrames(
+      Array.from({ length: 12 }, () => ({
+        faceDetected: true,
+        eyeBlinkAvg: 0.08,
+        eyeSquintAvg: 0.04,
+        browDownAvg: 0.03,
+        jawOpen: 0.02,
+      })),
+      10,
+    );
+    expect(fresh.valid).toBe(true);
+    expect(fresh.score).toBeLessThan(25);
+
+    const tired = computeFatigueFromFrames(
+      Array.from({ length: 12 }, () => ({
+        faceDetected: true,
+        eyeBlinkAvg: 0.36,
+        eyeSquintAvg: 0.26,
+        browDownAvg: 0.18,
+        jawOpen: 0.05,
+      })),
+      10,
+    );
+    expect(tired.valid).toBe(true);
+    expect(tired.score).toBeGreaterThanOrEqual(35);
+  });
+
+  it("extractHeadAngles menghasilkan yaw/pitch sesuai arah kamera depan", () => {
+    const deg30 = Math.PI / 6;
+    const sin30 = Math.sin(deg30);
+    const cos30 = Math.cos(deg30);
+
+    // Menoleh kanan (r02 < 0, r22 > 0)
+    const turnRight = [
+      cos30, 0, sin30, 0,
+      0, 1, 0, 0,
+      -sin30, 0, cos30, 0,
+      0, 0, 0, 1,
+    ];
+    expect(extractHeadAngles(turnRight).yawDeg).toBeGreaterThan(20);
+
+    // Menoleh kiri (r02 > 0, r22 > 0)
+    const turnLeft = [
+      cos30, 0, -sin30, 0,
+      0, 1, 0, 0,
+      sin30, 0, cos30, 0,
+      0, 0, 0, 1,
+    ];
+    expect(extractHeadAngles(turnLeft).yawDeg).toBeLessThan(-20);
+
+    // Menunduk (r12 < 0, r22 > 0)
+    const nodDown = [
+      1, 0, 0, 0,
+      0, cos30, sin30, 0,
+      0, -sin30, cos30, 0,
+      0, 0, 0, 1,
+    ];
+    expect(extractHeadAngles(nodDown).pitchDeg).toBeGreaterThan(20);
   });
 
   it("isStepConditionMet memverifikasi yaw, pitch, blendshape, mic_exhale, dan mode manual", () => {
@@ -183,6 +243,20 @@ describe("Sensor lokal: noise.ts, fatigue.ts, recoveryVerify.ts", () => {
         false,
       ),
     ).toBe(true);
+    expect(
+      isStepConditionMet(
+        { text: "Lirik konjugat", check: { type: "blendshape", name: "eyeLookOut", min: 0.5 }, hold_sec: 2 },
+        { blendshapes: { eyeLookOutLeft: 0.7, eyeLookOutRight: 0.05 } },
+        false,
+      ),
+    ).toBe(true);
+    expect(
+      isStepConditionMet(
+        { text: "Pejamkan kedua mata", check: { type: "blendshape", name: "eyeBlink", min: 0.7 }, hold_sec: 5 },
+        { blendshapes: { eyeBlinkLeft: 0.8, eyeBlinkRight: 0.1 } },
+        false,
+      ),
+    ).toBe(false);
     expect(
       isStepConditionMet(
         { text: "Hembus", check: { type: "mic_exhale", min_db_above_baseline: 10 }, hold_sec: 4 },
@@ -257,5 +331,104 @@ describe("Skema edit akun (FRONTEND.md 8.6.1)", () => {
         confirmPassword: "newpassword98",
       }).success,
     ).toBe(false);
+  });
+});
+
+describe("recommendCaffeinePlan() (saran takaran & jam kafein)", () => {
+  it("menyarankan 2 slot sebelum batas kopi untuk sensitivitas normal dan menjaga sisa tidur <= 50 mg", () => {
+    const cutoff = caffeineCutoff(0, 5, 100);
+    const plan = recommendCaffeinePlan({
+      wakeHour: 7,
+      bedTime: 0,
+      chronotype: "normal",
+      caffeineSensitivity: "normal",
+      caffeineCutoff: cutoff,
+      caffeineAtBed: 0,
+      halfLifeEff: 5,
+      entries: [],
+    });
+
+    expect(plan.status).toBe("available");
+    expect(plan.dailyMaxMg).toBe(200);
+    expect(plan.slots).toHaveLength(2);
+    expect(plan.slots[0].time).toBe(8.5);
+    expect(plan.slots[1].time).toBe(12.5);
+    expect(plan.slots.reduce((s, x) => s + x.mg, 0)).toBeLessThanOrEqual(200);
+    expect(plan.summary).not.toMatch(/!|optimal|maksimalkan|dosis/i);
+
+    const sim = simulate({
+      wakeHour: 7,
+      bedTime: 0,
+      sleepHours: 8,
+      targetSleepHours: 8,
+      chronotype: "normal",
+      caffeineSensitivity: "normal",
+      mentalState: "biasa",
+      screenHours: 6,
+      screenIntensity: "sedang",
+      screenOffTime: 22,
+      caffeine: plan.slots.map((s) => ({ time: s.time, mg: s.mg })),
+      tasks: [],
+      recovery: [],
+      noise: null,
+      fatigue: null,
+    });
+    expect(sim.caffeineAtBed).toBeLessThanOrEqual(50);
+  });
+
+  it("membatasi 120 mg dan maksimal 1 slot untuk sensitivitas tinggi", () => {
+    const cutoff = caffeineCutoff(23, 7, 100);
+    const plan = recommendCaffeinePlan({
+      wakeHour: 7,
+      bedTime: 23,
+      chronotype: "normal",
+      caffeineSensitivity: "tinggi",
+      caffeineCutoff: cutoff,
+      caffeineAtBed: 0,
+      halfLifeEff: 7,
+      entries: [],
+    });
+
+    expect(plan.dailyMaxMg).toBe(120);
+    expect(plan.slots.length).toBeLessThanOrEqual(1);
+    expect(plan.slots[0]?.mg).toBeLessThanOrEqual(120);
+  });
+
+  it("menggeser slot 1 menjadi 1 jam sebelum tugas berat pertama", () => {
+    const cutoff = caffeineCutoff(0, 5, 100);
+    const plan = recommendCaffeinePlan({
+      wakeHour: 7,
+      bedTime: 0,
+      chronotype: "normal",
+      caffeineSensitivity: "normal",
+      caffeineCutoff: cutoff,
+      caffeineAtBed: 0,
+      halfLifeEff: 5,
+      entries: [],
+      tasks: [{ mental_load: "heavy", scheduled_hour: 9 }],
+    });
+
+    expect(plan.slots[0]?.time).toBe(8);
+    expect(plan.slots[0]?.reason).toBe("1 jam sebelum tugas berat");
+  });
+
+  it("melaporkan over_sleep_limit tanpa slot tambahan jika sisa tidur > 50 mg", () => {
+    const plan = recommendCaffeinePlan({
+      wakeHour: 7,
+      bedTime: 0,
+      chronotype: "normal",
+      caffeineSensitivity: "normal",
+      caffeineCutoff: 19,
+      caffeineAtBed: 66,
+      halfLifeEff: 5,
+      entries: [
+        { time: 8, mg: 150 },
+        { time: 16, mg: 150 },
+      ],
+    });
+
+    expect(plan.status).toBe("over_sleep_limit");
+    expect(plan.slots).toHaveLength(0);
+    expect(plan.summary).not.toMatch(/!|optimal|maksimalkan|dosis/i);
   });
 });

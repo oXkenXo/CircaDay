@@ -4,12 +4,12 @@ Diperbarui di akhir setiap sesi kerja (manusia atau AI). Urutan: status ringkas 
 
 ## Status ringkas
 - **Hari ini**: H2 (14 Des 2026)
-- **Fase**: Backend (F0â€“F11 + tugas BE kecil FE6 & FE9) dan seluruh Frontend (FE0â€“FE11) selesai dibangun, diaudit (`web-design-guidelines` + `unslop` + `DESIGN.md` 11 + `FRONTEND.md` 19), dan terverifikasi (`npx vitest run` 124/124 di 11 file test termasuk jsdom React component test, `tsc --noEmit` 0 error, `eslint` 0 error/warning, `npm run build` 22/22 rute, HTTP live `next start` 200/307 sukses, 0 hex di `src/components/**`, 0 `dangerouslySetInnerHTML`, 0 secret di `.next/static`)
-- **Next step**: (1) Unduh & letakkan file MediaPipe di `public/mediapipe/` bila ingin uji kamera live (lihat daftar file resmi pada laporan akhir); (2) jalankan uji visual browser 360/768/1024/1440px + Lighthouse mobile (Chrome remote debugging belum aktif di sesi ini); (3) jalankan uji manual BACKEND.md 15 & demo juri README 12.2 untuk mencentang checklist FR (Supabase live & `.env.local` sudah terhubung)
-- **Tugas BE kecil yang tertunda**: Selesai (`POST /api/auth/demo` mereset sandi & `full_name` juri via `auth.admin.updateUserById`; `middleware.ts` mengalihkan `/` â†’ `/hari-ini` 307 jika cookie `cd_seen=1` tanpa `?tentang=1`, keduanya lulus unit test & HTTP live)
-- **UI**: Mode otomatis di branch `fe/auto-malam`: **E1-fix** (`a43cb08`), **E2 (`/hari-ini`)** (`d247f5d`), **E3 (`/` landing)** (`6306bdb`), **E4 (`/recovery` & sensor)** (`5f460aa`), **E5 (`/history`)** (`1adb732`), & **E6 (`/auth`, `/settings`, `/privacy`)** selesai G0â€“G4 dalam 2 putaran (`docs/epics/E6-review.md`, 0,83 MB media bukti). Lanjut E7 (`/admin`).
-- **UI kode (dari review 14 Des)**: selesai â€” grid titik (`--dot`, `--color-dot`, `.hero-band-dots`) dihapus bersih di seluruh `src/**` (`0` referensi tersisa); pita hero memakai `band` polos.
-- **Blocker**: â€“
+- **Fase**: Backend (F0–F11 + penguatan guard non-medis AI), aset & kalibrasi MediaPipe (`origin/mediapipe` digabung ke `fe/auto-malam`), rencana kafein harian (`caffeinePlan.ts`), serta Frontend `DESIGN.md` v2 + revisi bentuk tegas 4px (LANGKAH A `e61089f`, LANGKAH B `27551ce`, LANGKAH C `4aa64d1`) selesai dan terverifikasi.
+- **Next step**: (1) Lanjut LANGKAH D (`/settings`, `/auth`, `/privacy`, `404`) lalu LANGKAH E (`/admin`) setelah konfirmasi pemilik; (2) uji kamera & mikrofon live (aset MediaPipe di `public/mediapipe/` sudah tersedia) beserta kalibrasi `?debug=1`; (3) jalankan uji manual BACKEND.md 15 & demo juri README 12.2 untuk mencentang checklist FR.
+- **Tugas BE kecil yang tertunda**: Selesai (`POST /api/auth/demo` mereset sandi & `full_name` juri via `auth.admin.updateUserById`; `middleware.ts` mengalihkan `/` → `/hari-ini` 307 jika cookie `cd_seen=1` tanpa `?tentang=1`; guard non-medis `MEDICAL_CLAIM_DETECTED` aktif di semua endpoint AI).
+- **UI**: Branch `fe/auto-malam`: **LANGKAH A** (`e61089f`), **LANGKAH B (`/recovery`)** (`27551ce`), dan **LANGKAH C (`/history`)** (`4aa64d1`) selesai G0–G4 dalam 2 putaran; `origin/mediapipe` (`6adfd88`) sudah digabung bersih. Menunggu `"lanjut"` untuk LANGKAH D (`/settings`, `/auth`, `/privacy`, `404`).
+- **UI kode (dari review 14 Des)**: selesai — grid titik (`--dot`, `--color-dot`, `.hero-band-dots`) dihapus bersih di seluruh `src/**` (`0` referensi tersisa); pita hero memakai `band` polos.
+- **Blocker**: –
 
 ## Checklist FR (centang = lulus kriteria penerimaan README bagian 7)
 
@@ -51,6 +51,18 @@ Diperbarui di akhir setiap sesi kerja (manusia atau AI). Urutan: status ringkas 
 - [ ] FR-18 Dikte Suara Â· [ ] FR-34 Ekspor PDF Â· [ ] FR-35 Tema Adaptif (token gelap + `theme-init.js` + `/settings` siap) Â· [ ] FR-36 Notifikasi (sakelar `/settings` bila didukung) Â· [ ] FR-40 Audit Log & Users (API + `/admin` siap) Â· [ ] FR-44 PWA
 
 ## Log harian
+
+### 2026-12-14 (H2) — Merge `origin/mediapipe` (`6adfd88`) ke `fe/auto-malam`: aset MediaPipe lokal, kalibrasi kamera, guard non-medis AI, & rencana kafein harian
+- **Dikerjakan**: Menggabungkan commit rekan tim `origin/mediapipe` (`6adfd88`) ke `fe/auto-malam` tanpa kehilangan hasil LANGKAH A/B/C:
+  - Aset MediaPipe lokal (`public/mediapipe/face_landmarker.task` + 4 WASM) & `tools/setup-mediapipe.mjs`, loader GPU→CPU `faceLandmarker.ts`, kalibrasi `fatigue.ts` & lirik horizontal `recoveryVerify.ts`, serta CSP WASM di `next.config.ts`.
+  - Integrasi `createFaceLandmarker`, `waitForVideoElement`, fase `"loading"`, overlay `<canvas>` landmark FR-12, dan `setDebug` ke `FatigueScanDialog.tsx` & `RecoveryClient.tsx` (tetap mempertahankan UI LANGKAH B: `orbit`, tokoh terisi pelan, Napas kotak sinkron, `Lega` + `RollingNumber`, `AmbientPlayer`).
+  - Integrasi `recommendCaffeinePlan` (`src/lib/caffeinePlan.ts`) ke `TodayClient.tsx` → `CaffeineSection.tsx` (tampil saat hari sudah terisi agar kunjungan pertama tetap kosong sesuai A3) dengan gaya bentuk tegas 4px/pil tanpa `Zap`.
+  - Guard non-medis AI (`MEDICAL_CLAIM_DETECTED`) di `prompts.ts`, `validate.ts`, `pipeline.ts` + polyfill `vitest.setup.ts`.
+- **Log asal dari `origin/mediapipe` (Salman)**:
+  - Rekomendasi takaran & jam minum kafein harian (`caffeinePlan.ts`, 4 unit test).
+  - Perbaikan kamera `/recovery` (`phaseRef`, fase `"loading"`, overlay `<canvas>`), filter log TFLite dev overlay, & kalibrasi sensor wajah (`fatigue.ts`, sampling 45 ms).
+  - Pengaturan aset lokal MediaPipe (`setup:mediapipe`), fallback GPU→CPU, perbaikan lirik horizontal (`recoveryVerify.ts`), CSP `blob:`/`data:`/`worker-src`, `eslint.config.mjs` ignore `public/mediapipe/**`.
+  - Penguatan guard non-medis pada prompt & pipeline AI (`MEDICAL_CLAIM_DETECTED`).
 
 ### 2026-12-14 (H2) — LANGKAH C: Epic `/history` (peta 7×24 stagger + tooltip, `skala-jam`, arsip `MiniBattery`, kosong `Malu`) — G0–G4 (2 putaran)
 - **Dikerjakan**:

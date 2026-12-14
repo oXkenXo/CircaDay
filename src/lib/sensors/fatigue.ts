@@ -43,38 +43,50 @@ export function computeFatigueFromFrames(
     };
   }
 
-  // Hitung jumlah kedipan: eyeBlink naik > 0.5 lalu turun <= 0.5
+  // Hitung jumlah kedipan dengan histeresis: naik > 0.42 lalu turun <= 0.30
   let blinkCount = 0;
   let inBlink = false;
   let squintSum = 0;
   let browSum = 0;
-  let yawnFrames = 0;
-  let perclosFrames = 0;
+  let droopySum = 0;
+  let yawnSum = 0;
+  let yawnPeak = 0;
+
+  const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
 
   for (const f of detected) {
-    if (!inBlink && f.eyeBlinkAvg > 0.5) {
+    if (!inBlink && f.eyeBlinkAvg > 0.42) {
       inBlink = true;
-    } else if (inBlink && f.eyeBlinkAvg <= 0.5) {
+    } else if (inBlink && f.eyeBlinkAvg <= 0.3) {
       blinkCount += 1;
       inBlink = false;
     }
 
     squintSum += f.eyeSquintAvg;
     browSum += f.browDownAvg;
-    if (f.jawOpen > 0.6) yawnFrames += 1;
-    if (f.eyeBlinkAvg > 0.7) perclosFrames += 1;
+    droopySum += clamp01((f.eyeBlinkAvg - 0.18) / 0.37);
+    const yawnFrame = clamp01((f.jawOpen - 0.38) / 0.27);
+    yawnSum += yawnFrame;
+    if (yawnFrame > yawnPeak) yawnPeak = yawnFrame;
   }
 
   const effectiveSec = Math.max(1, durationSec);
   const blinksPerMin = (blinkCount / effectiveSec) * 60;
-  const K = Math.min(1, Math.max(0, (blinksPerMin - 15) / 15));
-  const s = squintSum / detected.length;
-  const b = browSum / detected.length;
-  const Y = yawnFrames / detected.length;
-  const P = perclosFrames / detected.length;
+  const P = droopySum / detected.length;
+  const squintMean = squintSum / detected.length;
+  const browMean = browSum / detected.length;
+  const sNorm = clamp01((squintMean - 0.06) / 0.34);
+  const bNorm = clamp01((browMean - 0.04) / 0.28);
+  const yawnMean = yawnSum / detected.length;
+  const Y = Math.max(yawnMean, yawnPeak * 0.6);
+  const K = Math.max(
+    clamp01((blinksPerMin - 16) / 16),
+    P > 0.15 ? clamp01((10 - blinksPerMin) / 10) * 0.7 : 0,
+  );
 
-  // Bobot gabungan 0..100 sesuai komponen README 5.1
-  const rawScore = (0.3 * P + 0.25 * K + 0.2 * Y + 0.15 * s + 0.1 * b) * 100;
+  // Bobot gabungan 0..100 terkalibrasi (PRD 5.1 eq. 11)
+  const rawScore =
+    Math.min(1, 0.35 * P + 0.25 * sNorm + 0.15 * K + 0.15 * Y + 0.1 * bNorm) * 100;
   const score = Math.max(0, Math.min(100, Math.round(rawScore)));
 
   return {
@@ -87,22 +99,23 @@ export function computeFatigueFromFrames(
   };
 }
 
-/** Ekstrak sudut yaw & pitch (derajat) dari matriks 4x4 kolom-mayor MediaPipe facialTransformationMatrixes. */
+/**
+ * Ekstrak sudut yaw & pitch (derajat) dari matriks 4x4 kolom-mayor MediaPipe
+ * `facialTransformationMatrixes` untuk kamera depan (`facingMode: "user"`):
+ * - yawDeg > 0 saat pengguna menoleh ke kanannya sendiri (r02 < 0, r22 > 0).
+ * - pitchDeg > 0 saat pengguna menunduk dagu ke dada (r12 < 0, r22 > 0).
+ */
 export function extractHeadAngles(matrix: Float32Array | number[]): {
   yawDeg: number;
   pitchDeg: number;
 } {
   if (matrix.length < 16) return { yawDeg: 0, pitchDeg: 0 };
-  // Matriks rotasi R dari 4x4 column-major
-  const r00 = matrix[0];
-  const r10 = matrix[1];
-  const r20 = matrix[2];
-  const r21 = matrix[6];
+  const r02 = matrix[8];
+  const r12 = matrix[9];
   const r22 = matrix[10];
 
-  const sy = Math.sqrt(r00 * r00 + r10 * r10);
-  const pitchRad = Math.atan2(r21, r22);
-  const yawRad = Math.atan2(-r20, sy);
+  const yawRad = Math.atan2(-r02, r22);
+  const pitchRad = Math.atan2(-r12, Math.hypot(r02, r22));
 
   return {
     yawDeg: (yawRad * 180) / Math.PI,

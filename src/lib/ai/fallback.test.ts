@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fallbackInsight } from "@/lib/ai/fallback/insight";
+import { DEFAULT_ENERGY_TIPS, fallbackInsight } from "@/lib/ai/fallback/insight";
 import { fallbackSchedule } from "@/lib/ai/fallback/schedule";
 import { fallbackWeeklyPattern } from "@/lib/ai/fallback/weeklyPattern";
 import {
@@ -10,7 +10,12 @@ import {
   type AiWeeklyPatternInput,
   aiWeeklyPatternOutputSchema,
 } from "@/lib/ai/schemas";
-import { isAwakeWallHour, validateScheduleOutput } from "@/lib/ai/validate";
+import {
+  containsMedicalClaim,
+  isAwakeWallHour,
+  validateNoMedicalClaim,
+  validateScheduleOutput,
+} from "@/lib/ai/validate";
 import { type EngineInput, simulate } from "@/lib/engine/engine";
 import fixture from "@/lib/engine/engine.fixture.json";
 
@@ -297,5 +302,62 @@ describe("fallbackWeeklyPattern() lulus outputSchema", () => {
     });
     expect(aiWeeklyPatternOutputSchema.safeParse(out).success).toBe(true);
     expect(out.patterns).toHaveLength(3);
+  });
+});
+
+describe("validateNoMedicalClaim() & containsMedicalClaim() (guard non-medis)", () => {
+  it("mendeteksi klaim diagnosis, gangguan klinis, maupun anjuran obat/suplemen", () => {
+    const unsafeSamples = [
+      "Pola tidurmu mengarah ke diagnosis awal.",
+      "Kemungkinan kamu mengalami insomnia yang perlu ditangani.",
+      "Ini menunjukkan gejala depresi ringan.",
+      "Coba minum obat tidur sebelum pukul 22.00.",
+      "Konsumsi melatonin 5mg untuk membantu terlelap.",
+      "Minum paracetamol bila kepala terasa berat.",
+    ];
+
+    for (const sample of unsafeSamples) {
+      expect(containsMedicalClaim(sample)).toBe(true);
+      expect(
+        validateNoMedicalClaim({
+          headline: "Ringkasan energi",
+          recommendation: sample,
+          suggestedAction: "recovery",
+        }),
+      ).toBe("MEDICAL_CLAIM_DETECTED");
+    }
+
+    expect(
+      validateNoMedicalClaim({
+        patterns: [
+          { factor: "Tidur kurang", description: "Durasi istirahat pendek." },
+          { factor: "Kafein sore", description: "Kemungkinan kamu mengalami insomnia." },
+          { factor: "Layar malam", description: "Lepas layar terlalu larut." },
+        ],
+        experiment: {
+          title: "Majukan batas kopi",
+          description: "Berhenti minum kopi pukul 13.00.",
+        },
+      }),
+    ).toBe("MEDICAL_CLAIM_DETECTED");
+  });
+
+  it("meloloskan saran kebiasaan harian non-medis dan rujukan netral ke tenaga kesehatan", () => {
+    const safeSamples = [
+      "Energi soremu menipis, coba tidur siang 20 menit sebelum pukul 14.00.",
+      "Stres tugas berat membuatmu cepat lelah; sisakan jeda napas dan peregangan.",
+      "Kurangi beban kerja agar tidak mendekati burnout.",
+      "Jika keluhan berlanjut, konsultasikan dengan tenaga kesehatan profesional.",
+      "Diskusikan dengan dokter jika rasa lelah terus mengganggu aktivitas.",
+    ];
+
+    for (const sample of safeSamples) {
+      expect(containsMedicalClaim(sample)).toBe(false);
+      expect(validateNoMedicalClaim({ recommendation: sample })).toBeNull();
+    }
+
+    for (const tip of DEFAULT_ENERGY_TIPS) {
+      expect(validateNoMedicalClaim(tip)).toBeNull();
+    }
   });
 });

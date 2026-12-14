@@ -70,3 +70,45 @@ export function validateScheduleOutput(
 
   return null;
 }
+
+const MEDICAL_CLAIM_PATTERNS: RegExp[] = [
+  /\b(?:diagnosis|mendiagnosis|terdiagnosis|diagnosa|mendiagnosa)\b/i,
+  /\b(?:insomnia|depresi|depresif|skizofrenia|bipolar|adhd|ptsd|ocd|hipertensi|hipotensi|anemia|diabetes|hipotiroid|hipertiroid|migrain\s+kronis|sleep\s+apnea|gangguan\s+(?:kecemasan|tidur\s+kronis|mental|jiwa|psikiatris|hormon)|penyakit\s+(?:jantung|kronis|saraf)|clinical\s+depression|anxiety\s+disorder|chronic\s+fatigue\s+syndrome)\b/i,
+  /\b(?:resep\s+obat|minum\s+obat|konsumsi\s+obat|obat\s+tidur|obat\s+penenang|antidepresan|antihistamin|benzodiazepin|parasetamol|paracetamol|ibuprofen|melatonin|suplemen\s+(?:tidur|energi|vitamin|magnesium|zat\s+besi)|dosis\s+(?:obat|suplemen|melatonin|vitamin)|pil\s+tidur|terapi\s+(?:klinis|medis|farmakologi|obat)|pengobatan\s+medis)\b/i,
+];
+
+/**
+ * Memeriksa apakah teks mengandung klaim diagnosis, nama gangguan klinis,
+ * atau anjuran obat/suplemen/terapi medis.
+ */
+export function containsMedicalClaim(text: string): boolean {
+  return MEDICAL_CLAIM_PATTERNS.some((pattern) => pattern.test(text));
+}
+
+/**
+ * Memeriksa seluruh string pada payload output AI secara rekursif
+ * agar bebas dari klaim diagnosis, gangguan klinis, atau saran obat/suplemen.
+ * Mengembalikan `"MEDICAL_CLAIM_DETECTED"` jika terdeteksi, atau `null` jika aman.
+ */
+export function validateNoMedicalClaim(payload: unknown): string | null {
+  if (typeof payload === "string") {
+    return containsMedicalClaim(payload) ? "MEDICAL_CLAIM_DETECTED" : null;
+  }
+
+  if (Array.isArray(payload)) {
+    for (const item of payload) {
+      const err = validateNoMedicalClaim(item);
+      if (err) return err;
+    }
+    return null;
+  }
+
+  if (payload && typeof payload === "object") {
+    for (const value of Object.values(payload)) {
+      const err = validateNoMedicalClaim(value);
+      if (err) return err;
+    }
+  }
+
+  return null;
+}

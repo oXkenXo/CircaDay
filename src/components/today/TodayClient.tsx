@@ -51,6 +51,7 @@ import {
   fallbackInsight,
 } from "@/lib/ai/fallback/insight";
 import type { AiInsightOutput } from "@/lib/ai/schemas";
+import { recommendCaffeinePlan } from "@/lib/caffeinePlan";
 import type { CmsScenario } from "@/lib/cms/fallback";
 import { DEFAULT_SCENARIOS } from "@/lib/cms/fallback";
 import { generateDemoSeed } from "@/lib/demo/seed";
@@ -293,6 +294,24 @@ export function TodayClient() {
   );
 
   const baseResult = useMemo(() => simulate(engineInput, K), [engineInput, K]);
+
+  const caffeinePlan = useMemo(
+    () =>
+      recommendCaffeinePlan({
+        wakeHour: effectiveLog.wake_hour,
+        bedTime: effectiveLog.target_bedtime,
+        chronotype: profile.chronotype,
+        caffeineSensitivity: profile.caffeineSensitivity,
+        caffeineCutoff: baseResult.caffeineCutoff,
+        caffeineAtBed: baseResult.caffeineAtBed,
+        halfLifeEff: baseResult.halfLifeEff,
+        entries: effectiveLog.caffeine_entries,
+        tasks: todayTasks,
+        presets: cms.caffeinePresets,
+        constants: K,
+      }),
+    [effectiveLog, profile, baseResult, todayTasks, cms.caffeinePresets, K],
+  );
 
   useEffect(() => {
     const t0 = performance.now();
@@ -986,6 +1005,7 @@ export function TodayClient() {
               caffeineAtBed={baseResult.caffeineAtBed}
               caffeineCutoff={baseResult.caffeineCutoff}
               embedded
+              plan={isFirstVisitEmpty ? undefined : caffeinePlan}
               onAdd={(entry) => {
                 setExamplePresetName(null);
                 addCaffeine(today, entry);
