@@ -6,18 +6,26 @@
     "theme": "light",
     "sections": 7,
     "characterCount": 11,
+    "accentVectors": [
+      "sirkadian",
+      "rasi-wajah"
+    ],
     "heroHeight": 820,
     "minFont": 14,
     "sub14": []
   },
-  "fps4xHero": 141.5,
+  "fps4xHero": 133.4,
   "desktop1440Dark": {
     "innerWidth": 1440,
-    "scrollWidth": 1425,
+    "scrollWidth": 1440,
     "scrollHeight": 6167,
     "theme": "dark",
     "sections": 7,
     "characterCount": 11,
+    "accentVectors": [
+      "sirkadian",
+      "rasi-wajah"
+    ],
     "heroHeight": 820,
     "minFont": 14,
     "sub14": []
@@ -29,6 +37,10 @@
     "theme": "light",
     "sections": 7,
     "characterCount": 11,
+    "accentVectors": [
+      "sirkadian",
+      "rasi-wajah"
+    ],
     "heroHeight": 1183,
     "minFont": 14,
     "sub14": []
@@ -40,6 +52,10 @@
     "theme": "dark",
     "sections": 7,
     "characterCount": 11,
+    "accentVectors": [
+      "sirkadian",
+      "rasi-wajah"
+    ],
     "heroHeight": 1183,
     "minFont": 14,
     "sub14": []

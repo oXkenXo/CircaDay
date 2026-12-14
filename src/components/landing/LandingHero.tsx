@@ -7,6 +7,7 @@ import { useEffect, useMemo, useState, ViewTransition } from "react";
 import { Battery24 } from "@/components/battery/Battery24";
 import { Character } from "@/components/battery/Character";
 import { markLandingSeen } from "@/components/landing/LandingTopBar";
+import { AccentVector } from "@/components/ui/AccentVector";
 import { Button } from "@/components/ui/Button";
 import { RollingNumber } from "@/components/ui/RollingNumber";
 import { Stage } from "@/components/ui/Stage";
@@ -81,9 +82,14 @@ export function LandingHero() {
   return (
     <section
       aria-labelledby="landing-h1"
-      className="bg-bg pt-4 pb-6 sm:pt-8 sm:pb-8 lg:min-h-[calc(100svh-80px)] lg:flex lg:items-center lg:py-10"
+      className="relative overflow-hidden bg-bg pt-4 pb-6 sm:pt-8 sm:pb-8 lg:min-h-[calc(100svh-80px)] lg:flex lg:items-center lg:py-10"
     >
-      <div className="mx-auto w-full max-w-[1200px] px-4 md:px-6 lg:px-8 flex flex-col gap-6 lg:gap-8">
+      {/* Vektor kreatif ruang sepi 1/2 (DESIGN 4.9): kurva sirkadian di ruang kosong kanan bawah, di luar panggung & tidak di belakang teks */}
+      <AccentVector
+        variant="sirkadian"
+        className="hidden lg:block absolute right-6 xl:right-12 bottom-2 w-[320px] xl:w-[360px] z-0"
+      />
+      <div className="relative z-10 mx-auto w-full max-w-[1200px] px-4 md:px-6 lg:px-8 flex flex-col gap-6 lg:gap-8">
         <div className="grid grid-cols-4 md:grid-cols-8 lg:grid-cols-12 gap-5 lg:gap-8 items-center">
           {/* Kolom 1–5 (desktop): H1 + sub-judul + CTA utama */}
           <div className="col-span-4 md:col-span-8 lg:col-span-5 flex flex-col gap-4 lg:gap-5">

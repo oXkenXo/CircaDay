@@ -5,6 +5,22 @@ Format: tanggal · keputusan · alasan · dampak.
 
 ---
 
+### 2026-12-14 · /hari-ini disusun tiga zona (Kondisimu → Energimu → Lakukan ini), bukan tumpukan
+- **Keputusan:** panggung Energimu di atas + instrumen ringkas sticky saat di-scroll; di bawahnya dua zona 5+7
+  (Kondisimu = input, Lakukan ini = hasil/saran). Mobile memakai kontrol bersegmen sticky `Kondisimu | Lakukan ini`
+  dengan geser mulus. Isi zona berupa baris bergaris, bukan kartu bertumpuk.
+- **Alasan:** uji pengguna: "fiturnya banyak, tapi penyajiannya cuma ditumpuk ke bawah". Alur sebab-akibat
+  (input → baterai → tindakan) harus terlihat.
+- **Dampak:** FRONTEND.md 8.1 "Area bawah" diganti "Tata letak tiga zona"; Isi ulang energi pindah ke zona Lakukan ini.
+
+### 2026-12-14 · Navigasi selalu di atas, bottom nav mobile dihapus
+- **Keputusan (pemilik proyek, dari uji pengguna):** navigasi aplikasi selalu di atas. Mobile memakai header dua baris
+  (logo + judul halaman + tema + akun, lalu baris 4 tab sticky dengan indikator meluncur). Header landing dan
+  aplikasi di posisi sama dan berubah mulus lewat `<ViewTransition name="header">`.
+- **Alasan:** penguji bingung navigasi "tiba-tiba di bawah" saat dari desktop/landing ke mobile; bottom nav terasa
+  seperti aplikasi HP, bukan web. Juri kemungkinan besar menilai lewat browser laptop.
+- **Dampak:** FRONTEND.md bagian 7 direvisi; komponen BottomNav dihapus; safe-area bawah hanya untuk sheet & footer.
+
 ### 2026-12-14 · Vektor kreatif kembali, tapi hanya di ruang sepi (DESIGN 4.9)
 - **Keputusan (permintaan pemilik proyek):** vektor garis buatan sendiri boleh dipakai lagi, tidak di kartu/panel/
   panggung, melainkan di ruang kosong yang terasa sepi. 7 varian dari dunia CircaDay (sirkadian, skala-jam, orbit,

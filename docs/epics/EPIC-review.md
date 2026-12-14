@@ -60,7 +60,16 @@ Total tanda khas di Landing = **3/3** (tepat dalam batas). Tanpa blob, lingkaran
 | Peraga sensor landing (`SensorFlowStage`) | Sapuan garis LED wajah, 12 bar bising, dan panah `"angka saja ↓"` **terus berulang** (`repeat: Infinity`); jeda otomatis saat keluar viewport (`IntersectionObserver`), tab tersembunyi (`useTabVisible`), dan `prefers-reduced-motion` | Gerak kontinu tanpa henti di viewport (`gif-sensor.gif`); berhenti bersih pada reduced motion (`1440-reduced-sensor.png`) |
 | Transisi antar halaman (`<ViewTransition>`) | Native React 19.3 `<ViewTransition>` (`PageTransition.tsx`), shared `name="tokoh"` + `name="panggung"` + `name="nav-aktif"`, arah `maju`/`mundur` di `AppShell`, header diam, isolasi `data-vt-theme="1"` dari tema radial | Pindah `/` → `/hari-ini` → `/recovery` mulus tanpa bentrok tema (`gif-view-transition.gif`) |
 
-### 6. Aksesibilitas A1–A12 & Audit `unslop` / `web-design-guidelines` (Putaran 1 → Putaran 2)
+### 6. Vektor Kreatif di Ruang Sepi (DESIGN 4.9)
+
+| Varian dipasang di `/` | Lokasi | Di luar kartu/teks? | Uji picingkan mata | Gerak & Bukti |
+|---|---|---|---|---|
+| `sirkadian` | Ruang kosong kanan bawah Hero (`LandingHero.tsx`, `hidden lg:block`) | Ya — di luar `Stage` dan sejajar kanan baris alur tanpa menabrak teks | Lolos — garis 1–1,5px `border` + 2 titik aksen kalah menonjol jauh dari panggung gelap | Tergambar sekali (`pathLength` 1050ms) lalu mengambang siklus 10 dtk ≤ 5px (`1440-siang-hero.png`, `1440-malam-hero.png`, `gif-vektor.gif`) |
+| `rasi-wajah` | Ruang kosong kanan bawah bagian Sensor (`src/app/page.tsx`, `bg-band`, `hidden lg:block`) | Ya — di luar `SensorFlowStage` dan di bawah tautan privasi | Lolos — garis rambut `1.15px` `border` + 2 titik landmark menghilang lebih dulu saat mata dipicingkan | Tergambar sekali lalu bergerak sangat pelan siklus 10 dtk, berhenti di luar viewport / tab tersembunyi / reduced motion (`1440-sec6-sensor.png`) |
+
+Total vektor di Landing: **2/2** (`report.json` `accentVectors: ["sirkadian", "rasi-wajah"]`), semua 7 varian `AccentVector` lulus unit test (`128/128`), `fps4xHero: 133,4 fps`, `0px` scroll horizontal di `1440` & `375`.
+
+### 7. Aksesibilitas A1–A12 & Audit `unslop` / `web-design-guidelines` (Putaran 1 → Putaran 2)
 
 - **A1–A12**: Skip link `"Lewati ke isi"`, landmark semantik, `aria-label` + `aria-pressed` 44×44px pada `ThemeToggleButton`, `role="slider"` keyboard pada `BatteryTimeline`, `aria-expanded`/`aria-controls` pada FAQ, kontras ≥ 4,5:1 di permukaan terang & gelap (termasuk teks penguras di Neraca memakai `text-on-stage` 15,8:1 + indikator kotak `bg-accent`), `prefers-reduced-motion` teruji (`1440-reduced-sensor.png`).
 - **Temuan Putaran 1 → Perbaikan Putaran 2**:

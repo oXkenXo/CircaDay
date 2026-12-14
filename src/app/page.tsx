@@ -11,6 +11,7 @@ import { LandingTopBar } from "@/components/landing/LandingTopBar";
 import { SensorFlowStage } from "@/components/landing/SensorFlowStage";
 import { WhatIfComparison } from "@/components/landing/WhatIfComparison";
 import { PageTransition } from "@/components/shell/PageTransition";
+import { AccentVector } from "@/components/ui/AccentVector";
 import { Stage } from "@/components/ui/Stage";
 
 export const metadata: Metadata = {
@@ -174,9 +175,14 @@ export default function LandingPage() {
           <section
             id="sensor"
             aria-labelledby="sec-sensor"
-            className="bg-band border-y border-border py-16 lg:py-24"
+            className="relative overflow-hidden bg-band border-y border-border py-16 lg:py-24"
           >
-            <div className="mx-auto w-full max-w-[1200px] px-4 md:px-6 lg:px-8">
+            {/* Vektor kreatif ruang sepi 2/2 (DESIGN 4.9): rasi-wajah di ruang kosong kanan bawah, di luar panggung & tidak di belakang teks */}
+            <AccentVector
+              variant="rasi-wajah"
+              className="hidden lg:block absolute right-6 xl:right-14 bottom-4 w-[176px] xl:w-[196px] z-0"
+            />
+            <div className="relative z-10 mx-auto w-full max-w-[1200px] px-4 md:px-6 lg:px-8">
               <div className="grid grid-cols-4 md:grid-cols-8 lg:grid-cols-12 gap-8 items-center">
                 <div className="col-span-4 md:col-span-8 lg:col-span-7 min-w-0 order-2 lg:order-1">
                   <SensorFlowStage />

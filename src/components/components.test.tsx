@@ -6,6 +6,10 @@ import { Battery24 } from "@/components/battery/Battery24";
 import { Character, type CharacterExpression } from "@/components/battery/Character";
 import { LandingHero } from "@/components/landing/LandingHero";
 import { AccountPanel } from "@/components/settings/AccountPanel";
+import {
+  AccentVector,
+  type AccentVectorVariant,
+} from "@/components/ui/AccentVector";
 import { Button } from "@/components/ui/Button";
 import { Panel } from "@/components/ui/Panel";
 import { Stage } from "@/components/ui/Stage";
@@ -200,6 +204,32 @@ describe("Komponen UI: Character 8 ekspresi & Stage + ValueToken (DESIGN v2)", (
     expect(container.querySelector(".stage-chamfer-frame")).toBeTruthy();
     expect(container.querySelector(".stage-terminal")).toBeTruthy();
     expect(container.querySelector(".rounded-\\[4px\\]")).toBeTruthy();
+  });
+
+  it("merender seluruh 7 varian AccentVector (DESIGN 4.9) dengan aria-hidden dan pointer-events-none", () => {
+    const variants: AccentVectorVariant[] = [
+      "sirkadian",
+      "skala-jam",
+      "orbit",
+      "sel-terurai",
+      "jejak-bit",
+      "gelombang-suara",
+      "rasi-wajah",
+    ];
+    const { container } = render(
+      <div>
+        {variants.map((v) => (
+          <AccentVector key={v} variant={v} />
+        ))}
+      </div>,
+    );
+    const nodes = container.querySelectorAll("[data-accent-vector]");
+    expect(nodes.length).toBe(7);
+    nodes.forEach((n) => {
+      expect(n.getAttribute("aria-hidden")).toBe("true");
+      expect(n.className).toContain("pointer-events-none");
+      expect(n.querySelector("svg")).toBeTruthy();
+    });
   });
 });
 

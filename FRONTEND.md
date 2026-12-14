@@ -84,7 +84,7 @@ src/
     not-found.tsx
     globals.css              # token @theme (DESIGN.md) + reset
   components/
-    shell/                   # TopBar, BottomNav, Footer status, SkipLink
+    shell/                   # TopBar (termasuk baris tab mobile), Footer status, SkipLink
     battery/                 # Battery24, BatteryCell, Markers, Legend, Summary, MiniBattery, Character
     today/                   # Headline, WhatIfPanel, CheckinSummary, CheckinSheet, CaffeineLog, TaskList, InsightPanel, QuickChecks
     recovery/                # ProtocolList, SessionRunner, BreathCircle, AmbientPlayer
@@ -324,22 +324,36 @@ ekspresinya hanya mengikuti energi yang dihitung).
 
 ## 7. Kerangka aplikasi & navigasi
 
-### Top bar (desktop ≥ 1024px, tablet)
-Tinggi 64px, sticky, latar `bg`, garis bawah 1px `border` saat halaman sudah di-scroll.
-Kiri: logo tokoh 24px + wordmark "CircaDay". Tengah-kiri: tautan Hari ini · Pemulihan · Riwayat · Pengaturan
-(aktif = teks `ink` 500 + garis bawah 2px; lainnya `ink-2`). Kanan: tombol teks "Mode demo" dan ikon akun
-(menu: Masuk / Keluar, Admin jika berperan admin/demo_admin).
+**Revisi 14 Des:** navigasi **selalu di atas** di semua ukuran. Bottom nav dihapus: perpindahan posisi dari atas
+(desktop/landing) ke bawah (mobile) terasa lompat dan membuat web terasa seperti aplikasi HP (temuan uji pengguna).
 
-### Bottom nav (mobile < 768px)
-Empat item ikon + label 14px: Hari ini (`battery`), Pemulihan (`wind`), Riwayat (`calendar-clock`), Pengaturan (`settings`).
-Tinggi 64px + `env(safe-area-inset-bottom)`, latar `surface`, garis atas 1px `border`. Top bar mobile hanya logo + ikon akun.
-"Mode demo" pindah ke menu akun di mobile.
+### Top bar (≥ 768px)
+Tinggi 64px, sticky, latar `bg`, garis bawah 1px `border` saat halaman sudah di-scroll.
+Kiri: logo tokoh 24px (statis) + wordmark "CircaDay". Tengah-kiri: tab Hari ini · Pemulihan · Riwayat · Pengaturan
+(aktif = teks `ink` 500 + indikator garis bawah 2px yang **meluncur** antar tab, `layoutId` + pegas `snap`; lainnya
+`ink-2`). Kanan: tombol tema, tombol teks "Mode demo", ikon akun (menu: Masuk / Keluar, Admin jika berperan
+admin/demo_admin).
+
+### Header mobile (< 768px): dua baris, tetap di atas
+- Baris 1 (56px): logo + judul halaman aktif (16/600), kanan tombol tema + ikon akun. "Mode demo" di menu akun.
+- Baris 2 (48px, sticky bersama baris 1): 4 tab ikon 18px + label 14px — Hari ini (`battery`), Pemulihan (`wind`),
+  Riwayat (`calendar-clock`), Pengaturan (`settings`). Indikator aktif meluncur. Area sentuh ≥ 44px. Bila tidak
+  muat, baris tab bisa digeser menyamping di dalam wadahnya sendiri (tanpa scrollbar terlihat), tab aktif
+  di-scroll ke tampilan.
+- Saat halaman di-scroll ke bawah, baris 1 menyusut halus (judul memudar, tinggi 56 → 0, hanya `transform`/
+  `clip-path`); baris tab tetap terlihat. Scroll ke atas → baris 1 kembali.
+- Gaya: latar `bg`, garis bawah 1px `border`, sudut tegas, tanpa bayangan.
+
+### Landing → aplikasi
+Header landing dan header aplikasi berada di posisi yang sama. Saat pindah, header berubah mulus
+(`<ViewTransition name="header">`, DESIGN 9.6): tautan landing (Cara kerja · Sensor · Privasi) memudar silang
+menjadi tab aplikasi. Tidak ada elemen yang muncul tiba-tiba di bawah layar.
 
 ### Rute & kunjungan berulang
 - `/` = landing (8.0), `/hari-ini` = simulator. Semua rute lain tetap.
 - Logo di top bar aplikasi menuju `/hari-ini`. Landing bisa dibuka lagi dari tautan footer "Tentang CircaDay" (`/?tentang=1`).
 - Klik "Buka simulator" atau "Lihat contoh hari yang melelahkan" menyetel cookie `cd_seen=1` (1 tahun, `SameSite=Lax`, bukan data pribadi). `middleware.ts` mengalihkan `/` → `/hari-ini` (307) jika cookie ada dan tidak ada `?tentang=1`. Pengguna lama tidak melihat landing lagi; juri yang membuka URL pertama kali melihatnya.
-- Landing tidak memakai AppShell: top bar sendiri, tanpa bottom nav, tanpa footer status.
+- Landing tidak memakai AppShell: top bar sendiri (posisi & tinggi sama dengan header aplikasi), tanpa footer status.
 
 ### Footer (semua halaman kecuali admin dan landing)
 Teks 14px `ink-2`, dua baris:
@@ -562,7 +576,6 @@ Kurang tidur dan layar 6 jam paling menguras.   ← maks 2 baris
       [☕]             [📵]  ●
 [Gimana kalau]  [Skenario ▾]                    ← dua pil sama tinggi, satu baris
 Kesiapan tidur 70 · Lihat detail
-[bottom nav]
 ```
 - "Ini contoh dari nilai bawaan…" **tidak** di antara tombol dan baterai (menurunkan baterai). Pindahkan ke kalimat hari ini (lihat di bawah).
 - Legenda di mobile: satu baris yang bisa di-scroll menyamping **di dalam wadahnya sendiri** (bukan halaman), atau dua baris maksimal.
@@ -598,22 +611,46 @@ Kesiapan tidur 70 · Lihat detail
 - "Tambah catatan" (tombol teks, kanan) membuka micro-journal (FR-08) sebaris: textarea 280 karakter + penghitung + teks `Hanya dikirim ke AI jika kamu mengizinkan di Pengaturan.`
 - Sheet check-in lengkap tetap ada untuk keyboard/pembaca layar: tombol teks "Ubah semua" di akhir kalimat.
 
-#### Area bawah (desktop 12 kolom, terbelah 7/5)
+#### Tata letak tiga zona (revisi 14 Des, menggantikan "Area bawah" yang menumpuk)
+Temuan uji pengguna: "fiturnya banyak, tapi penyajiannya cuma ditumpuk ke bawah". Halaman disusun mengikuti alur
+**KONDISIMU → ENERGIMU → LAKUKAN INI**, sehingga setiap perubahan input langsung terlihat efeknya.
+
 ```
-┌ kolom 1–7: PANEL "Jadwal hari ini" ────────────┐ ┌ kolom 8–12: PANEL "Saran untukmu"  Dari AI ┐
-│ ☐ Laporan praktikum          Berat     09.00   │ │ Defisit tidur menguras energi awal         │
-│ ☐ Rapat organisasi           Sedang    13.00   │ │ 2–3 kalimat.                               │
-│ ☑ Balas email                Ringan            │ │ [Coba kopi lebih awal]   Perbarui saran    │
-│ [+ Tambah tugas, tekan Enter………………………]          │ └────────────────────────────────────────────┘
-│ Atur jadwal otomatis                            │ ┌ PANEL "Kopi hari ini" ─────────────────────┐
-│                                                 │ │ Kopi susu 150 mg               16.00   ✕   │
-└─────────────────────────────────────────────────┘ │ Tambah cepat: [Kopi susu] [Teh] [Espresso] │
-┌ PANEL "Cek kondisimu" (lebar penuh, 3 segmen dipisah garis tegak) ─────────────────────────┐
-│ [scan-face] Scan lelah        │ [audio-lines] Cek bising     │ [wind] Isi ulang energi       │
-│ 10 detik · terakhir 62        │ 5 detik · terakhir: sedang   │ 30 detik · bonus 8 dari 40%   │
-│ Mulai                         │ Mulai                        │ Mulai                         │
-└─────────────────────────────────────────────────────────────────────────────────────────────┘
+┌ TOP BAR ───────────────────────────────────────────────────────────────────────────────┐
+├ ENERGIMU: PANGGUNG stage-full 12 kolom (seperti lipatan pertama di atas) ────────────────┤
+│ ...headline, tokoh, baterai 24 sel, garis waktu, legenda...                              │
+└──────────────────────────────────────────────────────────────────────────────────────────┘
+   saat di-scroll melewati panggung → INSTRUMEN RINGKAS sticky di bawah top bar (64px):
+   [24 sel mini] 33% Mulai lelah · Kesiapan tidur 70 · [Coba ubah kebiasaan]   (tanpa tokoh)
+
+┌ kolom 1–5: KONDISIMU ──────────────────┐ ┌ kolom 6–12: LAKUKAN INI ──────────────────────┐
+│ Kondisimu  (judul zona, dua bobot)      │ │ Lakukan ini                                     │
+│ Yang kamu isi di sini mengubah baterai. │ │ Saran dari baterai hari ini.                    │
+│ ─ Kalimat hari ini (kalimat isian)      │ │ ─ Lakukan sekarang: 1–3 tindakan + pratinjau    │
+│ ─ Kopi hari ini (daftar + tambah cepat) │ │   efek ("+6 poin saat tidur")                   │
+│ ─ Cek kondisimu: Scan wajah · Cek bising│ │ ─ Saran untukmu (Dari AI / Saran lokal)         │
+│   (baris, bukan kartu)                  │ │ ─ Jadwal hari ini (tugas + Atur jadwal otomatis)│
+│                                         │ │ ─ Isi ulang energi 30 detik → /recovery         │
+└─────────────────────────────────────────┘ └─────────────────────────────────────────────────┘
 ```
+- **Dua zona = dua wadah**, bukan banyak kartu. Isi tiap zona adalah **baris bergaris rambut** (sub-judul 17/600 +
+  isi), bukan panel di dalam panel. Maks satu Panel utama per zona boleh bersudut terpotong (DESIGN 4.7).
+- Zona kiri lebih sempit (input), zona kanan lebih lebar (hasil). Keduanya `items-start`; zona kiri **sticky**
+  (`top` = top bar + instrumen ringkas) bila lebih pendek dari kanan, sehingga input tetap terjangkau.
+- **Instrumen ringkas**: muncul mulus (meluncur turun + memudar) saat panggung keluar layar, hilang saat panggung
+  kembali. Angka & sel ikut berubah live saat input diubah (RollingNumber, transisi sel). Klik → scroll halus ke
+  panggung. Bukan panggung kedua (tinggi 64px, latar `stage`, tanpa tokoh), jadi aturan "maks 1 panggung per
+  lipatan" tetap terpenuhi.
+- **Hubungan sebab-akibat terlihat**: mengubah nilai di Kondisimu → sel yang berubah di instrumen ringkas berkedip
+  lembut sekali (M3) dan baris "Lakukan sekarang" yang terdampak ditandai `diperbarui` 1,2 detik.
+- **1024px**: tetap dua zona (5+7). **768px**: dua zona 6+6.
+- **Mobile (< 768px)**: panggung → instrumen ringkas sticky → **kontrol bersegmen sticky** `Kondisimu | Lakukan ini`
+  (indikator meluncur). Isi zona berganti dengan geser horizontal mulus (arah sesuai segmen), bukan ditumpuk.
+  Usap kiri/kanan di area isi ikut mengganti segmen. Bawaan: `Kondisimu` saat data kosong, `Lakukan ini` saat
+  sudah ada data.
+- Kunjungan pertama (kosong): zona Lakukan ini menampilkan satu keadaan kosong ("Isi kondisimu dulu, sarannya
+  muncul di sini") alih-alih panel-panel kosong.
+
 - **Jadwal hari ini (FR-07, FR-25):**
   - Saat diam hanya satu input (K6): `Tambah tugas…` sebaris. Setelah mulai mengetik, di kanan input muncul segmented beban (Ringan/Sedang/Berat, bawaan Sedang) dan pemilih jam opsional; Enter menyimpan.
   - Baris tugas: checkbox, judul (maks 2 baris), beban (teks `ink-2`), jam (rata kanan). Klik baris = edit sebaris; menu `…` untuk hapus.
@@ -621,8 +658,8 @@ Kesiapan tidur 70 · Lihat detail
   - "Atur jadwal otomatis" **baru muncul jika ada ≥ 2 tugas belum selesai** (K7). Sebelum itu: `Tambah dua tugas atau lebih, nanti jadwalnya bisa disusun otomatis.` Hasil susunan: baris tersusun ulang dengan stagger, sub-judul "Digeser ke besok", label sumber, "Batalkan susunan".
 - **Saran untukmu (FR-26):** judul saran Gabarito 22px, 2–3 kalimat 17px, satu tombol sekunder yang berfungsi (mis. "Coba kopi lebih awal" → menyalakan Gimana kalau dengan penanda kopi di jam yang disarankan; "Mulai napas 30 detik" → `/recovery?protokol=…`). Label sumber + "Perbarui saran" (cache 10 menit).
 - **Kopi hari ini (FR-06):** baris entri (nama, mg rata kanan, jam, hapus 44px). **Tambah cepat**: 3 tombol sekunder kecil (tinggi 40px, area 44px) berisi 3 item katalog yang paling sering dipakai — satu ketukan menambah kopi di **jam sekarang** lalu animasi lengkung ke sel jamnya. "Lainnya…" membuka combobox katalog + "Isi sendiri". Di bawah: `Sisa kafein saat tidur 62 mg · Batas kopi 14.00` (satu baris).
-- **Cek kondisimu (FR-11/14/13):** satu panel, tiga segmen dipisah garis tegak 1px (bukan tiga kartu). Tiap segmen: ikon 24px, nama 17px/500, durasi + hasil terakhir 15px `ink-2`, tombol teks "Mulai". Mobile: tiga baris bergaris.
-- **Mobile urutan:** panggung → kalimat hari ini → Jadwal → Saran → Kopi → Cek kondisimu.
+- **Cek kondisimu (FR-11/14):** di zona Kondisimu, dua baris bergaris (Scan wajah · Cek bising): ikon 24px, nama 17px/500, "10 detik · di perangkat" / "5 detik · di perangkat" + hasil terakhir 15px `ink-2`, tombol "Mulai scan" / "Mulai cek". **Isi ulang energi (FR-13)** pindah ke zona Lakukan ini.
+- **Mobile:** lihat "Tata letak tiga zona" di atas (segmen `Kondisimu | Lakukan ini`, bukan tumpukan).
 
 #### Pilih skenario (FR-23)
 Popover berisi preset dari CMS (`Begadang & Ngopi Sore`, `Hari Kerja Padat`, `Ritme Ideal`); tiap pilihan menampilkan **mini baterai** preset itu + satu kalimat, sehingga pilihannya terlihat sebelum diklik. Memilih = mengisi check-in, kopi, dan tugas dalam satu klik, lalu toast `Skenario “Begadang & Ngopi Sore” dipakai. [Batalkan]`. CMS gagal → `lib/cms/fallback.ts` tanpa pesan.
@@ -1094,7 +1131,7 @@ Mengikuti prioritas README 13 dan aturan pemotongan 13.1 (P2 dipotong duluan).
 
 | Urutan | Pekerjaan | FR |
 |---|---|---|
-| 1 | Token `globals.css`, font, AppShell (top bar, bottom nav, footer), komponen `ui/` dasar | — |
+| 1 | Token `globals.css`, font, AppShell (top bar + baris tab mobile, footer), komponen `ui/` dasar | — |
 | 2 | Store + adapter + Battery24 + headline + legenda + ringkasan | FR-01, 20, 21 |
 | 3 | Check-in sheet, kopi, tugas | FR-05, 06, 07 |
 | 4 | Mode Gimana kalau + preset + Mode Demo | FR-22, 23, 32 |
@@ -1200,7 +1237,7 @@ Kamus singkat supaya manusia dan AI memakai arti yang sama. Kolom kanan **wajib 
 | 10 | Origin-aware animation | Animasi tumbuh dari elemen pemicunya | Popover/tooltip memakai `transform-origin` dari Radix (aturan animasi no. 4); sheet mobile muncul dari bawah. |
 | 11 | OKLCH | Ruang warna yang terangnya konsisten di mata | Token di `globals.css` boleh ditulis `oklch()` (bawaan Tailwind v4) dengan nilai setara hex DESIGN.md. Warna turunan (hover, aktif) dibuat dengan mengubah **L saja**, hue & chroma tetap, agar tetap satu hue (5.1 no. 4). |
 | 12 | Widow | Satu kata tersisa sendirian di baris terakhir | Judul `text-wrap: balance`; paragraf `text-wrap: pretty`. Headline baterai dicek di 360px agar tidak ada kata yatim. |
-| 13 | Safe area | Area layar yang tidak tertutup notch/bar sistem | Bottom nav & sheet: `padding-bottom: env(safe-area-inset-bottom)`; `viewport-fit=cover` di meta viewport. |
+| 13 | Safe area | Area layar yang tidak tertutup notch/bar sistem | Sheet & footer: `padding-bottom: env(safe-area-inset-bottom)`; `viewport-fit=cover` di meta viewport. |
 | 14 | Stagger | Elemen grup muncul bergantian sedikit-sedikit | `stagger(0.07)`, maks 6 item (aturan animasi no. 15). |
 | 15 | Line length | Jumlah karakter per baris | Paragraf maks `65ch` (halaman privasi 680px, saran AI, penjelasan di Pengaturan). Teks tidak pernah membentang selebar 1120px. |
 | 16 | Affordance | Tampilan yang memberi tahu "ini bisa ditekan/digeser" | Tombol berbentuk pil, tautan bergaris bawah, sel baterai `cursor: pointer` + outline saat hover, thumb slider bergaris. Teks biasa tidak pernah terlihat seperti tombol. |

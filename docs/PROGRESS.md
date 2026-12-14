@@ -52,6 +52,13 @@ Diperbarui di akhir setiap sesi kerja (manusia atau AI). Urutan: status ringkas 
 
 ## Log harian
 
+### 2026-12-14 (H2) — Vektor kreatif di ruang sepi (DESIGN 4.9): `AccentVector` 7 varian + pasang di Landing
+- **Dikerjakan**:
+  - Commit dokumen revisi (`de1e915`), lalu membangun komponen tunggal `src/components/ui/AccentVector.tsx` dengan seluruh 7 varian SVG buatan sendiri (`sirkadian`, `skala-jam`, `orbit`, `sel-terurai`, `jejak-bit`, `gelombang-suara`, `rasi-wajah`) memakai garis 1–1,5px token saja (`border`/`stage-line` + maks 2 titik aksen), `aria-hidden`, `pointer-events-none`, animasi tergambar sekali (`pathLength` 1050ms) lalu mengambang sangat pelan (siklus 10 dtk, ≤ 5px) yang otomatis berhenti di luar viewport, tab tersembunyi, dan `prefers-reduced-motion`.
+  - Memasang tepat 2 vektor di ruang sepi Landing: `sirkadian` di ruang kosong kanan bawah Hero (`LandingHero.tsx`) dan `rasi-wajah` di ruang kosong kanan bawah bagian Sensor (`src/app/page.tsx`) — keduanya di luar `Stage`/kartu dan tidak di belakang teks.
+- **Verifikasi**: `npx vitest run` (**128/128**, termasuk tes 7 varian `AccentVector`), `npx tsc --noEmit` (0 error), `npm run lint` (0 error/warning), `npm run build` (23/23 rute), Chrome CDP (`accentVectors: ["sirkadian", "rasi-wajah"]`, `consoleErrors: []`, `minFont: 14`, 4× CPU **`133,4 fps`**, uji picingkan mata lolos, `0px` overflow mobile). Media & `gif-vektor.gif` tersimpan di `docs/epics/EPIC/landing/`.
+- **Next step**: BERHENTI untuk review pemilik sebelum lanjut ke Langkah 2 (`/hari-ini`).
+
 ### 2026-12-14 (H2) — Langkah 1 (Global + Landing): bentuk tegas 4px/4.7, tanpa motif/SectionDivider/nomor, gerak tidak kaku (G0–G4, 2 putaran)
 - **Dikerjakan**:
   - Commit dokumen revisi (`1d1d061`), lalu menerapkan seluruh revisi 14 Des pada fondasi global & Landing (`/`):
