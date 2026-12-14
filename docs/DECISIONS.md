@@ -5,6 +5,28 @@ Format: tanggal · keputusan · alasan · dampak.
 
 ---
 
+### 2026-12-14 · Detail implementasi backend F6–F11 (anon client publik, middleware, CSP)
+- **Keputusan**:
+  1. Menambahkan `createAnonClient()` (tanpa cookie, `persistSession: false`) di `src/lib/supabase/server.ts` khusus untuk `GET /api/cms/public` dan pembacaan template `cms_energy_tips`, agar RLS anon selalu berlaku dan respons ber-cache CDN (`Cache-Control: public, s-maxage=60, stale-while-revalidate=300`) tidak terpengaruh cookie sesi admin.
+  2. Mempertahankan `src/middleware.ts` sesuai spesifikasi `BACKEND.md` bagian 2 & 5 (Next.js 16.5.1 memberi peringatan deprecate ke `proxy.ts`, tetapi tetap mendukung dan mengompilasinya).
+  3. Header CSP di `next.config.ts` menambahkan `wss://*.supabase.co` di `connect-src`, `style-src 'self' 'unsafe-inline'`, `font-src 'self' data:`, dan `'unsafe-inline'` di `script-src` (ditambah `'unsafe-eval'` khusus saat `NODE_ENV=development`) untuk kompatibilitas hidrasi Next.js App Router, Tailwind, dan MediaPipe WASM.
+- **Alasan**: Mencegah kebocoran data CMS nonaktif lewat CDN cache, mematuhi struktur dokumen backend, dan memastikan aplikasi Next.js + MediaPipe berjalan mulus di produksi dengan proteksi CSP & `Permissions-Policy`.
+- **Dampak**: Jika tim ingin menghilangkan peringatan deprecate Next.js 16 di kemudian hari, `src/middleware.ts` dapat dimigrasi ke `src/proxy.ts` via `npx @next/codemod@canary middleware-to-proxy`.
+
+### 2026-12-14 · Fallback `schedule` mendukung `engineInput` opsional (F4)
+- **Keputusan**: Body `POST /api/ai/schedule` menerima field opsional `engineInput` (divalidasi dengan `engineInputSchema`). Jika disertakan, `fallbackSchedule()` memanggil `simulate()` dari `src/lib/engine/engine.ts` untuk menghitung ulang kurva setelah tiap penempatan tugas; jika tidak disertakan, fallback mengestimasi perubahan kurva langsung dari `energyProfile.curve` menggunakan bobot `w_tugas`.
+- **Alasan**: Memenuhi catatan BACKEND.md bagian 9 agar fallback tetap akurat memakai mesin energi saat `engineInput` tersedia, namun tetap kompatibel penuh dengan kontrak minimal PRD 8.2 tanpa `engineInput`.
+- **Dampak**: Klien boleh mengirim hanya kontrak minimal PRD 8.2 atau menyertakan `engineInput` untuk simulasi ulang presisi. Kedua jalur diuji di `src/lib/ai/fallback.test.ts` untuk seluruh kasus `engine.fixture.json`.
+
+### 2026-12-14 · Setup Next.js 16 & konvensi fondasi backend (F0–F1)
+- **Keputusan**:
+  1. Menggunakan Next.js 16.5.1 (App Router, TypeScript, Tailwind CSS v4, ESLint, `src/`, alias `@/*`) dengan `vitest.config.ts` (alias `@/*`, `environment: "node"`).
+  2. API `cookies()` dari `next/headers` dipanggil asinkron (`await cookies()`), sesuai Next.js 15+/16.
+  3. Client Supabase sementara dibuat tanpa generic `<Database>` (tanpa tipe manual), disertai komentar `TODO` untuk memasang `database.types.ts` hasil `npx supabase gen types typescript` (BACKEND.md 4.3).
+  4. Validasi env di `src/lib/server/env.ts` bersifat lazy via `getServerEnv()` dengan cache setelah panggilan pertama. Wajib saat dipakai: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `IP_HASH_SALT`. Opsional: `GEMINI_API_KEY`, `GEMINI_MODEL` (kosong = jalur fallback `NO_API_KEY`), `DEMO_JUDGE_EMAIL`, `DEMO_JUDGE_PASSWORD` (dicek di `/api/auth/demo`). Browser client membaca `process.env.NEXT_PUBLIC_*` secara literal agar disisipkan Next.js ke bundle klien.
+- **Alasan**: Menjaga `npx vitest run` dan `next build` tidak crash tanpa `.env.local`, memastikan kompatibilitas Next.js terbaru, dan menghindari duplikasi tipe DB manual yang cepat usang.
+- **Dampak**: Semua kode server memakai `getServerEnv()` dan `await cookies()`; browser client tidak pernah mengimpor `src/lib/server/env.ts`.
+
 ### 2026-12-14 · Aturan AI netral tool: `AGENTS.md` sebagai sumber tunggal
 - **Keputusan**: Aturan untuk AI assistant ditulis di `AGENTS.md`. `CLAUDE.md`, `GEMINI.md`, `.github/copilot-instructions.md`,
   dan `.cursor/rules/circaday.mdc` hanya penunjuk ke sana.
