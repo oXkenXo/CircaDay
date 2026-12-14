@@ -5,6 +5,14 @@ Format: tanggal · keputusan · alasan · dampak.
 
 ---
 
+### 2026-12-14 · LANGKAH B (`/recovery`): tokoh terisi kontinu, Napas kotak sinkron 4 fase, vektor `orbit`, & layar selesai M9 + RollingNumber
+- **Keputusan**:
+  1. **Tokoh terisi pelan saat sesi berjalan (`RecoveryClient.tsx`)**: menampilkan 1 `Character` di panggung sesi berjalan (`Stage` sudut terpotong 7+5) yang `fill`-nya naik kontinu mengikuti progres waktu seluruh langkah (`overallProgress`), disertai hitung mundur besar `RollingNumber` 52px dan status `"Langkah X dari Y"` (tanpa nomor indeks dekoratif `01`).
+  2. **Napas kotak sinkron 4 fase (`Tarik / Tahan / Buang / Tahan`)**: skala & bentuk lingkaran-kotak (`borderRadius` 28% ↔ 50%) mempertahankan kondisi penuh (`1.12`) saat `Tahan` setelah `Tarik` dan kondisi kosong (`0.74`) saat `Tahan` setelah `Buang`, dengan label fase crossfade & keterangan status sinkron.
+  3. **Layar selesai M9 + `batteryTerminal` + `orbit` ruang sepi**: energi pada `RollingNumber` bergulir naik dari sebelum → sesudah (+`completedBoost`%), tokoh berpindah ke `Lega`, sensor dipastikan mati sebelum layar selesai muncul (FR-12), dan `<AccentVector variant="orbit" />` ditempatkan murni di ruang sepi luar panggung (DESIGN 4.9).
+- **Alasan**: Memenuhi standar gerak tidak kaku DESIGN 9.5, bentuk tegas 4px, dan peta vektor 4.9 pada `/recovery`.
+- **Dampak**: 131/131 unit test, `tsc --noEmit`, `eslint`, `next build` (23/23 rute), dan Chrome CDP Putaran 2 (`orbitPresent: true`, `breathPhasesSeen: ["Tarik","Tahan","Buang"]`, `doneReached: true`, 4× CPU `54,6 fps`, `overflow: 0`) hijau. Review & media (`0,76 MB`) di `docs/epics/EPIC/recovery-review.md` & `docs/epics/EPIC/recovery/`.
+
 ### 2026-12-14 · LANGKAH A (Feedback Uji Pengguna): nav atas 2 baris, /hari-ini 3 zona & kosong awal, penanda clamp+gabung, suara latar manusiawi
 - **Keputusan**:
   1. **Navigasi selalu di atas (`AppShell.tsx`, `LandingTopBar.tsx`, `globals.css`)**: menghapus bottom nav mobile (`bottomNavCount=0`); mobile `<768px` memakai header 2 baris (baris 1 `56px` menyusut halus lewat GPU `translate3d(0,-56px,0)` saat scroll turun sambil mengekspos `--app-header-offset` ke bilah sticky di bawahnya; baris 2 `48px` sticky 4 tab ikon + 14px). Transisi header Landing ↔ Aplikasi memakai `<ViewTransition name="header">` dengan isolasi `html[data-vt-theme="1"]` dan indikator `nav-aktif` unik per breakpoint via media query CSS.

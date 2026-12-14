@@ -52,6 +52,13 @@ Diperbarui di akhir setiap sesi kerja (manusia atau AI). Urutan: status ringkas 
 
 ## Log harian
 
+### 2026-12-14 (H2) — LANGKAH B: Epic `/recovery` (hitung mundur besar, tokoh terisi pelan, Napas kotak sinkron, vektor `orbit`, selesai `Lega` + `RollingNumber`) — G0–G4 (2 putaran)
+- **Dikerjakan**:
+  - Memperbarui `src/components/recovery/RecoveryClient.tsx`: menghapus nomor indeks `01` dan menyatukan 2 paragraf subjudul jadi satu kalimat padat; menyelaraskan seluruh radius wadah/ikon/video ke `4px` (meter 10 sel `6px`/`3px`); memasang `<AccentVector variant="orbit" />` murni di ruang kosong luar panggung (DESIGN 4.9); menampilkan `Character` yang isinya naik pelan mengikuti progres sesi + hitung mundur besar `RollingNumber` + `"Langkah X dari Y"` di panggung sesi berjalan; menyinkronkan skala & bentuk `Napas kotak` pada semua 4 fase (`Tarik → Tahan → Buang → Tahan`); serta menggulirkan `RollingNumber` energi naik ke `Character` `Lega` + `batteryTerminal` + konfirmasi sensor mati (FR-12) di layar selesai.
+  - Menambah unit test `RecoveryClient` di `src/components/components.test.tsx`.
+- **Verifikasi**: `npx tsc --noEmit` (0 error), `npx vitest run` (**131/131 lulus**), `npm run lint` (0 error/warning), `npm run build` (23/23 rute), audit statis (`HEX=0`, `DHTML=0`), Chrome CDP Putaran 2 (`orbitPresent: true`, `breathPhasesSeen: ["Tarik","Tahan","Buang"]`, `doneReached: true`, `minFont: 14`, `overflow: 0` di 375/360px, 4× CPU **`54,6 fps`**, `consoleErrors: []`). Brief, review, & media (`0,76 MB`, 7 screenshot + 2 GIF) di `docs/epics/EPIC/recovery*`.
+- **Next step**: BERHENTI untuk review pemilik atas LANGKAH B sebelum lanjut ke LANGKAH C (`/history`).
+
 ### 2026-12-14 (H2) — LANGKAH A: Feedback uji pengguna (label, penanda, kosong awal, nav atas, `/hari-ini` 3 zona, suara latar manusiawi) — G0–G4 (2 putaran)
 - **Dikerjakan**:
   - **A1 (Label & bentuk tegas)**: Mengaudit & memperbarui 14 label (`Gimana kalau` → `Coba ubah kebiasaan` + keterangan `lihat bedanya di baterai`, `Buka simulator` → `Coba simulatornya`, `Lihat contoh hari`, `Scan wajah` / `Mulai scan`, `Cek bising` / `Mulai cek`, `Isi ulang energi 30 detik` / `Mulai sesi`, `Contoh hari`, `Kembalikan seperti semula`, serta `title` di semua tombol ikon); menghapus sisa nomor indeks `01`–`05` & radius wadah > 4px di seluruh komponen `/hari-ini`, `BatteryTimeline`, `AmbientPlayer`, dan `AppShell`.

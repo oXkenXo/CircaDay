@@ -6,6 +6,7 @@ import { Battery24 } from "@/components/battery/Battery24";
 import { Character, type CharacterExpression } from "@/components/battery/Character";
 import { LandingHero } from "@/components/landing/LandingHero";
 import { AmbientPlayer } from "@/components/recovery/AmbientPlayer";
+import { RecoveryClient } from "@/components/recovery/RecoveryClient";
 import { AccountPanel } from "@/components/settings/AccountPanel";
 import {
   AccentVector,
@@ -199,6 +200,23 @@ describe("Komponen UI: AmbientPlayer (A7)", () => {
     expect(
       screen.getByRole("button", { name: "Lanjut Dengung hangat" }),
     ).toBeTruthy();
+  });
+
+  it("merender RecoveryClient dengan vektor orbit, tanpa nomor indeks 01, dan memulai Napas kotak dengan Langkah 1 dari 4 (LANGKAH B)", () => {
+    const { container } = render(<RecoveryClient />);
+
+    expect(container.querySelector('[data-accent-vector="orbit"]')).toBeTruthy();
+    expect(screen.getByText(/Pilih sesi/i)).toBeTruthy();
+    expect(screen.queryByText("01")).toBeNull();
+
+    // Klik Mulai sesi pada Napas kotak 4-4-4-4 -> modal privasi -> Pakai tanpa mikrofon
+    const napasRow = screen.getByText("Napas kotak 4-4-4-4").closest("li")!;
+    const startBtn = napasRow.querySelector("button")!;
+    fireEvent.click(startBtn);
+    fireEvent.click(screen.getByRole("button", { name: "Pakai tanpa mikrofon" }));
+
+    expect(screen.getByText("Langkah 1 dari 4")).toBeTruthy();
+    expect(screen.getByText("Tarik")).toBeTruthy();
   });
 });
 
