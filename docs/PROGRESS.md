@@ -52,6 +52,15 @@ Diperbarui di akhir setiap sesi kerja (manusia atau AI). Urutan: status ringkas 
 
 ## Log harian
 
+### 2026-12-14 — Revisi aturan bentuk & gerak di dokumen (Claude Code / Opus)
+- Dikerjakan: radius wadah 4px; hapus motif vektor, `SectionDivider`, dan nomor indeks bagian; permainan bentuk
+  (DESIGN 4.7) dan pemisah bagian (4.8); lokasi tokoh (8.4); "tidak ada yang kaku" (9.5); transisi halaman (9.6);
+  animasi peraga landing terus berulang.
+- File: AGENTS.md, DESIGN.md, FRONTEND.md, docs/DECISIONS.md.
+- Masalah: commit `7a53e23` (epic global) dan `4f3d0d4` (epic landing) dibuat sebelum revisi ini, jadi masih memakai
+  radius besar, motif, SectionDivider, dan nomor indeks.
+- Next step: Gemini menyesuaikan global + landing ke aturan baru, lalu lanjut halaman 2 dst.
+
 ### 2026-12-14 (H2) — Epic Landing (`/`) selesai G0–G4 dalam 2 putaran (siap review pemilik)
 - **Dikerjakan**:
   - Menulis brief G0 `docs/epics/EPIC/landing-brief.md` dan membangun ulang `/` dari dasar `7342cfa` menjadi 7 bagian `max-w-[1200px]` tanpa grid kartu slop:

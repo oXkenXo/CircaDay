@@ -5,6 +5,25 @@ Format: tanggal · keputusan · alasan · dampak.
 
 ---
 
+### 2026-12-14 · Revisi bentuk & gerak: sudut tegas, tanpa motif/SectionDivider/nomor indeks, tidak ada yang kaku
+- **Keputusan (permintaan pemilik proyek):**
+  1. Radius wadah turun ke 4px (sheet/modal 6px). Tombol, penanda, baterai, sel, dan tokoh tetap bulat (DESIGN 4.2).
+  2. Motif vektor di sudut kartu dan `SectionDivider` (`ticks`/`wave`/`notch`) dihapus. Penggantinya permainan bentuk
+     dari baterai (DESIGN 4.7: sudut terpotong, kutub baterai, blok offset, tepi berundak; maks 3 per halaman)
+     dan pemisah bagian (DESIGN 4.8: pergantian latar lebar penuh, ruang, garis rambut polos).
+  3. Nomor indeks bagian (`01`, `04`) dihapus (selaras slop no. 9).
+  4. Tokoh hemat: lokasi dibatasi DESIGN 8.4. Ekspresi Malu dipindah dari `/auth` ke keadaan kosong/error/404.
+  5. "Tidak ada yang kaku" (DESIGN 9.5): setiap perubahan keadaan bergerak (indikator meluncur, morf tokoh + air,
+     angka bergulir). Animasi peraga landing (scan wajah, bar bising) terus berulang, berhenti hanya di luar viewport,
+     tab tersembunyi, atau reduced motion (DESIGN 9.4).
+  6. Transisi antar halaman wajib `<ViewTransition>` bawaan dengan elemen bersama + arah (DESIGN 9.6).
+- **Alasan:** radius besar + motif + ornamen pemisah + nomor dekoratif terasa "template AI"; landing terasa kosong
+  dan pergantian keadaan/halaman terasa kaku.
+- **Dampak:** menggantikan poin "SectionDivider & motif" dan "nomor indeks `.mono-slashed`" pada Standar visual E1 v2
+  di AGENTS.md. Komponen `SectionDivider` dan prop `motif` di `Panel`/`Stage` perlu dilepas dari semua halaman;
+  token radius di `globals.css` perlu disesuaikan. Dokumen yang diubah: AGENTS.md, DESIGN.md (0, 3, 4.2, 4.7, 4.8,
+  8.2–8.4, 9.4–9.6, 11, 12, 13, 16), FRONTEND.md (2, 3, sketsa landing/hari-ini, komponen).
+
 ### 2026-12-14 · Epic Landing (`/`): 7 bagian max-w-1200px, neraca interaktif `simulate()`, animasi sensor 2 tingkat, & bebas hydration #418
 - **Keputusan**:
   1. Landing `/` disusun ulang dari dasar `7342cfa` menjadi tepat **7 bagian** dalam grid 12 kolom `max-w-[1200px]` bergantian (`5+7` Hero + 1 baris alur anchor → `5+7` Kenalan tokoh → `12` `01` 24 sel → `4+8` `02` Neraca interaktif → `12` `03` Satu perubahan kecil → `7+5` `04` Scan wajah 10 dtk & bising 5 dtk → `4+8` FAQ + CTA akhir `Stage` lebar penuh tanpa tokoh). Tinggi `1440px` tercatat `5997px` (`+380px` dari `7342cfa`, aman di bawah batas `+1200px`).

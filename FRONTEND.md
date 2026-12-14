@@ -144,7 +144,7 @@ Token gerak: pakai daftar lengkap di DESIGN.md 9.1 (`--dur-instant` … `--dur-s
 Tambahan wajib:
 - **`prefers-reduced-motion: reduce`** → semua gerak diganti fade 120ms atau tanpa animasi; digit langsung berganti; lengkung dihilangkan.
 - Perubahan warna sel baterai: transisi `background-color` 180ms `--ease-out`, **tanpa** gerak/skala. Di mode slider aktif (sedang digeser) transisi dimatikan agar terasa langsung (< 16 ms).
-- Tidak ada animasi saat halaman di-scroll (lihat slop no. 19), tidak ada animasi yang berulang terus kecuali lingkaran napas saat sesi berjalan, tokoh berkedip (M10), dan tokoh bernapas (M11) — ketiganya berhenti saat tab tersembunyi dan saat `prefers-reduced-motion`.
+- Tidak ada animasi saat halaman di-scroll (lihat slop no. 19), tidak ada animasi yang berulang terus kecuali yang didaftar di DESIGN 9.4 (lingkaran napas, M10, M11, aliran bit, animasi peraga landing) — semuanya berhenti di luar viewport, saat tab tersembunyi, dan saat `prefers-reduced-motion`. Perubahan keadaan wajib mengikuti DESIGN 9.5 (tidak ada yang kaku).
 
 ### 2.1 Efek khusus (dari daftar "10 efek yang tidak ditambahkan AI kecuali diminta")
 Hanya efek yang **menjelaskan data atau menghidupkan tokoh** yang dipakai. Semuanya mati saat `prefers-reduced-motion`.
@@ -186,6 +186,11 @@ Setiap halaman wajib lolos daftar ini sebelum selesai. Kolom kanan = apa yang di
 | 18 | Kalimat dramatis dua kata ("Energi. Terkendali.") | Kalimat lengkap dan biasa. |
 | 19 | Bagian yang fade-in saat di-scroll | Konten langsung tampil. |
 | 20 | Efek dithering/noise/grain | Permukaan datar. |
+
+**Tambahan (revisi 14 Des, ikut dicek di G3):** radius wadah besar (> 6px) di setiap kartu; motif vektor di sudut kartu;
+`SectionDivider` atau ornamen bervektor di tengah garis pemisah; lebih dari satu grid kartu seragam per halaman; kolom
+sempit di tengah layar lebar; tokoh di luar lokasi DESIGN 8.4; nomor indeks bagian ("01", "04"); perubahan keadaan
+tanpa transisi (lihat DESIGN 9.5). Gantinya: DESIGN 4.2, 4.7, 4.8, 8.4, 9.5.
 
 ---
 
@@ -402,7 +407,7 @@ ketelitian**, bukan dari efek.
 ┌ TOP BAR (64px, di atas `bg`) ─────────────────────────────────────────────┐
 │ [tokoh] CircaDay                                   Cara kerja   Privasi  [Buka simulator]
 ├ HERO (`bg` polos), 12 kolom, tinggi = 100svh − 64px, isi di tengah vertikal ───┤
-│ kolom 1–5                          │ kolom 6–12: INSTRUMEN (PANGGUNG stage, r 28)       │
+│ kolom 1–5                          │ kolom 6–12: INSTRUMEN (PANGGUNG stage, r 4 + potong)│
 │                                    │ ┌──────────────────────────────────────────────┐  │
 │ Lihat kapan                        │ │ [Tokoh 120]  Energimu tinggal 4%              │  │
 │ energimu habis,                    │ │              saat tidur jam 00.00             │  │
@@ -419,7 +424,7 @@ ketelitian**, bukan dari efek.
 ```
 - Kolom teks di **kiri**, rata atas dengan tepi atas instrumen. h1 4 baris pada 72px tidak boleh: atur lebar kolom
   agar h1 3–4 baris dengan `text-wrap: balance`, maksimal tinggi blok teks = tinggi instrumen.
-- Instrumen adalah **satu panggung gelap** (`stage`, radius 28, padding 32, DESIGN 7 varian `stage-hero`), bukan kartu bertumpuk. Di dalamnya tidak ada panel lain. Angka 4% memakai **angka panggung** (DESIGN 3) dan tokoh 200px (mobile 120px).
+- Instrumen adalah **satu panggung gelap** (`stage`, radius 4 + sudut terpotong DESIGN 4.7, padding 32, DESIGN 7 varian `stage-hero`), bukan kartu bertumpuk. Di dalamnya tidak ada panel lain. Angka 4% memakai **angka panggung** (DESIGN 3) dan tokoh 200px (mobile 120px).
 - **Seluruh instrumen dan tombol "Buka simulator" terlihat tanpa scroll** di 1440×900, 1280×800, dan 1024×768.
 
 #### Mobile 375×812 — lipatan pertama
@@ -473,7 +478,7 @@ Lihat contoh hari yang melelahkan
 - Mobile: dua baterai tetap bertumpuk, angka pindah ke atas tiap baterai.
 
 #### Bagian 5 — "Kamera dan mikrofon tetap di perangkatmu" (kolom sempit 720px)
-- Diagram mendatar di desktop, tegak di mobile. Semua label **≥ 15px** (bukan 13px). Kotak radius 10px, garis 1,5px `ink`.
+- Diagram mendatar di desktop, tegak di mobile. Semua label **≥ 15px** (bukan 13px). Kotak radius 4px, garis 1,5px `ink`.
 - Dua paragraf pendek (maks 65ch) + tautan "Baca halaman privasi".
 
 #### Penutup (lebar penuh)
@@ -521,7 +526,7 @@ HP off di garis waktu → sel berubah warna saat itu juga → headline berganti 
 #### Desktop 1440×900 — lipatan pertama
 ```
 ┌ TOP BAR 64 ──────────────────────────────────────────────────────────────────────────┐
-├ PANGGUNG (stage, r 28), 12 kolom ────────────────────────────────────────────┤
+├ PANGGUNG (stage, r 4 + potong), 12 kolom ────────────────────────────────────────────┤
 │ kolom 1–8                                              │ kolom 9–12 (rata kanan)      │
 │ Energimu tinggal 4% saat tidur jam 23.00  (h1 40px)    │        [Tokoh 128]           │
 │ Kopi jam 4 sore dan HP sampai larut paling banyak      │  Kesiapan tidur   70         │  angka Gabarito 32
@@ -655,7 +660,7 @@ Protokol dari CMS (yang dinonaktifkan admin tidak muncul). Kalau batas 40% terca
 
 **Sesi (halaman penuh, top bar disembunyikan, ada tombol "Hentikan" kiri atas):**
 1. **Modal privasi** (FR-10) sebelum dialog izin browser: apa yang dipakai (kamera/mikrofon), bahwa video/audio tidak keluar dari perangkat, kamera mati otomatis setelah sesi, plus disclaimer. Tombol: [Pakai tanpa kamera] (sekunder, kiri) dan [Izinkan kamera] (utama).
-2. **Berjalan:** kiri/atas video 4:3 (radius 16, overlay titik landmark FR-12 dengan tombol "Sembunyikan video"); kanan/bawah instruksi langkah besar (Gabarito 28px), `Langkah 2 dari 3`, garis progres langkah, dan indikator verifikasi teks (`Tahan… 2 detik lagi`). Langkah tidak lanjut sebelum terverifikasi (5.3).
+2. **Berjalan:** kiri/atas video 4:3 (radius 4, overlay titik landmark FR-12 dengan tombol "Sembunyikan video"); kanan/bawah instruksi langkah besar (Gabarito 28px), `Langkah 2 dari 3`, garis progres langkah, dan indikator verifikasi teks (`Tahan… 2 detik lagi`). Langkah tidak lanjut sebelum terverifikasi (5.3).
 3. **Mode tanpa sensor** (FR-15): sama, tanpa video; tiap langkah = hitung mundur besar + tombol "Lanjut" aktif saat hitungan selesai. Izin ditolak → langsung ke mode ini tanpa pesan error.
 4. **Napas** (FR-16): lingkaran 240px di tengah, membesar 4 detik / mengecil 6 detik (`ease-in-out`); hembusan ke mikrofon membuat lingkaran bergetar halus. Teks `Tarik napas` / `Hembuskan`.
 5. **Akhir (momen puncak):** tokoh baterai 112px dengan ekspresi naik satu tingkat, isi tokoh naik, "+8%" melengkung ke tokoh (animasi no. 17–18), kalimat `Energimu naik 8% jam 14.00.` Tombol [Kembali ke hari ini] (utama) dan [Sesi lain] (sekunder). Kamera sudah mati (`track.stop()`) sebelum layar ini muncul.
@@ -955,7 +960,7 @@ Lebih padat, token sama. Layout: judul "Panel admin" + tabs (Konten, Konstanta, 
 | **Kosong — tugas** | Tokoh 96px tidak dipakai di sini (terlalu sering). Teks `Belum ada tugas. Tambahkan supaya jadwalmu bisa disusun.` + form tambah tugas langsung terbuka. |
 | **Kosong — kopi** | `Belum ada kopi hari ini.` + "+ Tambah kopi". |
 | **Kosong — riwayat** | Tokoh 96px + `Belum ada riwayat. Isi hari ini dulu, nanti trennya muncul di sini.` + [Isi hari ini] + tombol teks "Pakai data contoh". |
-| **Memuat — saran AI** | Kerangka 3 baris diam (`border`, radius 6px; tanpa shimmer dan tanpa denyut, sesuai aturan "tidak ada animasi berulang") + teks `Menyiapkan saran…`, maks 5 detik, lalu konten (AI atau saran lokal). |
+| **Memuat — saran AI** | Kerangka 3 baris diam (`border`, radius 2px; tanpa shimmer dan tanpa denyut, sesuai aturan "tidak ada animasi berulang") + teks `Menyiapkan saran…`, maks 5 detik, lalu konten (AI atau saran lokal). |
 | **Memuat — riwayat/admin** | Kerangka baris tabel. Grafik: kotak `border` setinggi grafik. |
 | **Saran lokal** | Tampilan sama persis dengan AI; hanya label berubah ke "Saran lokal". Tidak ada pesan "AI gagal". |
 | **Offline** | Simulator tetap jalan. Footer `Data: tersimpan lokal`. Aksi yang butuh jaringan (login, sync) menampilkan `Sedang offline. Coba lagi saat tersambung.` + [Coba lagi]. |
@@ -966,7 +971,7 @@ Lebih padat, token sama. Layout: judul "Panel admin" + tabs (Konten, Konstanta, 
 ### 9.3 Komponen lain
 - **Character** — props `zone`, `fill` (0–100), `size`. SVG inline, isi naik/turun `ease-in-out` 240ms. `role="img"` + `aria-label="Tokoh baterai, {zona}"`. Tampilan di DESIGN.md bagian 7.
 - **Panel** — `<section aria-labelledby>` dengan judul `h2` di dalamnya; tampilan DESIGN.md 4.1.
-- **Sheet** — mobile dari bawah (radius atas 16px, pegangan 4×36px), desktop sebagai dialog tengah 560px. Fokus terkunci, `Esc` menutup, kembali fokus ke pemicu.
+- **Sheet** — mobile dari bawah (radius atas 6px, pegangan 4×36px), desktop sebagai dialog tengah 560px. Fokus terkunci, `Esc` menutup, kembali fokus ke pemicu.
 - **Toast** — aturan UI no. 9. Maks satu toast sekaligus; yang baru menggantikan yang lama (`popLayout`).
 - **SourceLabel** — `Dari AI` / `Saran lokal`, teks 14px `ink-2`, `aria-live="polite"`.
 - **TimeInput** — pemilih jam kelipatan 15 menit; tampil `16.00`, nilai jam desimal (16.25 = 16.15).
