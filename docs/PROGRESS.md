@@ -7,6 +7,7 @@ Diperbarui di akhir setiap sesi kerja (manusia atau AI). Urutan: status ringkas 
 - **Fase**: Backend (F0–F11 + tugas BE kecil FE6 & FE9) dan seluruh Frontend (FE0–FE11) selesai dibangun, diaudit (`web-design-guidelines` + `unslop` + `DESIGN.md` 11 + `FRONTEND.md` 19), dan terverifikasi (`npx vitest run` 124/124 di 11 file test termasuk jsdom React component test, `tsc --noEmit` 0 error, `eslint` 0 error/warning, `npm run build` 22/22 rute, HTTP live `next start` 200/307 sukses, 0 hex di `src/components/**`, 0 `dangerouslySetInnerHTML`, 0 secret di `.next/static`)
 - **Next step**: (1) Unduh & letakkan file MediaPipe di `public/mediapipe/` bila ingin uji kamera live (lihat daftar file resmi pada laporan akhir); (2) jalankan uji visual browser 360/768/1024/1440px + Lighthouse mobile (Chrome remote debugging belum aktif di sesi ini); (3) setup Supabase (`schema.sql` + `.env.local`) dan jalankan uji manual BACKEND.md 15 & demo juri README 12.2 untuk mencentang checklist FR
 - **Tugas BE kecil yang tertunda**: Selesai (`POST /api/auth/demo` mereset sandi & `full_name` juri via `auth.admin.updateUserById`; `middleware.ts` mengalihkan `/` → `/hari-ini` 307 jika cookie `cd_seen=1` tanpa `?tentang=1`, keduanya lulus unit test & HTTP live)
+- **UI**: versi pertama perlu dikerjakan ulang per epic (FRONTEND.md 20), mulai E1 → E2.
 - **Blocker**: –
 
 ## Checklist FR (centang = lulus kriteria penerimaan README bagian 7)
@@ -49,6 +50,15 @@ Diperbarui di akhir setiap sesi kerja (manusia atau AI). Urutan: status ringkas 
 - [ ] FR-18 Dikte Suara · [ ] FR-34 Ekspor PDF · [ ] FR-35 Tema Adaptif (token gelap + `theme-init.js` + `/settings` siap) · [ ] FR-36 Notifikasi (sakelar `/settings` bila didukung) · [ ] FR-40 Audit Log & Users (API + `/admin` siap) · [ ] FR-44 PWA
 
 ## Log harian
+
+### 2026-12-14 (H1) — Review UI versi pertama & spek komposisi diperbaiki (Claude)
+- **Review** (landing `/` dan `/hari-ini`, 1440×900 & 375×812): patuh token, tetapi terasa seperti dokumen/dashboard admin.
+  - Landing: separuh kanan hero kosong; baterai & slider di bawah lipatan pertama; semua bagian bersusunan sama; perbandingan "Gimana kalau" berupa batang tipis.
+  - `/hari-ini`: tumpukan teks kecil di bawah baterai; form tugas selalu terbuka; tombol "Atur jadwal otomatis" nonaktif saat diam; tokoh pasif.
+  - Pelanggaran kecil: `text-[13px]` (`components/landing/PrivacyDiagram.tsx:25,73`, `app/page.tsx:200`), `tracking-widest` (`components/settings/AccountPanel.tsx:556`), ikon hiasan `Zap` (`components/today/CaffeineSection.tsx`), `ArrowRight` (`components/battery/Battery24.tsx:245`).
+  - Proses: FE0–FE11 dibangun ±70 menit; audit FE11 hanya mengubah `globals.css` tetapi checklist dilaporkan lolos.
+- **Dikerjakan**: FRONTEND.md — aturan **Komposisi K1–K10** + tabel bintang/lipatan pertama/momen khas tiap halaman (bagian 7); landing 8.0 ditulis ulang (hero terbelah 5/7 dengan instrumen, penanda kopi bisa diseret, neraca energi, perbandingan ukuran penuh); `/hari-ini` 8.1 ditulis ulang (garis waktu dengan penanda bisa diseret, kalimat hari ini menggantikan form check-in, area bawah 7/5, tambah cepat kopi, cek kondisi satu panel); blok komposisi untuk 8.2–8.10; **bagian 20: alur epic E1–E8 dengan gerbang G0–G4** + prompt pembuka. AGENTS.md menunjuk ke alur epic.
+- **Next step**: Jalankan E1 (fondasi & baterai) lalu E2 (`/hari-ini`) dengan prompt FRONTEND.md 20.3; perbaiki pelanggaran kecil di atas di epic terkait.
 
 ### 2026-12-14 (H2) — Penyelesaian FE6–FE11: Landing `/`, Edit Akun 8.6.1, Middleware `cd_seen`, OG Image, Audit & Component Tests (Antigravity / Gemini)
 - **Dikerjakan**:

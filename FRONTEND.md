@@ -17,7 +17,7 @@ desain tiap halaman, dan cara membangunnya**.
 4. [Aturan UI (10)](#4-aturan-ui-10)
 5. [Tips praktis tampilan (20)](#5-tips-praktis-tampilan-20) · [5.1 Poles sebelum rilis (17)](#51-poles-sebelum-rilis-17) · [5.2 Aturan tipografi (10)](#52-aturan-tipografi-10)
 6. [Prinsip psikologi: dipakai & dilarang](#6-prinsip-psikologi-dipakai--dilarang)
-7. [Kerangka aplikasi & navigasi](#7-kerangka-aplikasi--navigasi)
+7. [Kerangka aplikasi & navigasi](#7-kerangka-aplikasi--navigasi) · [Komposisi](#komposisi-wajib-untuk-semua-halaman)
 8. [Desain per halaman](#8-desain-per-halaman)
 9. [Komponen kunci & keadaannya](#9-komponen-kunci--keadaannya)
 10. [Data, state, dan mesin energi](#10-data-state-dan-mesin-energi)
@@ -30,6 +30,7 @@ desain tiap halaman, dan cara membangunnya**.
 17. [Testing](#17-testing)
 18. [Rencana kerja frontend](#18-rencana-kerja-frontend)
 19. [Checklist selesai](#19-checklist-selesai)
+20. [Cara kerja per epic](#20-cara-kerja-per-epic-wajib-untuk-ai)
 - [Lampiran A — Moodboard](#lampiran-a--moodboard)
 - [Lampiran B — Istilah desain (20)](#lampiran-b--istilah-desain-20)
 
@@ -72,7 +73,8 @@ Font: Gabarito + Lexend lewat `next/font/google` (`display: "swap"`, subset `lat
 src/
   app/
     layout.tsx               # font, skrip tema (blocking), AppShell
-    page.tsx                 # / Hari ini
+    page.tsx                 # / Landing (8.0)
+    hari-ini/page.tsx        # /hari-ini Simulator (8.1)
     recovery/page.tsx
     history/page.tsx
     settings/page.tsx
@@ -180,7 +182,7 @@ Setiap halaman wajib lolos daftar ini sebelum selesai. Kolom kanan = apa yang di
 | 11 | Cahaya buram/glow di belakang hero | Pita `band` + grid titik halus (DESIGN.md 4.2), tanpa glow. |
 | 12 | Font Instrument Serif (atau serif dekoratif) | Gabarito + Lexend saja. |
 | 13 | Border kiri berwarna pada kotak | Tidak ada. Pembeda pakai label teks. |
-| 14 | Tiga kartu ikon berjajar ("Cepat · Aman · Pintar") | Tidak ada blok fitur. Aplikasi langsung dipakai, bukan dipromosikan. |
+| 14 | Tiga kartu ikon berjajar ("Cepat · Aman · Pintar") | Landing (8.0) menjelaskan lewat baterai beranotasi dan daftar bergaris, bukan blok kartu fitur. |
 | 15 | Pil kecil di atas headline ("Baru!", "Powered by AI") | Tidak ada. |
 | 16 | Kata "real/nyata/sesungguhnya" | Dilarang di semua teks UI. |
 | 17 | Statistik karangan ("90% pengguna lebih segar") | Semua angka berasal dari mesin atau data pengguna. Data demo berlabel "Data contoh". |
@@ -230,7 +232,7 @@ Setiap halaman wajib lolos daftar ini sebelum selesai. Kolom kanan = apa yang di
 | 17 | Angka rata kanan | Kolom angka di tabel riwayat & admin, mg kafein. |
 | 18 | Jarak = tinggi teks kecil | Jarak antar elemen kecil 12–16px. |
 | 19 | Ada tombol aksi di keadaan kosong | Bagian 9.2. |
-| 20 | CTA besar di landing | Tidak berlaku: CircaDay tidak punya landing page; `/` langsung simulator. |
+| 20 | CTA besar di landing | Tombol "Buka simulator" di landing (8.0) tinggi 56px, teks 17px/500 — satu-satunya tombol yang lebih besar dari 48px. |
 
 ### 5.1 Poles sebelum rilis (17)
 Dicek sekali lagi di akhir setiap halaman, sebelum deploy produksi.
@@ -302,7 +304,7 @@ CircaDay adalah aplikasi kesejahteraan. Prinsip dipakai untuk **memudahkan**, ti
 | Cognitive load | Maks satu tombol utama per area; check-in diringkas jadi satu kalimat. |
 | Default effect | Nilai bawaan masuk akal (bangun 06.00, tidur 23.00, layar sedang) agar kurva langsung muncul. |
 | Peak-end | Puncak = momen "Gimana kalau" (energi naik); akhir sesi pemulihan = tokoh tersenyum + energi naik. |
-| Commitment/consistency (lembut) | "Hari ini kamu" merangkum pilihan pengguna sendiri, tanpa janji atau target paksa. |
+| Commitment/consistency (lembut) | "Kalimat hari ini" merangkum pilihan pengguna sendiri, tanpa janji atau target paksa. |
 | Endowed progress | Baterai sudah terisi dari tidur semalam saat pertama dibuka. |
 | Curiosity gap (lembut) | Tombol "Gimana kalau" mengundang mencoba, tanpa clickbait. |
 | Framing (jujur) | "Naik 14 poin" — selalu dengan angka asal dan disclaimer. Tidak melebih-lebihkan. |
@@ -331,7 +333,13 @@ Empat item ikon + label 14px: Hari ini (`battery`), Pemulihan (`wind`), Riwayat 
 Tinggi 64px + `env(safe-area-inset-bottom)`, latar `surface`, garis atas 1px `border`. Top bar mobile hanya logo + ikon akun.
 "Mode demo" pindah ke menu akun di mobile.
 
-### Footer (semua halaman kecuali admin)
+### Rute & kunjungan berulang
+- `/` = landing (8.0), `/hari-ini` = simulator. Semua rute lain tetap.
+- Logo di top bar aplikasi menuju `/hari-ini`. Landing bisa dibuka lagi dari tautan footer "Tentang CircaDay" (`/?tentang=1`).
+- Klik "Buka simulator" atau "Lihat contoh hari yang melelahkan" menyetel cookie `cd_seen=1` (1 tahun, `SameSite=Lax`, bukan data pribadi). `middleware.ts` mengalihkan `/` → `/hari-ini` (307) jika cookie ada dan tidak ada `?tentang=1`. Pengguna lama tidak melihat landing lagi; juri yang membuka URL pertama kali melihatnya.
+- Landing tidak memakai AppShell: top bar sendiri, tanpa bottom nav, tanpa footer status.
+
+### Footer (semua halaman kecuali admin dan landing)
 Teks 14px `ink-2`, dua baris:
 1. Status (FR-41): `Sensor: di perangkat · Saran: AI aktif` (atau `saran lokal`) `· Data: tersimpan lokal` (atau `tersinkron`).
 2. `Bukan alat medis. Baca halaman Privasi.` (tautan) — memenuhi FR-43.
@@ -341,109 +349,291 @@ Teks 14px `ink-2`, dua baris:
 - `<main id="isi">` satu per halaman, `<h1>` satu per halaman.
 - Judul tab: "Hari ini — CircaDay", dst.
 
+
+### Komposisi (wajib untuk semua halaman)
+Aturan ini ditambahkan setelah review 14 Des: versi pertama patuh token, tetapi terasa seperti dokumen/dashboard admin
+karena sketsa dibaca sebagai layout. **Sketsa di bagian 8 adalah urutan isi; komposisi diatur oleh aturan di bawah dan
+tabel "lipatan pertama" tiap halaman.**
+
+| # | Aturan | Cara cek |
+|---|---|---|
+| K1 | **Satu bintang per halaman** yang mengambil ≥ 40% layar pertama (lihat tabel di bawah). | Screenshot 1440×900 dan 375×812: bintang terlihat utuh tanpa scroll. |
+| K2 | **Tidak ada separuh layar kosong.** Jika teks hanya satu kolom di desktop, kolom lainnya berisi bintang. | Bagi screenshot 1440 jadi dua: kedua sisi berisi elemen bermakna. |
+| K3 | **Kontras skala**: minimal 3 tingkat ukuran yang jelas; elemen terbesar ≥ 4× tinggi teks utama. | Ukur di DevTools. |
+| K4 | **Ritme bergantian.** Dua bagian berurutan tidak boleh memakai susunan yang sama (mis. judul kiri + paragraf + panel, lagi dan lagi). Variasi: lebar penuh · terbelah asimetris (5/7 atau 4/8) · kolom sempit. | Daftar susunan tiap bagian; tidak ada yang sama berturut-turut. |
+| K5 | **Maksimal 2 baris teks kecil (≤ 15px) berturut-turut** di area mana pun. Info tambahan pindah ke tooltip, "Lihat detail", atau sheet. | Hitung baris teks `ink-2` yang berdempetan. |
+| K6 | **Form tertutup secara bawaan.** Saat diam, panel hanya menampilkan isi + satu pemicu ("Tambah…", "Ubah"). Maksimal satu input terlihat per panel saat diam. | Buka halaman baru: tidak ada form multi-input yang terbuka. |
+| K7 | **Jangan tampilkan tombol utama nonaktif saat diam.** Kalau syaratnya belum terpenuhi, ganti dengan kalimat yang menjelaskan syaratnya. | Tidak ada tombol abu-abu saat halaman baru dibuka. |
+| K8 | **Satu momen khas per halaman** (interaksi yang membuat orang tersenyum atau berkata "oh"), tercantum di tabel di bawah. Momen ini dikerjakan paling teliti. | Bisa ditunjuk dan didemokan dalam 5 detik. |
+| K9 | **Manipulasi langsung.** Kalau nilai punya posisi di waktu (jam kopi, HP off, tidur siang, jadwal tugas), nilai itu digeser **di garis waktu baterai**, bukan di slider terpisah. | Nilai berwaktu bisa diubah dengan menyeret penandanya. |
+| K10 | **Tokoh hidup secukupnya.** Tokoh bereaksi pada perubahan (ekspresi, isi, mata) di halaman yang memuatnya. Tidak pernah diam seperti stiker. | Ubah nilai → tokoh ikut berubah. |
+
+**Bintang, lipatan pertama, dan momen khas tiap halaman**
+| Halaman | Bintang (K1) | Wajib terlihat tanpa scroll (1440×900 dan 375×812) | Momen khas (K8) |
+|---|---|---|---|
+| `/` landing | Instrumen baterai hidup | h1, instrumen (tokoh + kalimat hidup + baterai + penanda kopi yang bisa diseret), tombol "Buka simulator" | Cangkir kopi "jatuh" ke jam 16.00 saat dibuka, lalu bisa diseret; angka & tokoh langsung bereaksi |
+| `/hari-ini` | Baterai 24 sel + garis waktu | Headline, tokoh, baterai, garis waktu dengan penanda, tombol "Gimana kalau" | Menyeret penanda kopi/HP off di garis waktu, sel berubah, headline berganti |
+| `/recovery` | Sesi yang sedang berjalan / daftar sesi dengan bonus hari ini | Bonus hari ini + tiga sesi + tombol mulai | Akhir sesi: "+8%" melengkung ke tokoh, tokoh naik ekspresi |
+| `/history` | Peta energi 7×24 | Pemilih rentang + peta energi utuh | Menyorot satu hari di peta → baris arsip yang sama menyala; klik → mini baterai membesar (zoom) |
+| `/settings` | Kalimat profil ("Aku tipe pagi, …") | Profil tubuh + akun | Ubah tipe ritme → pratinjau mini baterai berubah di samping |
+| `/auth` | Form masuk | Tokoh + form + "Masuk sebagai juri" | Tokoh menutup mata saat kata sandi diketik, membuka saat "Tampilkan" |
+| `/admin` | Tabel aktif | Tab + filter + baris pertama tabel | Status SUCCESS/FALLBACK dengan hitungan di atas tabel |
+
 ---
 
 ## 8. Desain per halaman
 
 Semua sketsa di bawah memakai urutan **atas → bawah** untuk mobile. Desktop menjelaskan perbedaannya saja.
 
-### 8.1 `/` — Hari ini
+### 8.0 `/` — Landing
+
+**Tugas halaman ini:** dalam 5 detik pengunjung (dan juri) paham CircaDay dan **sudah mencoba**. Hero-nya adalah
+**instrumen** — baterai 24 sel yang hidup (mesin energi asli) dengan penanda kopi yang bisa diseret di garis waktunya.
+
+**Rasa:** alat ukur yang ramah. Bayangkan panel radio Braun atau papan instrumen misi NASA yang dibuat untuk keluarga:
+garis tipis, skala jam yang rapi, satu tokoh yang bereaksi. "Keren" datang dari **interaksi langsung, skala besar, dan
+ketelitian**, bukan dari efek.
+
+**Ritme bagian (K4):** hero terbelah 5/7 → lebar penuh → terbelah 4/8 → lebar penuh (puncak) → kolom sempit → penutup lebar.
+
+#### Desktop 1440×900 — lipatan pertama
+```
+┌ TOP BAR (64px, transparan di atas pita) ─────────────────────────────────────────────┐
+│ [tokoh] CircaDay                                   Cara kerja   Privasi  [Buka simulator]
+├ HERO (band + grid titik), 12 kolom, tinggi = 100svh − 64px, isi di tengah vertikal ───┤
+│ kolom 1–5                          │ kolom 6–12: INSTRUMEN (panel surface, radius 16)   │
+│                                    │ ┌──────────────────────────────────────────────┐  │
+│ Lihat kapan                        │ │ [Tokoh 120]  Energimu tinggal 4%              │  │
+│ energimu habis,                    │ │              saat tidur jam 00.00             │  │
+│ sebelum benar-                     │ │              Kesiapan tidur 70                │  │
+│ benar habis.        (h1 64–72px)   │ │ ┌ BATERAI 24 SEL, tinggi 104 ─────────────┐▐  │  │
+│                                    │ │ └─────────────────────────────────────────┘   │  │
+│ CircaDay menghitung baterai        │ │ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  │  │  skala jam (tick tiap jam)
+│ energimu dari tidur, kopi, layar,  │ │ 06.00      12.00      18.00      00.00        │  │
+│ dan tugas.                         │ │                 [☕]  ← seret                  │  │  penanda kopi (K9)
+│                                    │ │ Contoh: tidur 5 jam, kopi sore, HP sampai     │  │
+│ [Buka simulator]                   │ │ larut.                                        │  │
+│ Lihat contoh hari yang melelahkan  │ └──────────────────────────────────────────────┘  │
+└────────────────────────────────────┴─────────────────────────────────────────────────────┘
+```
+- Kolom teks di **kiri**, rata atas dengan tepi atas instrumen. h1 4 baris pada 72px tidak boleh: atur lebar kolom
+  agar h1 3–4 baris dengan `text-wrap: balance`, maksimal tinggi blok teks = tinggi instrumen.
+- Instrumen adalah **satu panel putih** (bukan kartu bertumpuk) dengan padding 32px. Di dalamnya tidak ada panel lain.
+- **Seluruh instrumen dan tombol "Buka simulator" terlihat tanpa scroll** di 1440×900, 1280×800, dan 1024×768.
+
+#### Mobile 375×812 — lipatan pertama
+```
+[tokoh] CircaDay                    [Buka]      ← top bar 56px, tombol kecil
+Lihat kapan energimu habis,                     ← h1 34–40px, 3 baris
+sebelum benar-benar habis.
+┌ INSTRUMEN ─────────────────────────┐
+│ [Tokoh 72] Energimu tinggal 4%      │
+│            saat tidur jam 00.00     │
+│ ┌ BATERAI 24 SEL, tinggi 72 ─────┐▐ │
+│ └────────────────────────────────┘  │
+│ 06.00   12.00   18.00   00.00       │
+│            [☕] ← seret              │
+└─────────────────────────────────────┘
+[Buka simulator]                                 ← tombol penuh lebar 56px
+Lihat contoh hari yang melelahkan
+(Sub-judul pindah ke bawah tombol, di luar lipatan pertama)
+```
+
+#### Instrumen (bintang halaman)
+- `Battery24` varian `hero` + `simulate()` asli dengan preset "Begadang & Ngopi Sore" (`lib/cms/fallback.ts`, tanpa jaringan).
+- **Skala jam** di bawah baterai: garis tick 1px `ink-2` tiap jam sejajar pusat sel, tick lebih panjang + label tiap 6 jam.
+- **Penanda kopi yang bisa diseret** (K9) — inilah slider-nya:
+  - Bentuk: lingkaran 40px `surface`, garis 2px `ink`, ikon `coffee` 20px, dengan garis tegak putus-putus naik ke sel jamnya.
+  - Diseret sepanjang skala jam (rentang 08.00–20.00, langkah 15 menit, menempel ke kelipatan 15 menit). Ujung kiri di luar rentang = zona "Tanpa kopi" (penanda berubah jadi `coffee` dicoret).
+  - Saat diseret: label waktu muncul di atas penanda (`13.30`), sel/headline/tokoh dihitung ulang setiap frame (< 16 ms, tanpa transisi warna).
+  - Aksesibilitas: `role="slider"`, `aria-label="Jam kopi terakhir"`, `aria-valuetext="13.30"`, panah kiri/kanan = 15 menit, `PageUp/PageDown` = 1 jam, `Home` = "Tanpa kopi". Area sentuh 48px.
+  - Setelah pertama kali diseret: muncul baris kecil di bawah baterai `Naik 14 poin dari 4%.` (teks, bukan badge) dan petunjuk "← seret" hilang permanen (sessionStorage).
+- Tokoh 120px (mobile 72px): isi, ekspresi, dan mata (2.1) mengikuti hasil.
+- Hero tidak menulis ke store. "Buka simulator" → `/hari-ini`. "Lihat contoh hari yang melelahkan" → `/hari-ini?demo=1`.
+
+#### Bagian 2 — "Satu hari, 24 sel" (lebar penuh, latar `surface` selebar layar)
+- Susunan: judul + satu kalimat di kiri atas (kolom 1–4), lalu **baterai beranotasi besar selebar 1120px, tinggi 140px**.
+- Anotasi gaya gambar teknik: garis 1px `ink` dengan titik 4px, label 15px `ink` di atas **dan** di bawah baterai secara bergantian supaya tidak bertabrakan: `Satu sel = satu jam`, `Warna = sisa energi`, `Batas kopi`, `HP off`, `Waktu tidur`, `Sel tidur mengisi ulang`.
+- Legenda zona dengan rentang angka di satu baris di bawahnya.
+- Mobile: baterai tetap mendatar selebar layar; anotasi jadi daftar di bawahnya, tiap item diawali penanda yang sama (kotak warna / ikon), bukan nomor.
+
+#### Bagian 3 — "Neraca energi" (terbelah 4/8)
+- Kiri (kolom 1–4, `position: sticky` saat scroll di desktop): judul `Yang menguras dan mengisi energimu` + satu kalimat.
+- Kanan (kolom 5–12): **satu panel** berisi diagram neraca: sumbu tegak di tengah; faktor penguras sebagai batang sel yang tumbuh **ke kiri** dari sumbu, faktor pengisi **ke kanan**. Tiap baris: nama faktor (17px), batang 1–4 sel (sel 20×28px, warna `cell-habis` untuk penguras, `cell-segar` untuk pengisi), satu kalimat 15px.
+- Besar batang dihitung dari `DEFAULT_CONSTANTS` (bukan karangan). Baris kopi: batang kanan bergaris putus-putus + teks `naik, lalu turun lagi`.
+- Mobile: sumbu tetap di tengah, nama faktor di atas batang.
+
+#### Bagian 4 — "Satu perubahan kecil, malamnya beda" (lebar penuh, puncak halaman)
+- Latar `band`. Dua baterai **ukuran penuh** (tinggi 88px, bukan mini) ditumpuk dengan sumbu jam yang sama:
+  baris 1 `Hari ini · kopi jam 16.00`, baris 2 `Kalau kopi jam 13.00`.
+- Di kanan tiap baterai, angka besar Gabarito 48px: `4%` (`accent-text`) dan `18%` (`ink`), lalu label `saat tidur`.
+- Sel yang membaik di baris 2: garis putus-putus 2px + `arrow-up`. Garis tegak tipis menghubungkan kolom jam tidur kedua baterai.
+- Di bawah: `Kesiapan tidur 70 → 85.` + tombol sekunder **"Coba sendiri di simulator"** → `/hari-ini?demo=1&gimana=kopi-13`.
+- Mobile: dua baterai tetap bertumpuk, angka pindah ke atas tiap baterai.
+
+#### Bagian 5 — "Kamera dan mikrofon tetap di perangkatmu" (kolom sempit 720px)
+- Diagram mendatar di desktop, tegak di mobile. Semua label **≥ 15px** (bukan 13px). Kotak radius 10px, garis 1,5px `ink`.
+- Dua paragraf pendek (maks 65ch) + tautan "Baca halaman privasi".
+
+#### Penutup (lebar penuh)
+- Pita `band`, lanskap bukit satu hue di dasar, **tokoh 96px berdiri di puncak bukit** dengan ekspresi Segar (momen kecil, statis).
+- Judul `Mulai dari hari ini. Tanpa akun.` + satu tombol "Buka simulator".
+- Footer satu baris 14px `ink-2`.
+
+#### Gerak di landing
+- **Satu urutan pembuka saja** (sekali per sesi): (1) 24 sel terisi kiri → kanan (`stagger(0.02)`, tiap sel 180ms `--ease-out`); (2) penanda kopi turun melengkung (aturan no. 17–18) dari atas instrumen ke jam 16.00; (3) sel sore berubah ke Kehabisan dan angka headline bergulir ke 4%; (4) penanda bergeser sedikit ke kiri-kanan sekali (±8px, 400ms) sebagai petunjuk bisa diseret. Total ≤ 1,6 detik. Pengecualian sadar atas batas 300ms (aturan no. 5) karena momen pembuka. Bisa diinterupsi: begitu pengguna menyentuh penanda, urutan langsung selesai.
+- Mata tokoh mengikuti kursor (2.1). Slider, tooltip, sel membaik mengikuti aturan simulator.
+- **Tidak ada** fade/slide saat scroll (slop no. 19), parallax, video latar, atau glow. Bagian di bawah hero tampil langsung.
+- `prefers-reduced-motion`: semua langsung di keadaan akhir, tanpa urutan pembuka; mata diam.
+
+#### Teks (final, boleh dipoles tapi tetap pendek)
+| Tempat | Teks |
+|---|---|
+| h1 | Lihat kapan energimu habis, sebelum benar-benar habis. |
+| Sub | CircaDay menghitung baterai energimu dari tidur, kopi, layar, dan tugas. Geser jam kopinya, lihat bedanya. |
+| Bagian 2 | Satu hari, 24 sel |
+| Bagian 3 | Yang menguras dan mengisi energimu (diagram: neraca energi) |
+| Bagian 4 | Satu perubahan kecil, malamnya beda |
+| Bagian 5 | Kamera dan mikrofon tetap di perangkatmu |
+| Penutup | Mulai dari hari ini. Tanpa akun. |
+
+#### Meta & performa
+- `title`: `CircaDay — Simulator baterai energi 24 jam`; `description` satu kalimat sub; OG 1200×630 (aturan UI no. 10).
+- Halaman Server Component; hanya hero yang Client Component (engine ±10 KB). JS klien landing < 90 KB gz. LCP = teks h1 (bukan gambar). Tidak ada gambar raster.
+- Lighthouse mobile landing: Performance ≥ 95, Accessibility ≥ 95.
+
+#### Anti-slop khusus landing (cek sebelum selesai)
+- [ ] Tidak ada eyebrow/pil di atas h1, tidak ada "Powered by AI", tidak ada ✨.
+- [ ] Tidak ada tiga kartu fitur berikon, tidak ada testimoni atau statistik karangan.
+- [ ] Semua angka dari mesin; data contoh diberi label.
+- [ ] Instrumen + tombol "Buka simulator" terlihat tanpa scroll di 1440×900, 1024×768, dan 375×812 (K1).
+- [ ] Hero bisa dicoba dengan menyeret penanda kopi, tanpa klik lain (K9).
+- [ ] Tidak ada dua bagian berurutan dengan susunan sama (K4); tidak ada separuh layar kosong (K2).
+- [ ] Teks lolos kamus istilah DESIGN.md 9 (tanpa "revolusioner", "optimal", tanda seru).
+
+### 8.1 `/hari-ini` — Hari ini (simulator)
 
 Halaman utama sekaligus inti penilaian. Tanpa login, langsung bisa dipakai (FR-01).
+**Bintang:** baterai 24 sel + garis waktu yang penanda-penandanya bisa diseret. **Momen khas:** menyeret penanda kopi /
+HP off di garis waktu → sel berubah warna saat itu juga → headline berganti → tokoh bereaksi.
 
+#### Desktop 1440×900 — lipatan pertama
 ```
-┌ PITA HERO (latar band) ───────────────────────────────────────────┐
-│ [Tokoh 128px]  Energimu tinggal 4% saat tidur jam 23.00           │  h1 + angka besar accent-text
-│                Kopi jam 4 sore dan HP sampai larut menguras        │  ink-2, 1 kalimat sebab utama
-│                energimu.                                            │
-│                [Gimana kalau]  [Pilih skenario ▾]                  │  toggle + dropdown preset
-│                                                                    │
-│ ┌ BATERAI 24 SEL ───────────────────────────────────────────────┐▐ │
-│ └───────────────────────────────────────────────────────────────┘  │
-│  06.00   09.00   12.00   15.00   18.00   21.00   00.00   03.00     │  label jam tiap 3 jam
-│                         ┊ batas kopi 14.00   ┊ HP off 22.00  ● tidur 23.00
-│  ■ Segar  ■ Cukup  ■ Mulai lelah  ■ Kehabisan  ■ Tidur            │  legenda
-│  Segar 07.00–11.00, cukup sampai 16.00, kehabisan mulai 20.00.     │  ringkasan teks (aksesibilitas)
-│  Kesiapan tidur 70 · Lihat detail                                   │
-└────────────────────────────────────────────────────────────────────┘
-┌ PANEL "Hari ini kamu" ───────┐ ┌ PANEL "Jadwal hari ini" ───────────┐
-│ Bangun 06.00, tidur 7 jam,   │ │ ☐ Laporan praktikum   Berat  09.00 │
-│ layar 6 jam (sedang),        │ │ ☐ Rapat organisasi    Sedang 13.00 │
-│ HP off 22.00, perasaan biasa.│ │ ☑ Balas email         Ringan       │
-│                      [Ubah]  │ │ + Tambah tugas                      │
-│ ─────────────────────────────│ │ [Atur jadwal otomatis]              │
-│ Kopi hari ini                │ └────────────────────────────────────┘
-│ ☕ Kopi susu 150 mg   16.00 ✕ │ ┌ PANEL "Saran untukmu"  Dari AI ────┐
-│ + Tambah kopi                │ │ Headline saran                      │
-│ Sisa kafein saat tidur 62 mg │ │ 2–3 kalimat rekomendasi.            │
-└──────────────────────────────┘ │ [Aksi saran]                        │
-┌ PANEL "Cek kondisimu" ───────────────────────────────────────────┐ │
-│ 📷 Scan lelah  10 detik   Mulai │ 🎚 Cek bising  5 detik   Mulai    │ │
-│ 🌬 Isi ulang energi  30 detik  Mulai                              │ │
-└──────────────────────────────────────────────────────────────────┘
-FOOTER status + disclaimer
+┌ TOP BAR 64 ──────────────────────────────────────────────────────────────────────────┐
+├ PITA HERO (band + grid titik), 12 kolom ─────────────────────────────────────────────┤
+│ kolom 1–8                                              │ kolom 9–12 (rata kanan)      │
+│ Energimu tinggal 4% saat tidur jam 23.00  (h1 40px)    │        [Tokoh 128]           │
+│ Kopi jam 4 sore dan HP sampai larut paling banyak      │  Kesiapan tidur   70         │  angka Gabarito 32
+│ menguras energimu.                       (17px ink-2)  │  Lihat detail                │
+│ [Gimana kalau]  [Pilih skenario ▾]                     │                              │
+│                                                                                       │
+│ Sekarang ▾                                                                            │  label di atas sel
+│ ┌ BATERAI 24 SEL, tinggi 112 ───────────────────────────────────────────────────────┐▐│
+│ └───────────────────────────────────────────────────────────────────────────────────┘ │
+│ | | | | | | | | | | | | | | | | | | | | | | | |    ← skala jam (tick tiap jam)         │
+│ 06.00         12.00         18.00         00.00         03.00                         │
+│              [☕ 16.00]                   [📵 22.00]  ●tidur 23.00                       │  GARIS WAKTU: penanda
+│ ■ Segar ■ Cukup ■ Mulai lelah ■ Kehabisan ■ Tidur        Segar sampai 11.00, …        │  1 baris: legenda | ringkasan
+└───────────────────────────────────────────────────────────────────────────────────────┘
+┌ KALIMAT HARI INI (lebar penuh, panel) ───────────────────────────────────────────────┐
+│ Hari ini aku bangun jam [06.00], tidur [7 jam], main HP [6 jam, sedang],              │
+│ HP off jam [22.00], dan rasanya [biasa saja].                     Tambah catatan       │
+└───────────────────────────────────────────────────────────────────────────────────────┘
 ```
-(Ikon di sketsa hanya penanda posisi; di implementasi pakai Lucide.)
+- Lipatan pertama 1440×900 wajib memuat: headline, tokoh, kesiapan tidur, tombol "Gimana kalau", baterai, garis waktu, legenda (K1).
+- Di bawah baterai **hanya** garis waktu + satu baris legenda/ringkasan (K5). Ringkasan zona yang panjang dipotong satu baris dengan elipsis di layar; versi lengkapnya ada di `sr-only` dan "Lihat detail".
 
-**Desktop:** pita hero penuh lebar; konten di bawahnya dua kolom (kiri 5/12: "Hari ini kamu" + "Cek kondisimu"; kanan 7/12: "Jadwal hari ini" + "Saran untukmu"). Tokoh di kiri headline.
-**Mobile:** satu kolom; tokoh 88px di kanan atas headline; baterai 72px tinggi, sel jarak 2px, label jam tiap 6 jam; urutan panel: Jadwal → Saran → Hari ini kamu → Cek kondisimu.
+#### Mobile 375×812 — lipatan pertama
+```
+[logo]                                   [akun]
+Energimu tinggal 33%           [Tokoh 80]      ← h1 28px, tokoh kanan atas
+saat tidur jam 23.00
+Kurang tidur dan layar 6 jam paling menguras.   ← maks 2 baris
+┌ BATERAI, tinggi 72, sel jarak 2px ─────────┐▐
+└────────────────────────────────────────────┘
+06.00     12.00     18.00     00.00
+      [☕]             [📵]  ●
+[Gimana kalau]  [Skenario ▾]                    ← dua pil sama tinggi, satu baris
+Kesiapan tidur 70 · Lihat detail
+[bottom nav]
+```
+- "Ini contoh dari nilai bawaan…" **tidak** di antara tombol dan baterai (menurunkan baterai). Pindahkan ke kalimat hari ini (lihat di bawah).
+- Legenda di mobile: satu baris yang bisa di-scroll menyamping **di dalam wadahnya sendiri** (bukan halaman), atau dua baris maksimal.
+
+#### Garis waktu (K9) — bagian dari Battery24 varian `full`
+- Skala jam sama dengan landing (tick tiap jam, label tiap 6 jam di mobile, tiap 3 jam di desktop).
+- Penanda: `coffee` (kopi terakhir), `smartphone-off` (HP off), titik `accent` + `moon` (tidur). Bentuk penanda = lingkaran 36px (mobile 40px) dengan garis tegak putus-putus ke sel jamnya.
+- **Mode biasa:** penanda hanya menunjukkan; klik penanda = tooltip penjelas (`Batas kopi hari ini 14.00. Kopimu jam 16.00 masih tersisa 62 mg saat tidur.`).
+- **Mode "Gimana kalau":** penanda kopi dan HP off **bisa diseret** (spesifikasi seret = penanda kopi landing 8.0). Muncul penanda ketiga `Tidur siang`: balok selebar durasinya (0–30 menit) yang bisa diseret posisinya dan ditarik ujung kanannya untuk mengubah durasi. Ketiganya `role="slider"` (FR-22 tetap terpenuhi: tiga pengatur, bisa keyboard).
+- Penanda tidak boleh saling menutupi: jika jaraknya < 44px, yang belakangan pindah ke baris kedua garis waktu.
 
 #### Headline (FR-21)
-- Bentuk: `Energimu tinggal {energyAtBed}% saat tidur jam {bedTime}` (angka besar, warna `accent-text` jika zona Kehabisan/Mulai lelah, `ink` jika Cukup/Segar).
-  Zona Segar/Cukup: `Energimu masih {n}% saat tidur jam {jam}`.
-- Kalimat kedua = penguras terbesar dari `rows[].factors` (dua faktor teratas, bahasa biasa). Jika tidak ada data: `Isi hari ini untuk melihat baterai energimu.`
-- Angka bergulir (animasi no. 19).
+- Bentuk: `Energimu tinggal {energyAtBed}% saat tidur jam {bedTime}` (angka `accent-text` jika zona Kehabisan/Mulai lelah, `ink` jika Cukup/Segar). Zona Segar/Cukup: `Energimu masih {n}% saat tidur jam {jam}`. Dengan nama panggilan: 8.6.1.
+- Kalimat kedua = dua penguras terbesar dari `rows[].factors`, bahasa biasa, maks 2 baris.
+- Angka bergulir (aturan animasi no. 19).
 
 #### Mode "Gimana kalau" (FR-22, README 4.10)
-Toggle "Gimana kalau" (DESIGN.md bagian 8) membuka area tepat di bawah legenda, **masih di dalam pita hero**:
+- Toggle "Gimana kalau" aktif → pita hero mendapat garis putus-putus tipis di tepi atas baterai sebagai tanda "ini simulasi", penanda berubah jadi bisa diseret (ada pegangan kecil `grip-vertical` di sisinya), dan di bawah legenda muncul **satu baris**:
+  `Menampilkan: kopi jam 13.00, tidur siang 20 menit, HP off 21.00.   [Kembalikan]`
+- Baterai menampilkan **hasil** `applyWhatIf`. Sel yang zonanya membaik: garis putus-putus 2px `ink` + `arrow-up` 14px (desktop) / garis saja (mobile). Tooltip sel: `Jadi 42% (sebelumnya 22%)`.
+- **Headline berganti** (aturan no. 14 + 16): `Kalau kopi jam 1 siang, energimu jadi 18% saat tidur` + `Naik 14 poin dari 4%. Kesiapan tidur 70 → 85.` Kalimat menyebut tuas yang paling berdampak.
+- Tokoh ikut berubah. "Kembalikan" = penanda kembali ke posisi asli (tetap di mode). Mematikan toggle keluar dari mode. **Data asli tidak pernah ditimpa.**
+- Tidak ada kopi hari itu → penanda kopi tidak muncul; baris info menulis `Belum ada kopi hari ini.`
+- Hitung ulang < 16 ms; saat diseret tidak ada transisi warna sel.
+- Parameter `?gimana=kopi-13` (dari landing) menyalakan mode dengan penanda kopi di 13.00.
+
+#### Kalimat hari ini (FR-05) — pengganti panel "Hari ini kamu"
+- Panel lebar penuh tepat di bawah pita hero. Isinya **satu kalimat isian** 20px (mobile 17px, line-height 1.8):
+  `Hari ini aku bangun jam [06.00], tidur [7 jam], main HP [6 jam, sedang], HP off jam [22.00], dan rasanya [biasa saja].`
+- Setiap `[nilai]` adalah tombol bergaris bawah putus-putus (bukan pil), teks `ink` 500. Klik → popover kecil berisi **satu** pengatur untuk nilai itu (pemilih jam 15 menit, stepper jam tidur 3–10 langkah 0,5, segmented intensitas, segmented perasaan). Perubahan langsung terlihat di baterai (optimistis) dan tersimpan otomatis; toast hanya jika gagal.
+- Validasi `dailyLogSchema` per nilai; pesan error tampil di popover.
+- Selama check-in belum pernah disimpan, di bawah kalimat ada satu baris 15px `ink-2`: `Ini masih nilai bawaan. Ketuk angka yang berwarna untuk menyesuaikan.` Hilang setelah satu nilai diubah.
+- "Tambah catatan" (tombol teks, kanan) membuka micro-journal (FR-08) sebaris: textarea 280 karakter + penghitung + teks `Hanya dikirim ke AI jika kamu mengizinkan di Pengaturan.`
+- Sheet check-in lengkap tetap ada untuk keyboard/pembaca layar: tombol teks "Ubah semua" di akhir kalimat.
+
+#### Area bawah (desktop 12 kolom, terbelah 7/5)
 ```
-Gimana kalau…
-Kopi terakhir jam   [──●────────] 13.00     (ujung kiri = "Tanpa kopi")
-Tidur siang         [───●───────] 20 menit
-HP off jam          [─────●─────] 21.00
-Menampilkan: kopi jam 13.00, tidur siang 20 menit, HP off 21.00.   [Kembalikan]
+┌ kolom 1–7: PANEL "Jadwal hari ini" ────────────┐ ┌ kolom 8–12: PANEL "Saran untukmu"  Dari AI ┐
+│ ☐ Laporan praktikum          Berat     09.00   │ │ Defisit tidur menguras energi awal         │
+│ ☐ Rapat organisasi           Sedang    13.00   │ │ 2–3 kalimat.                               │
+│ ☑ Balas email                Ringan            │ │ [Coba kopi lebih awal]   Perbarui saran    │
+│ [+ Tambah tugas, tekan Enter………………………]          │ └────────────────────────────────────────────┘
+│ Atur jadwal otomatis                            │ ┌ PANEL "Kopi hari ini" ─────────────────────┐
+│                                                 │ │ Kopi susu 150 mg               16.00   ✕   │
+└─────────────────────────────────────────────────┘ │ Tambah cepat: [Kopi susu] [Teh] [Espresso] │
+┌ PANEL "Cek kondisimu" (lebar penuh, 3 segmen dipisah garis tegak) ─────────────────────────┐
+│ [scan-face] Scan lelah        │ [audio-lines] Cek bising     │ [wind] Isi ulang energi       │
+│ 10 detik · terakhir 62        │ 5 detik · terakhir: sedang   │ 30 detik · bonus 8 dari 40%   │
+│ Mulai                         │ Mulai                        │ Mulai                         │
+└─────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
-- Tiga slider selalu terlihat saat mode aktif (desktop: tiga kolom sejajar; mobile: bertumpuk). Langkah 15 menit (kopi, HP off) dan 5 menit (tidur siang).
-- Baterai menampilkan **hasil** `applyWhatIf`. Sel yang zonanya membaik: garis putus-putus 2px `ink` + ikon `arrow-up` 14px di dalam sel (desktop) / hanya garis (mobile). Tooltip sel: `Jadi 42% (sebelumnya 22%)`.
-- **Headline berganti** (animasi no. 14 + 16): `Kalau kopi jam 1 siang, energimu jadi 18% saat tidur` + baris kedua `Naik 14 poin dari 4%. Kesiapan tidur 70 → 85.` Kalimat menyebut tuas yang paling berdampak.
-- Tokoh ikut berubah ekspresi sesuai hasil.
-- "Kembalikan" mengembalikan slider ke nilai asli (tetap di mode). Mematikan toggle keluar dari mode. **Data asli tidak pernah ditimpa.**
-- Kalau tidak ada kopi hari itu, slider kopi nonaktif dengan teks "Belum ada kopi hari ini".
-- Perhitungan ulang < 16 ms (bagian 16); saat slider digeser tidak ada transisi warna sel.
+- **Jadwal hari ini (FR-07, FR-25):**
+  - Saat diam hanya satu input (K6): `Tambah tugas…` sebaris. Setelah mulai mengetik, di kanan input muncul segmented beban (Ringan/Sedang/Berat, bawaan Sedang) dan pemilih jam opsional; Enter menyimpan.
+  - Baris tugas: checkbox, judul (maks 2 baris), beban (teks `ink-2`), jam (rata kanan). Klik baris = edit sebaris; menu `…` untuk hapus.
+  - Tugas yang punya jam juga muncul sebagai **tick kecil persegi** di garis waktu baterai pada jamnya (uniform connectedness). Tugas berat di jam Kehabisan: tick `accent` + teks `Jam ini energimu sedang habis.` di barisnya.
+  - "Atur jadwal otomatis" **baru muncul jika ada ≥ 2 tugas belum selesai** (K7). Sebelum itu: `Tambah dua tugas atau lebih, nanti jadwalnya bisa disusun otomatis.` Hasil susunan: baris tersusun ulang dengan stagger, sub-judul "Digeser ke besok", label sumber, "Batalkan susunan".
+- **Saran untukmu (FR-26):** judul saran Gabarito 22px, 2–3 kalimat 17px, satu tombol sekunder yang berfungsi (mis. "Coba kopi lebih awal" → menyalakan Gimana kalau dengan penanda kopi di jam yang disarankan; "Mulai napas 30 detik" → `/recovery?protokol=…`). Label sumber + "Perbarui saran" (cache 10 menit).
+- **Kopi hari ini (FR-06):** baris entri (nama, mg rata kanan, jam, hapus 44px). **Tambah cepat**: 3 tombol sekunder kecil (tinggi 40px, area 44px) berisi 3 item katalog yang paling sering dipakai — satu ketukan menambah kopi di **jam sekarang** lalu animasi lengkung ke sel jamnya. "Lainnya…" membuka combobox katalog + "Isi sendiri". Di bawah: `Sisa kafein saat tidur 62 mg · Batas kopi 14.00` (satu baris).
+- **Cek kondisimu (FR-11/14/13):** satu panel, tiga segmen dipisah garis tegak 1px (bukan tiga kartu). Tiap segmen: ikon 24px, nama 17px/500, durasi + hasil terakhir 15px `ink-2`, tombol teks "Mulai". Mobile: tiga baris bergaris.
+- **Mobile urutan:** pita hero → kalimat hari ini → Jadwal → Saran → Kopi → Cek kondisimu.
 
 #### Pilih skenario (FR-23)
-Dropdown/popover berisi preset dari CMS (`Begadang & Ngopi Sore`, `Hari Kerja Padat`, `Ritme Ideal`) dengan satu kalimat penjelas. Memilih = mengisi check-in, kopi, dan tugas hari ini dalam satu klik, lalu toast `Skenario "Begadang & Ngopi Sore" dipakai. [Batalkan]`. CMS gagal dimuat → pakai `lib/cms/fallback.ts` tanpa pesan.
+Popover berisi preset dari CMS (`Begadang & Ngopi Sore`, `Hari Kerja Padat`, `Ritme Ideal`); tiap pilihan menampilkan **mini baterai** preset itu + satu kalimat, sehingga pilihannya terlihat sebelum diklik. Memilih = mengisi check-in, kopi, dan tugas dalam satu klik, lalu toast `Skenario “Begadang & Ngopi Sore” dipakai. [Batalkan]`. CMS gagal → `lib/cms/fallback.ts` tanpa pesan.
 
 #### "Lihat detail" (FR-21, FR-24)
-Membuka sheet (mobile) / popover lebar (desktop): Kesiapan tidur + penjelasan, batas kopi, sisa kafein saat tidur, rata-rata energi, dan tabel 24 baris (jam, energi, zona, penguras utama) dengan angka rata kanan.
-
-#### Panel "Hari ini kamu" (FR-05, FR-06)
-- Ringkasan check-in sebagai **satu kalimat** (Default effect: berisi nilai bawaan sampai diubah). Tombol teks "Ubah" membuka sheet **Check-in**:
-  - Jam bangun (pemilih jam 15 menit), Durasi tidur (slider 3–10 jam, langkah 0,5), Durasi layar (0–16 jam) + Intensitas (tiga pilihan segmented: Rendah/Sedang/Tinggi), Target jam tidur, Jam HP off, Perasaan hari ini (Baik/Biasa/Tertekan).
-  - Tombol utama "Simpan check-in". Validasi `dailyLogSchema`. Baterai di belakang sheet sudah ikut berubah saat nilai diubah (pratinjau langsung), disimpan saat tombol ditekan.
-- Sub-bagian "Kopi hari ini": baris per entri (nama, mg rata kanan, jam, tombol hapus `x` dengan area 44px). "+ Tambah kopi" membuka popover: pilih dari katalog CMS (grid 2 kolom nama + mg) atau tab "Isi sendiri" (mg + jam). Setelah ditambah: animasi lengkung ke sel jamnya (no. 17). Di bawah: `Sisa kafein saat tidur {mg} mg` dan `Batas kopi hari ini {jam}`.
-- Micro-journal (FR-08, P1) di dasar panel: textarea 280 karakter dengan penghitung, label "Catatan singkat hari ini (opsional)" dan teks `Hanya dikirim ke AI jika kamu mengizinkan di Pengaturan.`
-
-#### Panel "Jadwal hari ini" (FR-07, FR-25)
-- Baris tugas: checkbox, judul, beban (Ringan/Sedang/Berat sebagai teks `ink-2`, bukan pil berwarna), jam (opsional, rata kanan). Klik baris = edit sebaris; menu `…` untuk hapus.
-- "+ Tambah tugas" = form sebaris (judul + beban + jam opsional), Enter menyimpan.
-- Tugas berat yang jatuh di zona Kehabisan diberi teks kecil `accent-text`: `Jam ini energimu sedang habis.`
-- Tombol utama panel: "Atur jadwal otomatis" (aturan UI no. 1). Hasil:
-  - Baris tersusun ulang dengan stagger; tugas yang digeser ke besok pindah ke sub-judul "Digeser ke besok" dengan alasan singkat.
-  - Label sumber di kanan judul panel: "Dari AI" / "Saran lokal".
-  - Tombol teks "Batalkan susunan" mengembalikan urutan sebelumnya.
-- Kosong: lihat 9.2.
-
-#### Panel "Saran untukmu" (FR-26)
-Judul panel + label sumber. Isi: headline (Gabarito 22px), 2–3 kalimat (Lexend 17px), satu tombol sekunder aksi yang benar-benar berfungsi (mis. "Mulai napas 30 detik" → `/recovery?protokol=…`, "Coba kopi lebih awal" → menyalakan mode Gimana kalau dengan slider kopi di jam yang disarankan). Tombol teks "Perbarui saran" (cache 10 menit, bagian 11).
-
-#### Panel "Cek kondisimu" (FR-11, FR-14, FR-13)
-Tiga baris: ikon, nama, durasi (`ink-2`), hasil terakhir jika ada (`Tingkat lelah 62 · 14.10` / `Ruangan sedang · 14.12`), tombol teks "Mulai". Scan & cek bising membuka dialog (8.3, 8.4); "Isi ulang energi" ke `/recovery`.
+Sheet (mobile) / popover lebar (desktop): Kesiapan tidur + penjelasan, batas kopi, sisa kafein saat tidur, rata-rata energi, ringkasan zona lengkap, dan tabel 24 baris (jam, energi, zona, penguras utama) dengan angka rata kanan.
 
 #### Mode demo (FR-32)
 Tombol teks di top bar. Klik → dialog konfirmasi: `Isi 7 hari data contoh? Data yang ada akan diganti.` [Batal] [Isi data contoh]. Setelah aktif, pita tipis di bawah top bar: `Sedang memakai data contoh.` + tombol teks "Hapus data contoh" (reset, FR-32). Bagian 13.
 
 ### 8.2 `/recovery` — Isi ulang energi (FR-13, FR-15, FR-16, FR-17)
+
+**Komposisi.** Bintang: daftar sesi + bonus hari ini. Momen khas: akhir sesi (lengkung "+8%" ke tokoh).
+- **Desktop (terbelah 5/7):** kiri = h1, satu kalimat, **meter bonus** (10 sel mini mendatar, tiap sel = 4%, terisi sesuai bonus; angka `8 dari 40%` Gabarito 32) dan tokoh 112px dengan energi sekarang. Kanan = daftar sesi sebagai baris besar (tinggi 88px): ikon garis 32px, nama 20px/500, `Kamera · 30 detik · +8%` 15px, tombol "Mulai" (sekunder; baris pertama yang belum dilakukan hari ini = tombol utama). Suara latar = **satu strip tipis** di bawah daftar (bukan panel kedua yang setara).
+- **Mobile:** h1 + meter bonus (sel penuh lebar) → daftar sesi → strip suara latar.
+- **Lipatan pertama:** meter bonus + ketiga sesi terlihat di 1440×900 dan 375×812.
+- **Sesi berjalan (layar penuh):** desktop terbelah 7/5 (video kiri, instruksi kanan, instruksi Gabarito 32px); mobile video 4:3 di atas, instruksi di bawah. Hitung mundur sebagai angka besar + garis progres, bukan cincin berwarna.
+
 
 **Daftar (keadaan awal):**
 ```
@@ -469,6 +659,9 @@ Protokol dari CMS (yang dinonaktifkan admin tidak muncul). Kalau batas 40% terca
 5. **Akhir (momen puncak):** tokoh baterai 112px dengan ekspresi naik satu tingkat, isi tokoh naik, "+8%" melengkung ke tokoh (animasi no. 17–18), kalimat `Energimu naik 8% jam 14.00.` Tombol [Kembali ke hari ini] (utama) dan [Sesi lain] (sekunder). Kamera sudah mati (`track.stop()`) sebelum layar ini muncul.
 
 ### 8.3 Scan lelah (dialog, FR-10/11/12/15)
+
+**Komposisi.** Satu fokus: video + hitung mundur. Angka hitung mundur Gabarito 48px menempel di pojok kiri bawah video (di atas lapisan gelap tipis agar terbaca). Hasil menggantikan video di tempat yang sama (`popLayout`), bukan muncul di bawahnya. Tidak ada teks lain selain satu instruksi.
+
 Dialog 560px (desktop) / sheet layar penuh (mobile).
 1. Modal privasi (sama dengan 8.2) → izin browser.
 2. Video 4:3 + overlay landmark, hitung mundur 10 detik besar di bawah video, teks `Lihat ke kamera dan berkedip seperti biasa.` Tombol "Sembunyikan video" dan "Batal".
@@ -477,12 +670,21 @@ Dialog 560px (desktop) / sheet layar penuh (mobile).
 5. Manual (FR-15): slider "Seberapa lelah kamu?" 0–100 dengan label ujung "Segar" dan "Sangat lelah" + [Simpan].
 
 ### 8.4 Cek bising (dialog, FR-14/15)
+
+**Komposisi.** Sama dengan scan: satu area besar berisi lima batang level (tinggi 120px) + hitung mundur 48px; hasil menggantikan batang di tempat yang sama.
+
 1. Modal privasi versi mikrofon.
 2. Lima batang level sederhana (persegi panjang `ink`, bukan gelombang warna-warni) + hitung mundur 5 detik.
 3. Hasil kategori besar: `Ruangan sedang` + kalimat dampak (`Bising sedang sedikit menambah lelah.`). Tidak menampilkan angka dBFS kecuali di `?debug=1`.
 4. Manual: tiga pilihan Tenang / Sedang / Bising.
 
 ### 8.5 `/history` — Riwayat (FR-30, FR-31, FR-27, FR-33)
+
+**Komposisi (menggantikan urutan sketsa di bawah).** Bintang: **peta energi 7×24**. Momen khas: menyorot satu hari di peta menyalakan baris arsipnya; klik → mini baterai membesar jadi detail.
+- **Urutan & ritme:** filter + Unduh CSV (satu baris) → **peta energi lebar penuh** (sel desktop 40×28px, jarak 2px; label hari di kiri, jam di atas tiap 3 jam) → terbelah 8/4: grafik tren (kiri) + empat angka ringkas bertumpuk (kanan, Gabarito 32 + label) → kolom sempit 720px: pola minggu ini → arsip lebar penuh.
+- **Mobile:** peta tetap 24 kolom (sel ±12px, jarak 1px, label jam tiap 6 jam); ketuk sel = tooltip di atas peta. Angka ringkas jadi kisi 2×2 (tanpa kartu, dipisah garis).
+- **Lipatan pertama:** filter + peta utuh di 1440×900 dan 375×812.
+
 ```
 h1 Riwayat
 [7 hari] [30 hari] [Pilih tanggal]                 [Unduh CSV]
@@ -513,18 +715,174 @@ h1 Riwayat
 - "Unduh CSV" membuat file di klien (riwayat, kafein, tugas), nama `circaday-riwayat-YYYY-MM-DD.csv`.
 
 ### 8.6 `/settings` — Pengaturan (FR-09, FR-08, FR-35, FR-36, FR-42)
+
+**Komposisi.** Bintang: **kalimat profil** + pratinjau. Momen khas: mengubah tipe ritme langsung menggeser mini baterai pratinjau.
+- **Desktop:** kolom kiri 3/12 = daftar loncat sticky (Profil tubuh, AI & privasi, Tampilan, Akun, Hapus data; aktif = garis kiri 2px `ink` pada **tautan**, bukan pada kotak); kolom kanan maks 640px = panel-panel.
+- **Profil tubuh sebagai kalimat isian** (pola sama dengan kalimat hari ini): `Aku tipe [pagi], sensitivitas kafeinku [normal], dan aku butuh tidur [8 jam].` Di kanan kalimat: mini baterai hari contoh yang dihitung ulang dengan profil ini (`Pratinjau hari yang sama`). Simpan otomatis; tidak ada tombol "Simpan profil".
+- **Mobile:** daftar loncat jadi baris tab yang bisa di-scroll di dalam wadahnya; panel bertumpuk.
+
 Satu kolom, lebar maks 640px, panel per kelompok:
 1. **Profil tubuh** — Tipe ritme (Pagi / Tengah / Malam, dengan satu kalimat penjelas), Sensitivitas kafein (Rendah / Normal / Tinggi), Target tidur (jam). Tombol "Simpan profil".
 2. **AI & privasi** — sakelar "Sertakan catatan harian saat meminta saran AI" (bawaan mati) + penjelasan apa yang dikirim. Tautan ke `/privacy`.
 3. **Tampilan** — Tema: Siang / Malam / Otomatis setelah HP off (segmented).
 4. **Pengingat** (P2) — sakelar batas kopi & HP off; tersembunyi jika Notification API tidak didukung.
-5. **Akun** — status (`Tanpa akun, data tersimpan di perangkat ini` / email), tombol Masuk/Keluar.
+5. **Akun** — nama panggilan, email, ubah kata sandi, keluar. Rinciannya di 8.6.1.
 6. **Hapus data** (paling bawah, terpisah 64px) — penjelasan apa yang terhapus, tombol sekunder bergaris `accent-text` "Hapus semua data". Dialog konfirmasi: untuk akun login wajib mengetik `HAPUS` (sesuai `deleteUserDataSchema`); tamu cukup konfirmasi. Tombol aksi "Hapus permanen" di kanan, "Batal" di kiri.
 
+#### 8.6.1 Panel "Akun" & edit akun (tambahan di luar PRD, lihat DECISIONS)
+
+**Tujuan:** pengguna bisa memberi nama panggilan dan mengganti kata sandi tanpa halaman baru.
+Tidak ada ganti email, foto profil, atau data pribadi lain (prinsip data seminimal mungkin).
+
+**Data yang dipakai (tanpa ubah database):**
+| Data | Sumber | Catatan |
+|---|---|---|
+| Nama panggilan | `profiles.full_name` (kolom sudah ada) | Diubah lewat browser client: `supabase.from("profiles").update({ full_name }).eq("id", user.id)`. RLS `profiles_update_own` sudah mengizinkan. **Hanya kirim `full_name`**, jangan pernah kirim `email`/`role` (trigger `guard_role` menolak role, tapi `email` tidak dijaga). |
+| Email | `auth.users.email` | Hanya dibaca. |
+| Kata sandi | Supabase Auth | `supabase.auth.updateUser({ password })` dari browser; tidak perlu endpoint baru. |
+| Peran | `profiles.role` | Hanya dibaca; menentukan tampilan juri. |
+| Nama (tamu) | `profileStore.displayName` (localStorage) | Saat login pertama (FR-45): kalau `full_name` di server kosong, nama lokal diunggah. Kalau dua-duanya ada, server menang. |
+
+##### A. Tampilan panel (di `/settings`, `id="akun"`)
+
+**Belum masuk:**
+```
+┌ PANEL "Akun" ────────────────────────────────────────────────────┐
+│ Tanpa akun. Datamu tersimpan di perangkat ini saja.              │
+│ ─────────────────────────────────────────────────────────────────│
+│ Nama panggilan          Keanu                          [Ubah]    │
+│ ─────────────────────────────────────────────────────────────────│
+│ Masuk supaya datamu tersimpan di akun dan bisa dibuka di          │
+│ perangkat lain.                               [Masuk atau daftar]│
+└──────────────────────────────────────────────────────────────────┘
+```
+
+**Sudah masuk (user/admin):**
+```
+┌ PANEL "Akun" ────────────────────────────────────────────────────┐
+│ Nama panggilan          Keanu                          [Ubah]    │
+│ ─────────────────────────────────────────────────────────────────│
+│ Email                   keanu@contoh.com                         │
+│                         Email tidak bisa diganti.                │
+│ ─────────────────────────────────────────────────────────────────│
+│ Kata sandi              ••••••••                       [Ubah]    │
+│ ─────────────────────────────────────────────────────────────────│
+│ Data                    Tersinkron 14.32                          │
+│ ─────────────────────────────────────────────────────────────────│
+│                                                       [Keluar]   │
+└──────────────────────────────────────────────────────────────────┘
+```
+
+**Akun juri (`demo_admin`):**
+```
+┌ PANEL "Akun" ────────────────────────────────────────────────────┐
+│ Akun juri                juri@contoh.com                         │
+│ Akun ini dipakai bersama oleh semua juri, jadi nama dan kata     │
+│ sandinya tidak bisa diubah.                                      │
+│ ─────────────────────────────────────────────────────────────────│
+│ Peran                   Juri (hanya melihat panel admin)         │
+│ ─────────────────────────────────────────────────────────────────│
+│                                                       [Keluar]   │
+└──────────────────────────────────────────────────────────────────┘
+```
+- Baris = komponen "Baris daftar" (DESIGN.md 8): label kiri 15px `ink-2` lebar tetap 180px (mobile: label di atas nilai), nilai 17px `ink`, aksi tombol teks rata kanan.
+- Tanpa nama: nilai tertulis `Belum diisi` (`ink-2`) dan tombol `Isi`.
+- "Ubah" tombol teks dengan area sentuh 44px. Peran **admin** ditampilkan sebagai baris "Peran: Admin" + tautan "Buka panel admin".
+- Panel "Hapus data" tetap terpisah di bawah (tips no. 5: tombol berbahaya jauh dari tombol simpan).
+
+##### B. Ubah nama panggilan (edit sebaris)
+1. "Ubah" → baris berubah jadi form sebaris (tanpa sheet):
+   ```
+   Nama panggilan   [Keanu_______________]  [Batal] [Simpan nama]
+                    Dipakai di sapaan halaman Hari ini. Maks 24 karakter.   12/24
+   ```
+   Fokus langsung ke input, teks terpilih. `autocomplete="nickname"`, `maxLength=24`, `enterKeyHint="done"`.
+2. Validasi (Zod `displayNameSchema` baru di `src/lib/schemas/account.ts`, dipakai klien saja):
+   - `trim()`, 1–24 karakter; boleh huruf (Unicode, termasuk huruf beraksen), spasi, titik, tanda hubung, apostrof.
+   - Spasi ganda dirapikan jadi satu. Tidak boleh hanya spasi.
+   - Pesan error: `Nama hanya boleh berisi huruf, spasi, titik, tanda hubung, atau apostrof.` / `Nama maksimal 24 karakter.`
+   - Validasi saat blur/submit, lalu ulang saat mengetik setelah error muncul (aturan UI no. 7).
+3. Enter = simpan, Esc = batal (kembali ke nilai lama, fokus kembali ke tombol "Ubah").
+4. Simpan **optimistis** (Lampiran B no. 6): nilai langsung tampil, tombol jadi "Menyimpan…" sampai server membalas.
+   Gagal → nilai lama dikembalikan + toast `Nama belum tersimpan. Coba lagi.` + [Coba lagi]. Tamu: langsung tersimpan lokal, tanpa request.
+5. "Hapus nama" (tombol teks kecil di bawah input, hanya jika ada nama) → simpan `full_name = ""`.
+6. Nama tampil di:
+   - Headline `/hari-ini`: `Keanu, energimu tinggal 4% saat tidur jam 23.00`. Nama > 12 karakter atau layar < 400px → nama dipotong dengan elipsis (`text-overflow`) agar headline tetap 2 baris.
+   - Header menu akun di top bar: nama (500) + email (`ink-2`).
+   - Toast setelah login: `Kamu masuk sebagai Keanu.` (bukan "Selamat datang", lihat DESIGN.md 9).
+   - Tidak dikirim ke AI dan tidak masuk `system_logs`.
+
+##### C. Ubah kata sandi (sheet)
+Dibuka dari "Ubah" di baris kata sandi. Sheet mobile / dialog 480px desktop. Judul `Ubah kata sandi`.
+```
+Kata sandi sekarang        [••••••••••      ] (ikon mata)
+Kata sandi baru            [••••••••••      ] (ikon mata)
+  Minimal 8 karakter, berisi huruf dan angka.
+  ✓ 8 karakter atau lebih   ✓ Ada huruf   ✗ Ada angka
+Ulangi kata sandi baru     [••••••••••      ] (ikon mata)
+☐ Keluarkan akun ini dari perangkat lain
+                                  [Batal]   [Simpan kata sandi]
+```
+- Tiga input dalam satu `<form onSubmit>`; `autocomplete`: `current-password`, `new-password`, `new-password`. Di dalam form juga ada input `username` tersembunyi (`autocomplete="username"`, berisi email) agar pengelola kata sandi browser menyimpan ke akun yang benar.
+- Ikon mata = tombol `aria-label="Tampilkan kata sandi"` / `"Sembunyikan kata sandi"` + `aria-pressed`; area sentuh 44px.
+- Daftar syarat di bawah kata sandi baru diperbarui saat mengetik: ikon `check` / `x` + teks (bukan warna saja), `aria-live="polite"`. Tidak ada meteran kekuatan berwarna.
+- Validasi Zod `passwordChangeSchema` (`src/lib/schemas/account.ts`):
+  | Aturan | Pesan |
+  |---|---|
+  | Sekarang wajib diisi | `Isi kata sandi sekarang.` |
+  | Baru ≥ 8 dan ≤ 72 karakter | `Kata sandi baru minimal 8 karakter.` / `Kata sandi maksimal 72 karakter.` |
+  | Baru berisi huruf dan angka | `Tambahkan setidaknya satu huruf dan satu angka.` |
+  | Baru ≠ sekarang | `Kata sandi baru harus berbeda dari yang sekarang.` |
+  | Baru tidak memuat bagian depan email | `Jangan pakai bagian dari emailmu.` |
+  | Ulangi = baru | `Kata sandi tidak sama.` |
+- Atur juga **Supabase › Authentication › Minimum password length = 8** agar aturan server sama dengan klien (catat di BACKEND.md saat setup).
+- **Alur simpan:**
+  1. Validasi klien. Error → fokus ke input pertama yang salah, pesan terhubung `aria-describedby`.
+  2. Tombol jadi `Menyimpan…`, semua input `readOnly` (bukan `disabled`, agar tetap terbaca pembaca layar).
+  3. Cek kata sandi sekarang: `supabase.auth.signInWithPassword({ email, password: sekarang })`. Gagal → pesan di input pertama `Kata sandi sekarang salah.` (tidak membuka detail lain).
+  4. `supabase.auth.updateUser({ password: baru })`.
+  5. Jika dicentang: `supabase.auth.signOut({ scope: "others" })`.
+  6. Sukses → sheet tertutup, fokus kembali ke tombol "Ubah", toast `Kata sandi sudah diganti.` (+ ` Perangkat lain sudah dikeluarkan.` jika dicentang).
+- **Error dari Supabase → teks:**
+  | Kode/keadaan | Pesan |
+  |---|---|
+  | `weak_password` | `Kata sandi ini terlalu mudah ditebak. Coba yang lain.` |
+  | `same_password` | `Kata sandi baru harus berbeda dari yang sekarang.` |
+  | `over_request_rate_limit` / 429 | `Terlalu banyak percobaan. Coba lagi dalam 1 menit.` + tombol nonaktif 60 detik dengan hitung mundur di label |
+  | Sesi kedaluwarsa | `Sesi berakhir. Masuk lagi untuk mengganti kata sandi.` + tombol `Masuk lagi` |
+  | Offline / jaringan | `Sedang offline. Kata sandi belum diganti.` + [Coba lagi] |
+- Lima kali salah kata sandi sekarang berturut-turut → tombol simpan nonaktif 60 detik (di klien; batas server tetap dari Supabase).
+- Menutup sheet saat ada isian → tidak perlu konfirmasi (kata sandi memang tidak disimpan); semua isian dihapus dari state saat sheet tertutup.
+- Kata sandi tidak pernah disimpan di store, localStorage, log, atau dikirim ke endpoint CircaDay.
+
+##### D. Keluar
+- Tombol sekunder `Keluar` di panel Akun dan di menu akun top bar.
+- Jika ada perubahan yang belum tersinkron (`statusStore.sync === "pending"`), dialog:
+  `Ada data yang belum tersimpan ke akun. Kalau keluar sekarang, data itu tetap ada di perangkat ini sebagai data tanpa akun.` [Batal] [Keluar]
+- Setelah keluar: `supabase.auth.signOut()` → kembali ke `/hari-ini`, toast `Kamu sudah keluar.` Data akun yang sudah tersinkron dihapus dari localStorage (perangkat bisa dipakai bersama); data tamu tidak tersentuh.
+
+##### E. Akun juri (wajib, keamanan)
+- UI: form nama & kata sandi **tidak dirender** untuk `demo_admin` (bukan sekadar disembunyikan dengan CSS).
+- UI saja tidak cukup: juri tetap bisa memanggil `updateUser` dari DevTools. Maka **backend** (`POST /api/auth/demo`) wajib mengembalikan kata sandi dan `full_name` akun juri ke nilai env (`auth.admin.updateUserById` dengan service role) **sebelum** login juri. Dengan begitu tombol "Masuk sebagai juri" selalu berhasil walau ada yang mengganti kata sandinya. → tugas BE, catat di PROGRESS.
+
+##### F. Aksesibilitas & tes
+- Panel punya `h2` "Akun"; tiap baris = `<div role="group" aria-labelledby>`; status sinkron `aria-live="polite"`.
+- Unit: `displayNameSchema` (huruf beraksen lolos, emoji/`<` ditolak, 25 karakter ditolak), `passwordChangeSchema` (semua baris tabel di atas).
+- Komponen: Enter/Esc di edit nama; rollback saat gagal; tombol simpan nonaktif + label berubah; panel juri tidak berisi input.
+- Manual: ganti kata sandi → keluar → masuk dengan sandi baru berhasil, sandi lama gagal; centang "perangkat lain" → tab lain keluar saat refresh; juri: tombol "Masuk sebagai juri" tetap berhasil setelah sandinya diganti lewat DevTools.
+
 ### 8.7 `/privacy` — Privasi (FR-43)
+
+**Komposisi.** Kolom baca 680px; di desktop daftar isi sticky di kiri (3/12). Diagram aliran data yang sama dengan landing (bagian 5) di paling atas sebagai ringkasan visual.
+
 Halaman bacaan, kolom 680px, judul + paragraf rata kiri, tanpa panel. Isi: disclaimer bukan alat medis; tabel aliran data (README 3.2): apa yang tetap di perangkat (video, audio, data tamu), apa yang dikirim (ringkasan angka ke AI, jurnal jika diizinkan, data akun jika login), apa yang dicatat server (log tanpa teks bebas); cara menghapus data. Tanggal pembaruan di akhir.
 
 ### 8.8 `/auth` — Masuk & daftar (FR-02, FR-04, FR-45)
+
+**Komposisi.** Bintang: form + tokoh. Momen khas: **tokoh menutup mata saat kata sandi diketik** dan membuka mata saat "Tampilkan" ditekan (ekspresi garis, 120ms).
+- **Desktop (terbelah 6/6):** kiri = pita `band` setinggi layar dengan lanskap bukit dan tokoh 160px berdiri di bukit; kanan = form 400px di tengah vertikal.
+- **Mobile:** tokoh 96px di atas form; lanskap tipis di dasar layar.
+
 Satu kolom 400px di tengah layar, tokoh 96px di atas.
 - Tab "Masuk" / "Daftar". Email + kata sandi (label di atas, tombol tampilkan sandi), tombol utama "Masuk" / "Buat akun".
 - Garis pemisah dengan teks `atau`, lalu tombol sekunder "Masuk sebagai juri" + teks kecil `Akun khusus penilai. Bisa melihat panel admin, tidak bisa mengubah.`
@@ -533,6 +891,11 @@ Satu kolom 400px di tengah layar, tokoh 96px di atas.
 - Error login: `Email atau kata sandi salah.` di atas tombol, fokus pindah ke pesan.
 
 ### 8.9 `/admin` — Panel admin (FR-37, FR-38, FR-39, FR-40)
+
+**Komposisi.** Lebih padat tetapi tetap satu bahasa visual.
+- **Desktop:** rel tab tegak di kiri (200px) + area kerja. Di atas tabel Log AI: baris ringkasan teks `SUCCESS 42 · FALLBACK_LOCAL 7 · rata-rata 1.240 ms` (angka Gabarito 22px), lalu filter, lalu tabel.
+- **Mobile:** tab jadi baris yang bisa di-scroll; tabel di wadah scroll sendiri dengan kolom pertama sticky.
+
 Lebih padat, token sama. Layout: judul "Panel admin" + tabs (Konten, Konstanta, Log AI, Pengguna). Untuk `demo_admin`, pita di atas: `Mode juri: kamu bisa melihat semua, perubahan tidak disimpan.`
 - **Konten (CMS)** — sub-tab: Protokol pemulihan, Katalog kafein, Skenario, Kartu saran. Tabel (baris 48px, garis antar baris, angka rata kanan), sakelar Aktif per baris, tombol "Tambah" membuka sheet form. Simpan oleh juri → API menolak → toast `Akun juri hanya bisa melihat. Perubahan tidak disimpan.`
 - **Konstanta** (P1) — form bertabel: nama konstanta, deskripsi, nilai (input angka) dengan rentang di `ink-2`, validasi rentang saat blur. Pratinjau mini baterai skenario contoh berubah saat nilai diubah. Tombol "Simpan konstanta".
@@ -541,6 +904,9 @@ Lebih padat, token sama. Layout: judul "Panel admin" + tabs (Konten, Konstanta, 
 - Mobile: tabel dibungkus scroll horizontal sendiri; kolom pertama sticky.
 
 ### 8.10 404 & error global
+
+**Komposisi.** Lanskap bukit di dasar, tokoh 96px di bukit, satu kalimat, satu tombol. Tidak ada teks lain.
+
 - `not-found.tsx`: tokoh 96px ekspresi "Mulai lelah", `Halaman ini tidak ada.` + tombol "Ke hari ini".
 - `error.tsx`: `Ada yang tidak beres saat memuat halaman ini.` + [Coba lagi] + tautan ke hari ini. Data lokal tidak terhapus.
 
@@ -572,7 +938,8 @@ Lebih padat, token sama. Layout: judul "Panel admin" + tabs (Konten, Konstanta, 
 **Varian**
 | Varian | Pakai | Beda |
 |---|---|---|
-| `full` | `/` | Semua di atas |
+| `full` | `/hari-ini` | Semua di atas |
+| `hero` | Landing `/` | Seperti `full`, interaktif, data dari preset; tinggi 112px desktop |
 | `mini` | Arsip riwayat, pratinjau admin | Tinggi 24px, garis 1,5px, radius 6px, sel radius 2px jarak 1px, tanpa interaksi, `aria-hidden` + teks ringkas di baris |
 | `static` | Detail riwayat | Tooltip aktif, tanpa mode banding |
 
@@ -581,7 +948,7 @@ Lebih padat, token sama. Layout: judul "Panel admin" + tabs (Konten, Konstanta, 
 ### 9.2 Keadaan halaman & panel
 | Keadaan | Tampilan |
 |---|---|
-| **Pertama kali buka** | Nilai bawaan check-in langsung menghasilkan baterai (bukan layar kosong). Pita hero menambahkan baris `Ini contoh dari nilai bawaan. Ubah sesuai harimu.` + tombol "Isi hari ini" yang membuka sheet check-in. Hilang setelah check-in pertama disimpan. |
+| **Pertama kali buka** | Nilai bawaan check-in langsung menghasilkan baterai (bukan layar kosong). Kalimat hari ini menambahkan baris `Ini masih nilai bawaan. Ketuk angka yang berwarna untuk menyesuaikan.` (8.1). Tidak ada teks tambahan di pita hero. Hilang setelah satu nilai diubah. |
 | **Kosong — tugas** | Tokoh 96px tidak dipakai di sini (terlalu sering). Teks `Belum ada tugas. Tambahkan supaya jadwalmu bisa disusun.` + form tambah tugas langsung terbuka. |
 | **Kosong — kopi** | `Belum ada kopi hari ini.` + "+ Tambah kopi". |
 | **Kosong — riwayat** | Tokoh 96px + `Belum ada riwayat. Isi hari ini dulu, nanti trennya muncul di sini.` + [Isi hari ini] + tombol teks "Pakai data contoh". |
@@ -665,7 +1032,7 @@ Konstanta = `withConstants(cms.constants ?? DEFAULT_CONSTANTS)`. Adapter punya u
 
 - `lib/demo/seed.ts`: pembangkit data 7 hari dengan PRNG ber-seed tetap (mis. mulberry32, seed `20261214`) → **hasil selalu sama** (FR-32). Hari terakhir = skenario "Begadang & Ngopi Sore" agar demo juri langsung menunjukkan zona Kehabisan.
 - Mengganti isi `dayStore` & `taskStore`; data lama dicadangkan di memori sampai "Hapus data contoh" (yang mengosongkan semua data lokal sesuai FR-32).
-- Semua tempat yang menampilkan data demo diberi teks `Data contoh` (pita di bawah top bar sudah cukup untuk `/`; riwayat menampilkan label di judul panel).
+- Semua tempat yang menampilkan data demo diberi teks `Data contoh` (pita di bawah top bar sudah cukup untuk `/hari-ini`; riwayat menampilkan label di judul panel).
 - Unit test: dua kali `seed()` menghasilkan JSON identik.
 
 ---
@@ -686,7 +1053,7 @@ Konstanta = `withConstants(cms.constants ?? DEFAULT_CONSTANTS)`. Adapter punya u
 - Perubahan headline diumumkan lewat `aria-live="polite"` (sekali setelah slider berhenti, debounce 500 ms).
 - Dialog: fokus terkunci, judul terhubung `aria-labelledby`, `Esc` menutup.
 - Bahasa dokumen `lang="id"`. Target sentuh 44px. Hormati `prefers-reduced-motion`.
-- Uji: Lighthouse Accessibility ≥ 95, navigasi penuh dengan keyboard di `/`, satu kali uji pembaca layar (NVDA/VoiceOver) untuk baterai.
+- Uji: Lighthouse Accessibility ≥ 95, navigasi penuh dengan keyboard di `/` dan `/hari-ini`, satu kali uji pembaca layar (NVDA/VoiceOver) untuk baterai.
 
 ---
 
@@ -694,13 +1061,13 @@ Konstanta = `withConstants(cms.constants ?? DEFAULT_CONSTANTS)`. Adapter punya u
 
 | Target | Cara |
 |---|---|
-| FCP < 2 detik di 4G | `/` sebagian besar Server Component; JS klien `/` < 150 KB gz; font dengan `next/font` |
+| FCP < 2 detik di 4G | `/` dan `/hari-ini` sebagian besar Server Component; JS klien landing < 90 KB gz, `/hari-ini` < 150 KB gz; font dengan `next/font` |
 | Update Gimana kalau < 16 ms | Engine murni + `useMemo`; sel memo; tanpa transisi saat drag; ukur di panel debug |
 | MediaPipe tidak memperberat awal | `import()` lazy di dialog scan/sesi saja |
-| Recharts tidak di `/` | `next/dynamic` hanya di `/history` |
+| Recharts tidak di `/` atau `/hari-ini` | `next/dynamic` hanya di `/history` |
 | Tanpa layout bergeser | `aspect-ratio` gambar/video, kerangka setinggi isi akhir |
 
-Lighthouse mobile untuk `/`: Performance ≥ 90, Accessibility ≥ 95, Best Practices ≥ 95.
+Lighthouse mobile untuk `/` dan `/hari-ini`: Performance ≥ 90, Accessibility ≥ 95, Best Practices ≥ 95.
 
 ---
 
@@ -723,6 +1090,7 @@ Mengikuti prioritas README 13 dan aturan pemotongan 13.1 (P2 dipotong duluan).
 | 2 | Store + adapter + Battery24 + headline + legenda + ringkasan | FR-01, 20, 21 |
 | 3 | Check-in sheet, kopi, tugas | FR-05, 06, 07 |
 | 4 | Mode Gimana kalau + preset + Mode Demo | FR-22, 23, 32 |
+| 4b | Landing `/` (memakai ulang Battery24, preset, `applyWhatIf`) + pengalihan cookie | — (DECISIONS) |
 | 5 | Scan lelah, cek bising, `/recovery`, mode manual | FR-10, 11, 13, 14, 15 |
 | 6 | Saran AI, atur jadwal, footer status | FR-25, 26, 28, 41 |
 | 7 | `/auth`, sync, `/settings` (hapus data), `/privacy` | FR-02, 04, 42, 43, 45 |
@@ -737,6 +1105,7 @@ Mengikuti prioritas README 13 dan aturan pemotongan 13.1 (P2 dipotong duluan).
 
 Untuk setiap halaman/fitur:
 - [ ] Sesuai sketsa bagian 8 dan token DESIGN.md (tidak ada hex di komponen).
+- [ ] Lolos aturan komposisi K1–K10 dan tabel lipatan pertama (bagian 7), dengan bukti screenshot.
 - [ ] Lolos 20 indikator slop (bagian 3), 10 aturan UI (bagian 4), aturan animasi (bagian 2), 17 poles sebelum rilis (bagian 5.1), 10 aturan tipografi (bagian 5.2), kolom "Di CircaDay" Lampiran B.
 - [ ] Tidak memakai prinsip yang dilarang (bagian 6.2).
 - [ ] Semua keadaan ada: kosong, memuat, error, saran lokal, offline (bagian 9.2).
@@ -745,6 +1114,52 @@ Untuk setiap halaman/fitur:
 - [ ] Audit skill: `web-design-guidelines` + `unslop` tanpa temuan penting.
 - [ ] Tidak ada secret di bundle; tidak ada media dikirim ke server (cek tab Network).
 - [ ] `docs/PROGRESS.md` diperbarui.
+
+
+## 20. Cara kerja per epic (wajib untuk AI)
+
+Versi pertama frontend selesai FE0–FE11 dalam ±70 menit dan auditnya hanya di atas kertas. Mulai sekarang pekerjaan UI
+dibagi menjadi **epic**. Satu epic = satu sesi chat baru. Tidak ada epic yang selesai dalam satu balasan.
+
+### 20.1 Daftar epic
+| Epic | Isi | Tujuan UX (diuji di gerbang G3) |
+|---|---|---|
+| **E1 Fondasi & baterai** | Token, AppShell, `Battery24` + garis waktu + penanda bisa diseret, `Character`, komponen `ui/` | Baterai terbaca tanpa legenda dalam 5 detik; penanda bisa diseret dengan mouse, jari, dan keyboard; zona tidak bergantung warna |
+| **E2 Hari ini** | `/hari-ini` lengkap (8.1) | Pengguna baru paham "berapa energi saat tidur" dalam 5 detik; menambah kopi ≤ 2 ketukan; mengubah satu nilai check-in ≤ 2 ketukan; Gimana kalau dipahami tanpa penjelasan |
+| **E3 Landing** | `/` (8.0) | Juri mencoba instrumen tanpa diarahkan; tombol "Buka simulator" ditemukan tanpa scroll |
+| **E4 Sensor & pemulihan** | Modal privasi, scan, cek bising, `/recovery`, sesi, napas, ambient | Izin ditolak tidak pernah buntu; pengguna tahu kamera mati; akhir sesi terasa sebagai hadiah |
+| **E5 Riwayat** | `/history` (8.5) | Pola minggu terlihat dari peta dalam 10 detik; detail hari terbuka ≤ 1 klik |
+| **E6 Akun & pengaturan** | `/auth`, `/settings` + 8.6.1, `/privacy` | Masuk sebagai juri ≤ 1 klik; hapus data tidak bisa terjadi tanpa sengaja |
+| **E7 Admin** | `/admin` (8.9) | Juri menemukan log FALLBACK_LOCAL ≤ 3 klik; ditolak menyimpan dengan pesan jelas |
+| **E8 Poles & demo** | Lintas halaman, skenario demo README 12.2, Lighthouse | Skenario demo berjalan tanpa jeda canggung di HP dan laptop |
+
+Urutan wajib E1 → E2 dulu (halaman emas). Epic lain mengikuti kualitas E2.
+
+### 20.2 Gerbang tiap epic
+| Gerbang | Yang dilakukan AI | Selesai jika |
+|---|---|---|
+| **G0 Brief** | Tulis brief (maks 1 halaman): bintang halaman, komposisi per breakpoint (1440, 1024, 768, 375) dalam sketsa, momen khas, aturan yang paling berisiko dilanggar, skenario uji UX dari tabel 20.1. **Tidak menulis kode.** | Pengguna membalas "lanjut" |
+| **G1 Bangun** | Bangun hanya isi epic. Komponen bersama boleh diubah setelah disebut di brief. | Build, tsc, lint, test hijau |
+| **G2 Lihat sendiri** | Buka halaman di browser. Screenshot 1440×900, 1024×768, 768×1024, 375×812, plus keadaan kosong, memuat, error, mode gelap jika ada. Uji keyboard penuh dan `prefers-reduced-motion`. | Screenshot dilampirkan ke pengguna |
+| **G3 Kritik** | Jalankan skill `impeccable` (critique/audit), `ui-ux-pro-max`, `unslop`. Isi **tabel bukti**: setiap aturan K1–K10, slop 1–20, aturan UI 1–10, tipografi 1–10 → `lolos` + bukti (`file:baris` atau nama screenshot) atau `gagal` + rencana. Tulis **10 kelemahan** halaman sendiri (visual dan UX: alur, beban pikir, pesan error, kejelasan), perbaiki minimal 5 teratas, ulangi G2. Jalankan skenario uji UX dan laporkan jumlah klik/ketukan nyata. | Tabel bukti tanpa `gagal` pada K1–K10 dan slop |
+| **G4 Serah** | Laporan singkat: sebelum/sesudah, sisa kelemahan, yang perlu diputuskan pengguna. Update PROGRESS & DECISIONS. | Pengguna bilang oke → commit `feat(fe): E{n} …` |
+
+Aturan tambahan:
+- "Lolos" tanpa bukti dihitung **gagal**.
+- Minimal **dua putaran bangun** (G1 → G3 → G1) per epic. Satu putaran saja = belum selesai.
+- Jangan menyentuh halaman di luar epic. Bug di luar epic dicatat di PROGRESS, tidak diperbaiki diam-diam.
+- Jika spesifikasi tidak cukup untuk keputusan desain, tanyakan di G0, jangan menebak di G1.
+
+### 20.3 Prompt pembuka epic (salin, ganti `{E#}`)
+```text
+Kerjakan epic {E#} CircaDay sesuai FRONTEND.md bagian 20. Hanya epic ini.
+1. Baca AGENTS.md, docs/PROGRESS.md, DESIGN.md, FRONTEND.md (bagian 2–7 termasuk "Komposisi", bagian halaman untuk epic ini, 9, 20, Lampiran B).
+2. Pakai skill di .agents/skills (impeccable, ui-ux-pro-max, vercel-react-best-practices, web-design-guidelines, unslop). Kalau tidak bisa dipakai, berhenti dan lapor.
+3. Mulai dari G0: tulis brief lalu BERHENTI menunggu saya membalas "lanjut". Jangan menulis kode sebelum itu.
+4. Setelah "lanjut": G1 → G2 → G3 → (ulang G1–G3 minimal sekali) → G4. Lampirkan screenshot dan tabel bukti.
+5. Jangan push. Commit hanya setelah saya bilang oke.
+Ambil waktu. Kualitas visual dan UX lebih penting daripada kecepatan.
+```
 
 ---
 

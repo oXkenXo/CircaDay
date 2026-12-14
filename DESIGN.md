@@ -86,6 +86,7 @@ Font dimuat lewat `next/font/google` (di-host sendiri saat build, sesuai CSP `fo
 
 | Peran | Font | Desktop | Mobile | Bobot | Line-height | Letter-spacing |
 |---|---|---|---|---|---|---|
+| Judul landing (hanya `/`) | Gabarito | 72px | 40px | 700 | 1.05 | -0.025em |
 | Angka besar | Gabarito | 48px | 32px | 700 | 1.08 | -0.02em |
 | Judul halaman | Gabarito | 40px | 28px | 700 | 1.1 | -0.02em |
 | Judul bagian | Gabarito | 22px | 20px | 700 | 1.27 | -0.01em |
@@ -152,12 +153,12 @@ Batasan agar tidak jatuh ke "semua di dalam kartu" (indikator slop no. 7):
 ### 4.2 Tekstur latar (agar tidak datar)
 Dari daftar "22 latar agar desain tidak datar", hanya dua yang dipakai. Keduanya dibuat dengan CSS/SVG, tanpa gambar raster dan tanpa noise.
 
-1. **Grid titik persegi** di pita hero: titik 1,5px warna `dot` setiap 16px (`radial-gradient` di `background-image`).
+1. **Grid titik persegi** di pita hero (simulator dan landing): titik 1,5px warna `dot` setiap 16px (`radial-gradient` di `background-image`).
    Grid disejajarkan dengan tepi konten sehingga terasa seperti kertas milimeter (bahasa "blueprint" ala moodboard NASA/Braun).
    Ditutup halus ke `band` polos di bawah teks judul (mask gradasi bertitik banyak, FRONTEND.md 5.1 no. 6) supaya tidak bersaing dengan huruf.
    Tidak ada titik di panel putih, di dalam baterai, atau di halaman bacaan (`/privacy`).
 2. **Lanskap satu hue**: bukit bergelombang 3 lapis dalam token hijau (`cell-lelah` → `cell-cukup` → `cell-segar`), digambar sendiri sebagai SVG.
-   Hanya dipakai di dasar `/auth`, halaman 404, dan gambar OG 1200×630. Tidak di halaman kerja (`/`, `/recovery`, `/history`, `/admin`).
+   Hanya dipakai di penutup landing `/`, dasar `/auth`, halaman 404, dan gambar OG 1200×630. Tidak di halaman kerja (`/hari-ini`, `/recovery`, `/history`, `/admin`).
 
 Tidak dipakai (dan alasannya):
 | Latar | Alasan |
@@ -225,6 +226,7 @@ Tokoh adalah **identitas visual** CircaDay (logo, favicon, ikon PWA, OG image, k
 ### Ukuran & tempat
 | Tempat | Ukuran tinggi |
 |---|---|
+| Hero landing `/` | 160px desktop, 96px mobile |
 | Baris judul halaman Hari ini | 128px desktop, 88px mobile |
 | Keadaan kosong (riwayat kosong, tugas kosong) | 96px |
 | Akhir sesi pemulihan (ekspresi naik satu tingkat) | 112px |

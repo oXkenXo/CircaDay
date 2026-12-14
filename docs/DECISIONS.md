@@ -23,6 +23,11 @@ Format: tanggal · keputusan · alasan · dampak.
 - **Alasan**: Memenuhi aturan keras tanpa `dangerouslySetInnerHTML`, menjaga `npm run build` dan `npm run lint` bersih 100%, serta menjaga token & ikon sesuai `DESIGN.md`.
 - **Dampak**: Seluruh halaman frontend + 10 API route lulus `next build`, `tsc --noEmit`, `eslint`, dan 115/115 Vitest.
 
+### 2026-12-14 · Komposisi & alur kerja UI per epic
+- **Keputusan**: (1) Aturan komposisi K1–K10 wajib untuk semua halaman (FRONTEND.md 7). (2) Nilai berwaktu (kopi, HP off, tidur siang) diubah dengan **menyeret penanda di garis waktu baterai**; penanda adalah `role="slider"`, sehingga FR-22 "tiga slider" tetap terpenuhi. (3) Check-in di `/hari-ini` berupa **kalimat isian** dengan nilai yang bisa diketuk; sheet lengkap tetap ada ("Ubah semua"). (4) Pekerjaan UI dilakukan per epic E1–E8 dengan gerbang G0–G4 (FRONTEND.md 20).
+- **Alasan**: Review versi pertama: patuh token tetapi terasa seperti dokumen/dashboard; agent menyelesaikan semua fase dalam ±70 menit tanpa audit nyata. Penilaian UI/UX 25% menuntut komposisi dan interaksi yang kuat.
+- **Dampak**: Landing dan `/hari-ini` dibangun ulang; halaman lain disesuaikan saat epicnya. Prompt all-in-one tidak dipakai lagi.
+
 ### 2026-12-14 · Landing page di `/`, simulator pindah ke `/hari-ini` (menyimpang dari README 12.1)
 - **Keputusan**: `/` menjadi landing page dengan hero berisi baterai 24 sel yang hidup (mesin asli + satu slider kopi). Simulator pindah ke `/hari-ini`. Pengunjung yang sudah pernah membuka simulator (cookie `cd_seen=1`) dialihkan dari `/` ke `/hari-ini` oleh middleware. Rincian di FRONTEND.md 8.0 dan bagian 7.
 - **Alasan**: Permintaan pengguna (tim) untuk landing page yang kuat secara visual (penilaian UI/UX 25% + Best Visual Aesthetics). Hero interaktif menjaga tujuan README 12.2: juri tetap langsung mencoba simulasi tanpa login, tanpa harus klik dulu.
