@@ -1,0 +1,118 @@
+"use client";
+
+import { Sheet } from "@/components/ui/Sheet";
+import type { EngineResult } from "@/lib/engine/engine";
+import {
+  formatHour,
+  formatMg,
+  formatPct,
+  topRowDrains,
+  ZONE_LABEL,
+} from "@/lib/format";
+
+interface DetailSheetProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  result: EngineResult;
+  bedTime: number;
+  screenOffTime: number;
+}
+
+export function DetailSheet({
+  open,
+  onOpenChange,
+  result,
+  bedTime,
+  screenOffTime,
+}: DetailSheetProps) {
+  return (
+    <Sheet
+      open={open}
+      onOpenChange={onOpenChange}
+      title="Detail baterai hari ini"
+      description="Ringkasan angka dan rincian faktor penguras per jam."
+      maxWidthClass="sm:max-w-[680px]"
+    >
+      <div className="flex flex-col gap-5">
+        <dl className="grid grid-cols-2 sm:grid-cols-4 gap-4 pb-4 border-b border-border tabular">
+          <div>
+            <dt className="text-[14px] text-ink-2">Kesiapan tidur</dt>
+            <dd className="text-[22px] font-display font-bold text-ink">
+              {Math.round(result.sleepReadiness)}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-[14px] text-ink-2">Batas kopi</dt>
+            <dd className="text-[22px] font-display font-bold text-ink">
+              {formatHour(result.caffeineCutoff)}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-[14px] text-ink-2">Kafein saat tidur</dt>
+            <dd className="text-[22px] font-display font-bold text-ink">
+              {formatMg(result.caffeineAtBed)}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-[14px] text-ink-2">Rata-rata energi</dt>
+            <dd className="text-[22px] font-display font-bold text-ink">
+              {formatPct(result.avgEnergy)}
+            </dd>
+          </div>
+        </dl>
+
+        <p className="text-[14px] text-ink-2">
+          Penalti layar malam:{" "}
+          <strong className="font-medium text-ink tabular">
+            −{Math.round(result.screenPenalty)} poin
+          </strong>{" "}
+          (HP off {formatHour(screenOffTime)}, target tidur {formatHour(bedTime)}).
+        </p>
+
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse text-[14px]">
+            <thead>
+              <tr className="border-b border-border text-ink-2">
+                <th className="py-2 pr-3 font-medium">Jam</th>
+                <th className="py-2 px-3 font-medium text-right">Energi</th>
+                <th className="py-2 px-3 font-medium">Zona</th>
+                <th className="py-2 px-3 font-medium text-right">Kafein</th>
+                <th className="py-2 pl-3 font-medium">Yang menguras energimu</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border tabular">
+              {result.rows.map((row) => {
+                const drains = topRowDrains(row);
+                return (
+                  <tr key={row.h}>
+                    <td className="py-2.5 pr-3 text-ink whitespace-nowrap">
+                      {formatHour(row.clock)}
+                    </td>
+                    <td className="py-2.5 px-3 text-right text-ink">
+                      {formatPct(row.energy, 1)}
+                    </td>
+                    <td className="py-2.5 px-3 text-ink whitespace-nowrap">
+                      {row.phase === "sleep" ? "Tidur" : ZONE_LABEL[row.zone]}
+                    </td>
+                    <td className="py-2.5 px-3 text-right text-ink-2 whitespace-nowrap">
+                      {formatMg(row.caffeineMg)}
+                    </td>
+                    <td className="py-2.5 pl-3 text-ink-2">
+                      {row.phase === "sleep"
+                        ? `Pemulihan tidur +${Math.round(row.boost)}`
+                        : drains.length > 0
+                          ? drains
+                              .map((d) => `${d.label} −${d.value.toFixed(1).replace(".", ",")}`)
+                              .join(", ")
+                          : "Ringan"}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </Sheet>
+  );
+}
