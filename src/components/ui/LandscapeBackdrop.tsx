@@ -1,12 +1,16 @@
 /**
  * Lanskap bukit 3 lapis satu hue (DESIGN.md 4.2 no. 2).
- * Hanya dipakai di dasar /auth dan halaman 404 (not-found.tsx).
+ * Dipakai di dasar /auth, halaman 404 (not-found.tsx), dan penutup landing (/).
  */
-export function LandscapeBackdrop() {
+export function LandscapeBackdrop({
+  position = "fixed",
+}: {
+  position?: "fixed" | "absolute";
+}) {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none fixed inset-x-0 bottom-0 z-0 overflow-hidden"
+      className={`pointer-events-none ${position} inset-x-0 bottom-0 z-0 overflow-hidden`}
     >
       <svg
         viewBox="0 0 1440 220"

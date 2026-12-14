@@ -11,6 +11,7 @@ interface SliderProps {
   max: number;
   step: number;
   disabled?: boolean;
+  hideHeader?: boolean;
   helperText?: string;
   minLabel?: string;
   maxLabel?: string;
@@ -33,6 +34,7 @@ export function Slider({
   max,
   step,
   disabled = false,
+  hideHeader = false,
   helperText,
   minLabel,
   maxLabel,
@@ -43,14 +45,16 @@ export function Slider({
 }: SliderProps) {
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex items-baseline justify-between gap-2">
-        <label htmlFor={id} className="text-[15px] font-medium text-ink">
-          {label}
-        </label>
-        <span className="text-[15px] font-medium text-ink tabular">
-          {valueText}
-        </span>
-      </div>
+      {!hideHeader ? (
+        <div className="flex items-baseline justify-between gap-2">
+          <label htmlFor={id} className="text-[15px] font-medium text-ink">
+            {label}
+          </label>
+          <span className="text-[15px] font-medium text-ink tabular">
+            {valueText}
+          </span>
+        </div>
+      ) : null}
 
       <RadixSlider.Root
         id={id}

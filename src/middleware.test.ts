@@ -38,9 +38,28 @@ describe("middleware.ts RBAC proteksi /admin (FR-03)", () => {
     mockFrom.mockReset();
   });
 
-  it("mengizinkan rute publik (/) tanpa login", async () => {
+  it("mengizinkan rute publik (/) tanpa login jika belum ada cookie cd_seen", async () => {
     mockGetUser.mockResolvedValue({ data: { user: null }, error: null });
     const req = new NextRequest("http://localhost:3000/");
+    const res = await middleware(req);
+    expect(res.status).toBe(200);
+    expect(res.headers.get("location")).toBeNull();
+  });
+
+  it("mengalihkan / ke /hari-ini (307) jika cookie cd_seen=1 dan tanpa ?tentang=1", async () => {
+    const req = new NextRequest("http://localhost:3000/", {
+      headers: { cookie: "cd_seen=1" },
+    });
+    const res = await middleware(req);
+    expect(res.status).toBe(307);
+    expect(res.headers.get("location")).toBe("http://localhost:3000/hari-ini");
+  });
+
+  it("tetap membuka landing jika /?tentang=1 walau cookie cd_seen=1 ada", async () => {
+    mockGetUser.mockResolvedValue({ data: { user: null }, error: null });
+    const req = new NextRequest("http://localhost:3000/?tentang=1", {
+      headers: { cookie: "cd_seen=1" },
+    });
     const res = await middleware(req);
     expect(res.status).toBe(200);
     expect(res.headers.get("location")).toBeNull();
