@@ -9,7 +9,8 @@ Jika README dan PDF berbeda, **kode acuan `tools/engine_reference.py` menang unt
 
 - Status pengerjaan & log harian → [docs/PROGRESS.md](docs/PROGRESS.md)
 - Keputusan teknis → [docs/DECISIONS.md](docs/DECISIONS.md)
-- Aturan untuk AI coding assistant → [CLAUDE.md](CLAUDE.md)
+- Panduan backend (Supabase, API, Hybrid AI, admin) → [BACKEND.md](BACKEND.md)
+- Aturan untuk AI coding assistant apa pun → [AGENTS.md](AGENTS.md)
 
 > ⚠️ **Bukan alat medis.** CircaDay adalah alat bantu refleksi diri. Kurva energi berasal dari model heuristik
 > dengan konstanta yang dapat dikalibrasi, dan Indeks Kelelahan dari kamera hanya bersifat indikatif.
@@ -44,7 +45,10 @@ Repo ini baru berisi **berkas pendamping Hari 1** (PRD Lampiran D). Belum ada ko
 ```
 CircaDay/
 ├── README.md                      ← PRD v2.1 (dokumen ini)
-├── CLAUDE.md                      ← aturan & konteks untuk AI assistant (dibaca otomatis tiap sesi)
+├── BACKEND.md                     ← panduan backend: struktur, kontrak API, AI pipeline, keamanan
+├── AGENTS.md                      ← aturan untuk SEMUA AI assistant (sumber tunggal)
+├── CLAUDE.md, GEMINI.md           ← penunjuk ke AGENTS.md
+├── .github/copilot-instructions.md, .cursor/rules/circaday.mdc  ← penunjuk ke AGENTS.md
 ├── docs/
 │   ├── PROGRESS.md                ← memori proyek: status FR, log harian, next step
 │   ├── DECISIONS.md               ← catatan keputusan teknis (ADR ringkas)
