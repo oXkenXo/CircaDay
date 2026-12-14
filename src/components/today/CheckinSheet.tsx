@@ -28,8 +28,8 @@ export function CheckinSheet({
     <Sheet
       open={open}
       onOpenChange={onOpenChange}
-      title="Hari ini kamu"
-      description="Baterai di belakang ikut berubah langsung saat kamu mengatur nilai."
+      title="Kondisi hari ini"
+      description="Isi jadwal tidur dan layar hari ini. Baterai di belakang ikut berubah langsung."
     >
       {open ? (
         <CheckinForm
@@ -201,7 +201,7 @@ function CheckinForm({
                 setScreenIntensity(opt.value);
                 applyField({ screen_intensity: opt.value });
               }}
-              className={`tab-stable h-12 rounded-[10px] border text-[15px] cursor-pointer btn-press ${
+              className={`tab-stable h-12 rounded-[4px] border text-[15px] cursor-pointer btn-press ${
                 screenIntensity === opt.value
                   ? "bg-ink text-on-ink border-ink font-medium"
                   : "bg-surface text-ink border-border font-normal"
@@ -245,7 +245,7 @@ function CheckinForm({
                 setMentalState(opt.value);
                 applyField({ mental_state: opt.value });
               }}
-              className={`tab-stable h-12 rounded-[10px] border text-[15px] cursor-pointer btn-press ${
+              className={`tab-stable h-12 rounded-[4px] border text-[15px] cursor-pointer btn-press ${
                 mentalState === opt.value
                   ? "bg-ink text-on-ink border-ink font-medium"
                   : "bg-surface text-ink border-border font-normal"
@@ -262,7 +262,7 @@ function CheckinForm({
           Batal
         </Button>
         <Button type="submit" variant="primary">
-          Simpan check-in
+          Simpan kondisi hari ini
         </Button>
       </div>
     </form>

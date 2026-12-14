@@ -23,6 +23,7 @@ import type { DailyLogRecord } from "@/lib/schemas/dailyLog";
 interface TodaySentencePanelProps {
   log: DailyLogRecord;
   showDefaultHint: boolean;
+  embedded?: boolean;
   onPatch: (patch: Partial<DailyLogRecord>) => void;
   onJournalChange: (text: string) => void;
   onOpenFullSheet: () => void;
@@ -37,6 +38,7 @@ type OpenToken = "wake" | "sleep" | "screen" | "screenOff" | "mental" | null;
 export function TodaySentencePanel({
   log,
   showDefaultHint,
+  embedded = false,
   onPatch,
   onJournalChange,
   onOpenFullSheet,
@@ -47,37 +49,37 @@ export function TodaySentencePanel({
 
   const sleepRounded = Math.round(log.sleep_hours * 2) / 2;
 
-  return (
-    <Panel id="kalimat-hari-ini">
-      <div className="flex flex-col gap-4">
-        <div className="flex flex-wrap items-baseline justify-between gap-3">
-          <div className="flex items-baseline gap-2.5">
-            <span className="mono-slashed text-[14px] text-ink-2">01</span>
-            <h2 className="text-section-title text-ink">
-              Kalimat hari ini{" "}
-              <span className="font-normal text-ink-2">ketuk untuk ubah</span>
-            </h2>
-          </div>
+  const content = (
+    <div id="kalimat-hari-ini" className="flex flex-col gap-3.5">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h3 className="text-[17px] font-semibold tracking-[-0.01em] text-ink">
+          Kalimat hari ini
+        </h3>
 
-          <div className="flex items-center gap-4">
-            <Button
-              variant="text"
-              onClick={() => setJournalOpen((v) => !v)}
-            >
-              {journalOpen
-                ? "Tutup catatan"
-                : log.journal_text
-                  ? "Lihat catatan"
-                  : "Tambah catatan"}
-            </Button>
-            <Button variant="text" onClick={onOpenFullSheet}>
-              Ubah semua
-            </Button>
-          </div>
+        <div className="flex items-center gap-3">
+          <Button
+            variant="text"
+            onClick={() => setJournalOpen((v) => !v)}
+            className="text-[14px]"
+          >
+            {journalOpen
+              ? "Tutup catatan"
+              : log.journal_text
+                ? "Catatan"
+                : "+ Catatan"}
+          </Button>
+          <Button
+            variant="text"
+            onClick={onOpenFullSheet}
+            className="text-[14px]"
+          >
+            Ubah semua
+          </Button>
         </div>
+      </div>
 
-        {/* Satu kalimat isian interaktif (18–20px, line-height 1.85) */}
-        <p className="text-[17px] sm:text-[20px] leading-[1.85] text-ink max-w-[68ch]">
+      {/* Satu kalimat isian interaktif (17–19px, line-height 1.85) */}
+      <p className="text-[17px] sm:text-[18px] leading-[1.85] text-ink max-w-[64ch]">
           Hari ini aku bangun jam{" "}
           <span className="whitespace-nowrap">
             <Popover.Root
@@ -93,7 +95,7 @@ export function TodaySentencePanel({
                 <Popover.Content
                   align="start"
                   sideOffset={8}
-                  className="z-50 w-[260px] rounded-[12px] bg-surface border border-border shadow-float p-4 flex flex-col gap-3"
+                  className="z-50 w-[260px] rounded-[4px] bg-surface border border-border shadow-float p-4 flex flex-col gap-3"
                 >
                   <TimeInput
                     id="tok-wake"
@@ -121,7 +123,7 @@ export function TodaySentencePanel({
                 <Popover.Content
                   align="start"
                   sideOffset={8}
-                  className="z-50 w-[290px] rounded-[12px] bg-surface border border-border shadow-float p-4 flex flex-col gap-3"
+                  className="z-50 w-[290px] rounded-[4px] bg-surface border border-border shadow-float p-4 flex flex-col gap-3"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-[15px] font-medium text-ink">
@@ -131,6 +133,7 @@ export function TodaySentencePanel({
                       <button
                         type="button"
                         aria-label="Kurangi setengah jam tidur"
+                        title="Kurangi setengah jam tidur"
                         onClick={() =>
                           onPatch({
                             sleep_hours: Math.max(3, Number((sleepRounded - 0.5).toFixed(1))),
@@ -146,6 +149,7 @@ export function TodaySentencePanel({
                       <button
                         type="button"
                         aria-label="Tambah setengah jam tidur"
+                        title="Tambah setengah jam tidur"
                         onClick={() =>
                           onPatch({
                             sleep_hours: Math.min(10, Number((sleepRounded + 0.5).toFixed(1))),
@@ -193,7 +197,7 @@ export function TodaySentencePanel({
                 <Popover.Content
                   align="start"
                   sideOffset={8}
-                  className="z-50 w-[310px] rounded-[12px] bg-surface border border-border shadow-float p-4 flex flex-col gap-4"
+                  className="z-50 w-[310px] rounded-[4px] bg-surface border border-border shadow-float p-4 flex flex-col gap-4"
                 >
                   <Slider
                     id="tok-screen-hours"
@@ -242,7 +246,7 @@ export function TodaySentencePanel({
                 <Popover.Content
                   align="start"
                   sideOffset={8}
-                  className="z-50 w-[260px] rounded-[12px] bg-surface border border-border shadow-float p-4 flex flex-col gap-3"
+                  className="z-50 w-[260px] rounded-[4px] bg-surface border border-border shadow-float p-4 flex flex-col gap-3"
                 >
                   <TimeInput
                     id="tok-screen-off"
@@ -276,7 +280,7 @@ export function TodaySentencePanel({
                 <Popover.Content
                   align="start"
                   sideOffset={8}
-                  className="z-50 w-[min(340px,calc(100vw-32px))] rounded-[12px] bg-surface border border-border shadow-float p-4 flex flex-col gap-2"
+                  className="z-50 w-[min(340px,calc(100vw-32px))] rounded-[4px] bg-surface border border-border shadow-float p-4 flex flex-col gap-2"
                 >
                   <span className="text-[14px] font-medium text-ink">
                     Suasana pikiran hari ini
@@ -295,7 +299,7 @@ export function TodaySentencePanel({
                             onPatch({ mental_state: st });
                             setOpenToken(null);
                           }}
-                          className={`h-10 px-3 rounded-[10px] text-[14px] font-medium border cursor-pointer transition-colors ${
+                          className={`h-10 px-3 rounded-[4px] text-[14px] font-medium border cursor-pointer transition-colors ${
                             active
                               ? "bg-ink text-on-ink border-ink"
                               : "bg-surface text-ink border-border hover:border-ink-2"
@@ -359,7 +363,7 @@ export function TodaySentencePanel({
                   value={log.journal_text ?? ""}
                   onChange={(e) => onJournalChange(e.target.value)}
                   placeholder="Tulis singkat hal yang memengaruhi energimu hari ini…"
-                  className="w-full rounded-[12px] border border-border bg-surface px-3.5 py-2.5 text-[15px] text-ink resize-none"
+                  className="w-full rounded-[4px] border border-border bg-surface px-3.5 py-2.5 text-[15px] text-ink resize-none"
                 />
                 <p className="text-[14px] text-ink-2">
                   Hanya dikirim ke AI jika kamu mengizinkan di Pengaturan.
@@ -369,6 +373,8 @@ export function TodaySentencePanel({
           ) : null}
         </AnimatePresence>
       </div>
-    </Panel>
   );
+
+  if (embedded) return content;
+  return <Panel>{content}</Panel>;
 }

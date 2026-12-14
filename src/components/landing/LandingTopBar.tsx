@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useState, ViewTransition } from "react";
 import { Character } from "@/components/battery/Character";
 import { ThemeToggleButton } from "@/components/ui/ThemeToggleButton";
 
@@ -12,8 +12,9 @@ export function markLandingSeen() {
 }
 
 /**
- * Top bar khusus landing (FRONTEND.md 8.0 & DESIGN.md v2):
- * duduk di atas `bg` polos saat di puncak, berubah ke `surface` + border 1px saat di-scroll.
+ * Top bar khusus landing (FRONTEND.md 7 & 8.0):
+ * posisi & tinggi sejajar header aplikasi, berubah mulus lewat <ViewTransition name="header">.
+ * Latar `bg`, garis bawah 1px `border` saat di-scroll, tanpa bayangan atau blur.
  */
 export function LandingTopBar() {
   const [scrolled, setScrolled] = useState(false);
@@ -26,63 +27,62 @@ export function LandingTopBar() {
   }, []);
 
   return (
-    <header
-      data-vt-chrome="1"
-      style={{ viewTransitionName: "site-header" }}
-      className={`sticky top-0 z-30 h-14 sm:h-16 transition-[background-color,border-color] duration-[var(--dur-select)] ease-[var(--ease-out)] ${
-        scrolled
-          ? "bg-surface/95 backdrop-blur-sm border-b border-border"
-          : "bg-bg border-b border-transparent"
-      }`}
-    >
-      <div className="mx-auto max-w-[1200px] h-full px-4 md:px-6 lg:px-8 flex items-center justify-between gap-4">
-        <Link
-          href="/?tentang=1"
-          className="inline-flex items-center gap-2.5 text-ink no-underline min-h-11"
-        >
-          <Character
-            zone="Puncak"
-            fill={85}
-            size={24}
-            blinking={false}
-            reactiveLiquid={false}
-          />
-          <span className="text-wordmark text-ink">CircaDay</span>
-        </Link>
+    <ViewTransition name="header" share="morph" default="none">
+      <header
+        data-vt-chrome="1"
+        className={`sticky top-0 z-30 h-14 md:h-16 bg-bg transition-colors duration-[var(--dur-select)] ease-[var(--ease-out)] ${
+          scrolled ? "border-b border-border" : "border-b border-transparent"
+        }`}
+      >
+        <div className="mx-auto max-w-[1200px] h-full px-4 md:px-6 lg:px-8 flex items-center justify-between gap-4">
+          <Link
+            href="/?tentang=1"
+            className="inline-flex items-center gap-2.5 text-ink no-underline min-h-11"
+          >
+            <Character
+              zone="Puncak"
+              fill={85}
+              size={24}
+              blinking={false}
+              reactiveLiquid={false}
+            />
+            <span className="text-wordmark text-ink">CircaDay</span>
+          </Link>
 
-        <nav
-          aria-label="Navigasi halaman utama"
-          className="flex items-center gap-4 sm:gap-6"
-        >
-          <a
-            href="#cara-kerja"
-            className="hidden sm:inline-flex items-center min-h-11 text-[15px] text-ink-2 hover:text-ink no-underline transition-colors"
+          <nav
+            aria-label="Navigasi halaman utama"
+            className="flex items-center gap-4 sm:gap-6"
           >
-            Cara kerja
-          </a>
-          <a
-            href="#sensor"
-            className="hidden lg:inline-flex items-center min-h-11 text-[15px] text-ink-2 hover:text-ink no-underline transition-colors"
-          >
-            Sensor
-          </a>
-          <Link
-            href="/privacy"
-            className="hidden sm:inline-flex items-center min-h-11 text-[15px] text-ink-2 hover:text-ink no-underline transition-colors"
-          >
-            Privasi
-          </Link>
-          <Link
-            href="/hari-ini"
-            onClick={markLandingSeen}
-            className="btn-press btn-trim inline-flex items-center justify-center h-10 sm:h-11 px-4 sm:px-5 rounded-full bg-ink text-on-ink font-medium text-[14px] sm:text-[15px] no-underline whitespace-nowrap"
-          >
-            <span className="sm:hidden">Buka</span>
-            <span className="hidden sm:inline">Buka simulator</span>
-          </Link>
-          <ThemeToggleButton />
-        </nav>
-      </div>
-    </header>
+            <a
+              href="#cara-kerja"
+              className="hidden sm:inline-flex items-center min-h-11 text-[15px] text-ink-2 hover:text-ink no-underline transition-colors"
+            >
+              Cara kerja
+            </a>
+            <a
+              href="#sensor"
+              className="hidden lg:inline-flex items-center min-h-11 text-[15px] text-ink-2 hover:text-ink no-underline transition-colors"
+            >
+              Sensor
+            </a>
+            <Link
+              href="/privacy"
+              className="hidden sm:inline-flex items-center min-h-11 text-[15px] text-ink-2 hover:text-ink no-underline transition-colors"
+            >
+              Privasi
+            </Link>
+            <Link
+              href="/hari-ini"
+              onClick={markLandingSeen}
+              className="btn-press btn-trim inline-flex items-center justify-center h-10 sm:h-11 px-4 sm:px-5 rounded-full bg-ink text-on-ink font-medium text-[14px] sm:text-[15px] no-underline whitespace-nowrap"
+            >
+              <span className="sm:hidden">Coba</span>
+              <span className="hidden sm:inline">Coba simulatornya</span>
+            </Link>
+            <ThemeToggleButton />
+          </nav>
+        </div>
+      </header>
+    </ViewTransition>
   );
 }

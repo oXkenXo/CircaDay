@@ -64,6 +64,7 @@ interface DayState {
   setJournal: (date: string, text: string) => void;
   setAiInsight: (date: string, insight: Record<string, unknown> | null) => void;
   replaceAllLogs: (logs: Record<string, DailyLogRecord>, markSaved?: boolean) => void;
+  clearDateLog: (date: string) => void;
   resetAllLogs: () => void;
 }
 
@@ -200,6 +201,18 @@ export const useDayStore = create<DayState>()(
 
       replaceAllLogs: (logs, markSaved = true) =>
         set({ logs, hasSavedFirstCheckin: markSaved }),
+
+      clearDateLog: (date) =>
+        set((state) => {
+          const rest = { ...state.logs };
+          delete rest[date];
+          const remainingCount = Object.keys(rest).length;
+          return {
+            logs: rest,
+            hasSavedFirstCheckin:
+              remainingCount > 0 ? state.hasSavedFirstCheckin : false,
+          };
+        }),
 
       resetAllLogs: () => set({ logs: {}, hasSavedFirstCheckin: false }),
     }),

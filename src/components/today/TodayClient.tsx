@@ -12,7 +12,14 @@ import {
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState, ViewTransition } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  ViewTransition,
+} from "react";
 import { Battery24, MiniBattery } from "@/components/battery/Battery24";
 import { Character } from "@/components/battery/Character";
 import { FatigueScanDialog } from "@/components/sensors/FatigueScanDialog";
@@ -20,10 +27,10 @@ import { NoiseCheckDialog } from "@/components/sensors/NoiseCheckDialog";
 import { ActNowCard, type ActNowAction } from "@/components/today/ActNowCard";
 import { CaffeineSection } from "@/components/today/CaffeineSection";
 import { CheckinSheet } from "@/components/today/CheckinSheet";
+import { CompactInstrumentBar } from "@/components/today/CompactInstrumentBar";
 import { DetailSheet } from "@/components/today/DetailSheet";
 import { InsightPanel } from "@/components/today/InsightPanel";
 import { TaskListPanel } from "@/components/today/TaskListPanel";
-import { TodayGuide } from "@/components/today/TodayGuide";
 import { TodaySentencePanel } from "@/components/today/TodaySentencePanel";
 import { Button } from "@/components/ui/Button";
 import { Panel } from "@/components/ui/Panel";
@@ -39,8 +46,11 @@ import {
   requestAiInsight,
   requestAiSchedule,
 } from "@/lib/ai/client";
+import {
+  DEFAULT_ENERGY_TIPS,
+  fallbackInsight,
+} from "@/lib/ai/fallback/insight";
 import type { AiInsightOutput } from "@/lib/ai/schemas";
-import { fallbackInsight, DEFAULT_ENERGY_TIPS } from "@/lib/ai/fallback/insight";
 import type { CmsScenario } from "@/lib/cms/fallback";
 import { DEFAULT_SCENARIOS } from "@/lib/cms/fallback";
 import { generateDemoSeed } from "@/lib/demo/seed";
@@ -63,7 +73,7 @@ import {
   isSharpRise,
 } from "@/lib/hooks/useCharacterState";
 import { useTodayIsoWib } from "@/lib/hooks/useClientClock";
-import { EASE_OUT } from "@/lib/motion";
+import { EASE_OUT, SPRING_SNAP } from "@/lib/motion";
 import type { DailyLogRecord } from "@/lib/schemas/dailyLog";
 import type { TaskRecord } from "@/lib/schemas/task";
 import { useCmsStore } from "@/lib/stores/cmsStore";
@@ -72,6 +82,8 @@ import { useProfileStore } from "@/lib/stores/profileStore";
 import { useStatusStore } from "@/lib/stores/statusStore";
 import { useTaskStore } from "@/lib/stores/taskStore";
 import { useUiStore } from "@/lib/stores/uiStore";
+
+type MobileZone = "kondisimu" | "lakukan";
 
 export function TodayClient() {
   const router = useRouter();
@@ -82,6 +94,7 @@ export function TodayClient() {
   const hasSavedFirstCheckin = useDayStore((s) => s.hasSavedFirstCheckin);
   const storedLog = useDayStore((s) => s.logs[today]);
   const upsertLog = useDayStore((s) => s.upsertLog);
+  const clearDateLog = useDayStore((s) => s.clearDateLog);
   const addCaffeine = useDayStore((s) => s.addCaffeine);
   const removeCaffeine = useDayStore((s) => s.removeCaffeine);
   const setJournal = useDayStore((s) => s.setJournal);
@@ -94,7 +107,9 @@ export function TodayClient() {
   const applyScheduleResult = useTaskStore((s) => s.applyScheduleResult);
   const undoSchedule = useTaskStore((s) => s.undoSchedule);
   const replaceTasksForDate = useTaskStore((s) => s.replaceTasksForDate);
-  const canUndoSchedule = useTaskStore((s) => s.previousScheduleSnapshot !== null);
+  const canUndoSchedule = useTaskStore(
+    (s) => s.previousScheduleSnapshot !== null,
+  );
   const deferReasons = useTaskStore((s) => s.deferReasons);
   const scheduleNote = useTaskStore((s) => s.scheduleNote);
 
@@ -134,7 +149,8 @@ export function TodayClient() {
   const setScanOpen = useUiStore((s) => s.setScanOpen);
   const setNoiseOpen = useUiStore((s) => s.setNoiseOpen);
 
-  const [checkinPreview, setCheckinPreview] = useState<Partial<DailyLogRecord> | null>(null);
+  const [checkinPreview, setCheckinPreview] =
+    useState<Partial<DailyLogRecord> | null>(null);
   const [scenarioMenuOpen, setScenarioMenuOpen] = useState(false);
   const [scheduleSource, setScheduleSource] = useState<AiSource | null>(null);
   const [scheduling, setScheduling] = useState(false);
@@ -142,6 +158,37 @@ export function TodayClient() {
   const [rateLimitSec, setRateLimitSec] = useState(0);
   const [currentClock, setCurrentClock] = useState<number | null>(null);
   const [napTime, setNapTime] = useState<number>(13);
+
+  // A3: Lacak apakah hari ini memakai preset contoh 1-klik (tampil label "Data contoh" + tombol "Kosongkan")
+  const [examplePresetName, setExamplePresetName] = useState<string | null>(
+    null,
+  );
+  // A5: Instrumen ringkas sticky saat panggung keluar layar
+  const stageSentinelRef = useRef<HTMLDivElement | null>(null);
+  const [stageOutOfView, setStageOutOfView] = useState(false);
+  // A5: Tanda "diperbarui" 1,2 detik di Lakukan sekarang saat input berubah
+  const [actionsUpdatedCue, setActionsUpdatedCue] = useState(false);
+  const actionsCueTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // A5: Segmen mobile Kondisimu | Lakukan ini + usap horizontal
+  const [mobileZoneManual, setMobileZoneManual] = useState<MobileZone | null>(
+    null,
+  );
+  const [mobileSlideDir, setMobileSlideDir] = useState<1 | -1>(1);
+  const touchStartRef = useRef<{ x: number; y: number } | null>(null);
+
+  const triggerActionsUpdatedCue = useCallback(() => {
+    setActionsUpdatedCue(true);
+    if (actionsCueTimerRef.current) clearTimeout(actionsCueTimerRef.current);
+    actionsCueTimerRef.current = setTimeout(() => {
+      setActionsUpdatedCue(false);
+    }, 1200);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (actionsCueTimerRef.current) clearTimeout(actionsCueTimerRef.current);
+    };
+  }, []);
 
   useEffect(() => {
     const initTimer = setTimeout(() => setCurrentClock(currentClockWib()), 0);
@@ -154,9 +201,57 @@ export function TodayClient() {
 
   useEffect(() => {
     if (rateLimitSec <= 0) return;
-    const id = setInterval(() => setRateLimitSec((s) => Math.max(0, s - 1)), 1000);
+    const id = setInterval(
+      () => setRateLimitSec((s) => Math.max(0, s - 1)),
+      1000,
+    );
     return () => clearInterval(id);
   }, [rateLimitSec]);
+
+  // Pantau kapan panggung ENERGIMU keluar layar untuk menampilkan INSTRUMEN RINGKAS (A5)
+  useEffect(() => {
+    const el = stageSentinelRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const checkScroll = () => {
+      const rect = el.getBoundingClientRect();
+      setStageOutOfView(rect.bottom <= 160);
+    };
+    const io = new IntersectionObserver(
+      () => checkScroll(),
+      { threshold: [0, 0.15, 0.3], rootMargin: "-140px 0px 0px 0px" },
+    );
+    io.observe(el);
+    window.addEventListener("scroll", checkScroll, { passive: true });
+    checkScroll();
+    return () => {
+      io.disconnect();
+      window.removeEventListener("scroll", checkScroll);
+    };
+  }, []);
+
+  const todayTasks = useMemo(
+    () => allTasks.filter((t) => t.log_date === today),
+    [allTasks, today],
+  );
+
+  // A3: Kunjungan pertama benar-benar kosong (tanpa data tersimpan, tanpa mode demo, tanpa tugas)
+  const isFirstVisitEmpty =
+    hydratedDays &&
+    !hasSavedFirstCheckin &&
+    !isDemoMode &&
+    !storedLog &&
+    todayTasks.length === 0 &&
+    !checkinPreview;
+
+  // Bawaan segmen mobile: Kondisimu saat kosong, Lakukan ini saat sudah terisi (FRONTEND 8.1)
+  const activeMobileZone: MobileZone =
+    mobileZoneManual ?? (isFirstVisitEmpty ? "kondisimu" : "lakukan");
+
+  const switchMobileZone = (next: MobileZone) => {
+    if (next === activeMobileZone) return;
+    setMobileSlideDir(next === "lakukan" ? 1 : -1);
+    setMobileZoneManual(next);
+  };
 
   const baseLog = useMemo<DailyLogRecord>(
     () => storedLog ?? createDefaultDailyLog(today),
@@ -168,15 +263,12 @@ export function TodayClient() {
     [baseLog, checkinPreview],
   );
 
-  const todayTasks = useMemo(
-    () => allTasks.filter((t) => t.log_date === today),
-    [allTasks, today],
-  );
-
   const timelineTasks = useMemo(
     () =>
       todayTasks
-        .filter((t) => !t.is_deferred && !t.is_completed && t.scheduled_hour !== null)
+        .filter(
+          (t) => !t.is_deferred && !t.is_completed && t.scheduled_hour !== null,
+        )
         .map((t) => ({
           hour: t.scheduled_hour,
           load: t.mental_load,
@@ -232,7 +324,6 @@ export function TodayClient() {
     );
   }, [effectiveLog.caffeine_entries]);
 
-  // Pratinjau mini baterai untuk popover Pilih skenario (FRONTEND.md 8.1)
   const scenarioPreviews = useMemo(
     () =>
       cms.scenarios.map((sc) => ({
@@ -260,7 +351,8 @@ export function TodayClient() {
       setInsightLoading(true);
       const awakeRows = baseResult.rows.filter((r) => r.phase === "awake");
       const currentZone =
-        awakeRows[awakeRows.length - 1]?.zone ?? zoneOf(baseResult.energyAtBed, K);
+        awakeRows[awakeRows.length - 1]?.zone ??
+        zoneOf(baseResult.energyAtBed, K);
 
       const res = await requestAiInsight(
         {
@@ -361,15 +453,22 @@ export function TodayClient() {
     showToast,
   ]);
 
-  // Muat saran awal sekali setelah hidrasi bila belum ada insight tersimpan
+  // A3: Hanya muat saran otomatis SETELAH ada data (tidak pernah saat kunjungan pertama kosong)
   const initialInsightRanRef = useRef(false);
   useEffect(() => {
-    if (!hydratedDays || initialInsightRanRef.current || savedInsight) return;
+    if (
+      !hydratedDays ||
+      isFirstVisitEmpty ||
+      initialInsightRanRef.current ||
+      savedInsight
+    ) {
+      return;
+    }
     initialInsightRanRef.current = true;
     void fetchInsight(false);
-  }, [hydratedDays, savedInsight, fetchInsight]);
+  }, [hydratedDays, isFirstVisitEmpty, savedInsight, fetchInsight]);
 
-  // Simpan optimistis dari Kalimat hari ini (langsung terasa di baterai tanpa toast bising)
+  // Simpan optimistis dari Kalimat hari ini + memicu cue "diperbarui" di Lakukan sekarang
   const handleInlinePatch = (patch: Partial<DailyLogRecord>) => {
     const merged: DailyLogRecord = {
       ...baseLog,
@@ -380,17 +479,22 @@ export function TodayClient() {
     const sim = simulate(toEngineInput(merged, todayTasks, profile), K);
     merged.avg_energy = Math.round(sim.avgEnergy);
     merged.sleep_readiness = Math.round(sim.sleepReadiness);
+    setExamplePresetName(null);
     upsertLog(merged, true);
+    triggerActionsUpdatedCue();
   };
 
   const handleSaveCheckin = (patch: Partial<DailyLogRecord>) => {
     handleInlinePatch(patch);
     setCheckinPreview(null);
-    showToast("Check-in hari ini tersimpan.");
+    showToast("Kondisi hari ini tersimpan.");
     void fetchInsight(true);
   };
 
-  const handleApplyScenario = (scenario: CmsScenario) => {
+  const handleApplyScenario = (
+    scenario: CmsScenario,
+    asExamplePreset = false,
+  ) => {
     const prevLog = storedLog ? { ...storedLog } : null;
     const prevTasks = todayTasks.map((t) => ({ ...t }));
     const p = scenario.payload;
@@ -425,9 +529,14 @@ export function TodayClient() {
         time: c.time,
         mg: c.mg,
         name:
-          c.mg >= 140 ? "Es kopi susu (gelas sedang)" : "Kopi hitam (1 cangkir)",
+          c.mg >= 140
+            ? "Es kopi susu (gelas sedang)"
+            : "Kopi hitam (1 cangkir)",
       })),
-      recovery_entries: p.recovery.map((r) => ({ time: r.time, boost: r.boost })),
+      recovery_entries: p.recovery.map((r) => ({
+        time: r.time,
+        boost: r.boost,
+      })),
       recovery_count: p.recovery.length,
       fatigue_score: p.fatigue?.score ?? null,
       fatigue_time: p.fatigue?.time ?? null,
@@ -443,14 +552,35 @@ export function TodayClient() {
     upsertLog(nextLog, true);
     replaceTasksForDate(today, newTasks);
     setScenarioMenuOpen(false);
+    setExamplePresetName(asExamplePreset ? scenario.name : null);
+    initialInsightRanRef.current = false;
+    triggerActionsUpdatedCue();
 
-    showToast(`Skenario “${scenario.name}” dipakai.`, {
+    showToast(`Contoh hari “${scenario.name}” dipakai.`, {
       label: "Batalkan",
       onClick: () => {
-        if (prevLog) upsertLog(prevLog, hasSavedFirstCheckin);
+        if (prevLog) {
+          upsertLog(prevLog, hasSavedFirstCheckin);
+        } else {
+          clearDateLog(today);
+        }
         replaceTasksForDate(today, prevTasks);
+        setExamplePresetName(null);
       },
     });
+  };
+
+  // A3: Kosongkan contoh hari kembali ke keadaan awal yang bersih
+  const handleClearTodayExample = () => {
+    if (whatIfActive) {
+      toggleWhatIf({});
+    }
+    clearDateLog(today);
+    replaceTasksForDate(today, []);
+    setExamplePresetName(null);
+    setMobileZoneManual(null);
+    initialInsightRanRef.current = false;
+    showToast("Data contoh hari ini sudah dikosongkan.");
   };
 
   const handleAutoSchedule = async () => {
@@ -508,6 +638,10 @@ export function TodayClient() {
     showToast("Jadwal hari ini sudah disusun ulang.");
   };
 
+  const scrollToStage = () => {
+    window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
+  };
+
   const handleInsightAction = (action: AiInsightOutput["suggestedAction"]) => {
     switch (action) {
       case "recovery":
@@ -518,31 +652,36 @@ export function TodayClient() {
           lastCaffeineTime: Math.min(13, Math.floor(baseResult.caffeineCutoff)),
           screenOffTime: effectiveLog.screen_off_time,
         });
-        window.scrollTo({ top: 0, behavior: "smooth" });
+        scrollToStage();
         break;
       case "screen_off":
         openWhatIfWith({
           screenOffTime: (effectiveLog.target_bedtime + 23) % 24,
         });
-        window.scrollTo({ top: 0, behavior: "smooth" });
+        scrollToStage();
         break;
       case "nap":
         openWhatIfWith({ napMinutes: 20 });
-        window.scrollTo({ top: 0, behavior: "smooth" });
+        scrollToStage();
         break;
       case "reschedule":
-        document.getElementById("jadwal")?.scrollIntoView({ behavior: "smooth" });
+        document
+          .getElementById("jadwal")
+          ?.scrollIntoView({ behavior: reduced ? "auto" : "smooth" });
         break;
     }
   };
 
-  const energyDelta = Math.round(shownResult.energyAtBed - baseResult.energyAtBed);
+  const energyDelta = Math.round(
+    shownResult.energyAtBed - baseResult.energyAtBed,
+  );
   const sleepDeltaText = `Kesiapan tidur ${Math.round(baseResult.sleepReadiness)} → ${Math.round(shownResult.sleepReadiness)}.`;
   const isUrgent = shownZoneAtBed === "Kritis" || shownZoneAtBed === "Rendah";
   const isCritical = shownZoneAtBed === "Kritis";
 
   const whatIfLeadClause = useMemo(() => {
-    if (whatIfSliders.lastCaffeineTime === null) return "Kalau tanpa kopi terakhir";
+    if (whatIfSliders.lastCaffeineTime === null)
+      return "Kalau tanpa kopi terakhir";
     if (
       whatIfSliders.lastCaffeineTime !== undefined &&
       whatIfSliders.lastCaffeineTime !== originalLastCaffeine
@@ -608,9 +747,8 @@ export function TodayClient() {
 
   const shownBedPct = Math.round(shownResult.energyAtBed);
 
-  // E3b B3: tindakan teratas "Lakukan sekarang" — ambil dari insight tersimpan
-  // (atau fallback lokal yang sama), lalu petakan ke tombol fitur. Tanpa logika baru.
-  const actNowActions = useMemo(() => {
+  // A5: Tindakan teratas "Lakukan sekarang" dengan pratinjau efek NYATA dari simulate(applyWhatIf(...))
+  const actNowActions = useMemo<ActNowAction[]>(() => {
     const awakeRows = baseResult.rows.filter((r) => r.phase === "awake");
     const currentZone =
       awakeRows[awakeRows.length - 1]?.zone ?? zoneOf(baseResult.energyAtBed, K);
@@ -643,61 +781,115 @@ export function TodayClient() {
         cms.energyTips.length > 0 ? cms.energyTips : DEFAULT_ENERGY_TIPS,
       );
 
-    // Tindakan utama dari insight, dalam bahasa yang menyebut hasil (DESIGN 14).
-    const primaryLabel: Record<AiInsightOutput["suggestedAction"], string> = {
-      recovery: "Sesi pemulihan 30 detik",
-      caffeine_cutoff: "Coba geser jam kopi terakhir",
-      screen_off: "HP off lebih awal",
-      reschedule: "Susun ulang jadwal tugas",
-      nap: "Tidur siang 20 menit",
+    // Hitung pratinjau efek asli dari mesin
+    const simCoffee = simulate(
+      applyWhatIf(
+        engineInput,
+        { lastCaffeineTime: Math.min(13, Math.floor(baseResult.caffeineCutoff)) },
+        K,
+      ),
+      K,
+    );
+    const coffeeGain = Math.max(
+      0,
+      Math.round(simCoffee.energyAtBed - baseResult.energyAtBed),
+    );
+    const simScreen = simulate(
+      applyWhatIf(
+        engineInput,
+        { screenOffTime: (effectiveLog.target_bedtime + 23) % 24 },
+        K,
+      ),
+      K,
+    );
+    const screenGain = Math.max(
+      0,
+      Math.round(simScreen.sleepReadiness - baseResult.sleepReadiness),
+    );
+    const simNap = simulate(applyWhatIf(engineInput, { napMinutes: 20 }, K), K);
+    const napGain = Math.max(
+      0,
+      Math.round(simNap.energyAtBed - baseResult.energyAtBed),
+    );
+
+    const buildItem = (kind: AiInsightOutput["suggestedAction"]): ActNowAction => {
+      switch (kind) {
+        case "caffeine_cutoff":
+          return {
+            key: "act-caffeine",
+            kind,
+            label: `Geser kopi terakhir ke ${formatHour(Math.min(13, Math.floor(baseResult.caffeineCutoff)))}`,
+            effectPreview:
+              coffeeGain > 0
+                ? `+${coffeeGain} poin saat tidur`
+                : `Kesiapan tidur lebih terjaga`,
+            href: "/hari-ini",
+            onWhatIf: () => handleInsightAction("caffeine_cutoff"),
+          };
+        case "screen_off":
+          return {
+            key: "act-screen",
+            kind,
+            label: `Lepas layar jam ${formatHour((effectiveLog.target_bedtime + 23) % 24)}`,
+            effectPreview:
+              screenGain > 0
+                ? `+${screenGain} kesiapan tidur`
+                : `Menjaga ritme menjelang tidur`,
+            href: "/hari-ini",
+            onWhatIf: () => handleInsightAction("screen_off"),
+          };
+        case "nap":
+          return {
+            key: "act-nap",
+            kind,
+            label: "Coba tidur siang 20 menit",
+            effectPreview:
+              napGain > 0
+                ? `+${napGain} poin saat tidur`
+                : "Membantu menahan penurunan sore",
+            href: "/hari-ini",
+            onWhatIf: () => handleInsightAction("nap"),
+          };
+        case "reschedule":
+          return {
+            key: "act-reschedule",
+            kind,
+            label: "Susun ulang jadwal tugas",
+            effectPreview: "Pindahkan tugas berat ke jam lebih segar",
+            href: "/hari-ini#jadwal",
+          };
+        case "recovery":
+        default:
+          return {
+            key: "act-recovery",
+            kind: "recovery",
+            label: "Sesi pemulihan 30 detik",
+            effectPreview:
+              recoveryBonusToday < K.R_harian_max
+                ? `+6 sampai +10% langsung ke baterai`
+                : "Menenangkan napas (bonus harian penuh)",
+            href: "/recovery",
+          };
+      }
     };
-    const action = effectiveInsight.suggestedAction;
 
-    // Tindakan kedua: jam kopi terakhir dari mesin (selalu relevan bila kopi hari ini).
-    const items: ActNowAction[] = [];
-    if (action !== "caffeine_cutoff" && effectiveLog.caffeine_entries.length > 0) {
-      items.push({
-        key: "caffeine",
-        label: "Kopi terakhir sebelum jam kopi",
-        href: "/hari-ini#cek-kondisi",
-        onWhatIf: () => {
-          handleInsightAction("caffeine_cutoff");
-        },
-      });
-    }    if (action !== "recovery") {
-      items.push({
-        key: "recovery",
-        label: "Sesi pemulihan 30 detik",
-        href: "/recovery",
-      });
+    const primary = effectiveInsight.suggestedAction;
+    const list: ActNowAction[] = [buildItem(primary)];
+
+    if (primary !== "caffeine_cutoff" && effectiveLog.caffeine_entries.length > 0) {
+      list.push(buildItem("caffeine_cutoff"));
     }
-    if (action !== "reschedule" && todayTasks.length > 0) {
-      items.push({
-        key: "reschedule",
-        label: "Susun ulang jadwal tugas",
-        href: "/hari-ini#jadwal",
-      });
+    if (primary !== "recovery") {
+      list.push(buildItem("recovery"));
+    }
+    if (primary !== "reschedule" && todayTasks.length > 0 && list.length < 3) {
+      list.push(buildItem("reschedule"));
+    }
+    if (primary !== "screen_off" && list.length < 3) {
+      list.push(buildItem("screen_off"));
     }
 
-    return [
-      {
-        key: `primary-${action}`,
-        label: primaryLabel[action],
-        href:
-          action === "recovery"
-            ? "/recovery"
-            : action === "reschedule"
-              ? "/hari-ini#jadwal"
-              : "/hari-ini",
-        onWhatIf:
-          action === "caffeine_cutoff" || action === "screen_off" || action === "nap"
-            ? () => {
-                handleInsightAction(action);
-              }
-            : undefined,
-      },
-      ...items,
-    ].slice(0, 3);
+    return list.slice(0, 3);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     savedInsight,
@@ -707,12 +899,17 @@ export function TodayClient() {
     profile,
     todayTasks,
     cms.energyTips,
+    engineInput,
+    recoveryBonusToday,
   ]);
 
   // G2: Ekspresi tokoh baterai bereaksi live terhadap energi, delta tajam, what-if, dan AI
-  const [transientMood, setTransientMood] = useState<"shocked" | "relieved" | null>(null);
+  const [transientMood, setTransientMood] = useState<
+    "shocked" | "relieved" | null
+  >(null);
   const prevEnergyRef = useRef<number | null>(null);
   useEffect(() => {
+    if (isFirstVisitEmpty) return;
     const cur = shownResult.energyAtBed;
     const prev = prevEnergyRef.current;
     prevEnergyRef.current = cur;
@@ -730,571 +927,947 @@ export function TodayClient() {
       clearTimeout(tShow);
       clearTimeout(tClear);
     };
-  }, [shownResult.energyAtBed]);
+  }, [shownResult.energyAtBed, isFirstVisitEmpty]);
 
-  const stageCharacterState = characterMood({
-    energy: shownResult.energyAtBed,
-    mood: insightLoading
-      ? { kind: "thinking" }
-      : transientMood
-        ? { kind: transientMood }
-        : whatIfActive && energyDelta > 0
-          ? { kind: "relieved" }
+  const stageCharacterState = isFirstVisitEmpty
+    ? { zone: "Stabil" as const, expression: "Cukup" as const }
+    : characterMood({
+        energy: shownResult.energyAtBed,
+        mood: insightLoading
+          ? { kind: "thinking" }
+          : transientMood
+            ? { kind: transientMood }
+            : whatIfActive && energyDelta > 0
+              ? { kind: "relieved" }
+              : undefined,
+      });
+
+  const handleToggleWhatIfAction = () => {
+    toggleWhatIf({
+      lastCaffeineTime:
+        originalLastCaffeine !== null
+          ? Math.min(13, originalLastCaffeine)
           : undefined,
-  });
+      napMinutes: 0,
+      screenOffTime: effectiveLog.screen_off_time,
+    });
+  };
 
-  return (
-    <div className="mx-auto w-full max-w-[1200px] px-4 md:px-6 lg:px-8 pt-4 lg:pt-6 pb-16 flex flex-col gap-10 lg:gap-14">
-      {/* E3b B4: satu kalimat "Halaman ini untuk …" */}
-      <p className="text-[15px] text-ink-2 max-w-[64ch] -mb-6 lg:-mb-8">
-        Halaman ini untuk mengisi harimu, melihat baterai energi 24 jam, dan
-        mengambil saran yang bisa langsung kamu lakukan.
-      </p>
-      {/* =================================================================
-          BINTANG (K1): PANGGUNG INSTRUMEN 12 KOLOM (DESIGN.md v2 & FRONTEND 8.1)
-         ================================================================= */}
-      <ViewTransition name="panggung" share="morph" default="none">
-      <Stage
-        ariaLabel="Panggung baterai energi hari ini"
-        withGrid
-        className="!gap-y-4"
-      >
-        {/* Kolom 1–8: Label + Angka panggung 104/64px + Kata zona + Penyebab + 2 tombol aksi */}
-        <div className="col-span-4 md:col-span-5 lg:col-span-8 flex flex-col justify-between gap-3 min-w-0">
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0 flex-1 flex flex-col gap-1.5" aria-live="polite">
-              <h1 className="sr-only">
-                {whatIfActive
-                  ? `${whatIfLeadClause}, energimu jadi ${formatPct(shownResult.energyAtBed)} saat tidur jam ${formatHour(effectiveLog.target_bedtime)}`
-                  : `${shortName ? `${shortName}, energimu` : "Energimu"} ${isUrgent ? "tinggal" : "masih"} ${formatPct(baseResult.energyAtBed)} saat tidur jam ${formatHour(effectiveLog.target_bedtime)}`}
-              </h1>
+  // Konten ZONA KONDISIMU (baris bergaris rambut di dalam satu wadah, bukan kartu bertumpuk)
+  const kondisimuZoneContent = (
+    <Panel id="kondisimu" className="!p-5 sm:!p-6">
+      <div className="flex flex-col">
+        <div className="pb-4 border-b border-border flex flex-col gap-1">
+          <h2 className="text-section-title text-ink">
+            Kondisimu{" "}
+            <span className="font-normal text-ink-2">yang mengubah baterai</span>
+          </h2>
+          <p className="text-[14px] text-ink-2">
+            Yang kamu isi di sini langsung mengubah baterai di atas.
+          </p>
+        </div>
 
-              <AnimatePresence mode="popLayout" initial={false}>
-                {whatIfActive ? (
-                  <motion.div
-                    key="stage-head-whatif"
-                    initial={reduced ? false : { opacity: 0, filter: "blur(2px)" }}
-                    animate={{ opacity: 1, filter: "blur(0px)" }}
-                    exit={reduced ? undefined : { opacity: 0, filter: "blur(2px)" }}
-                    transition={reduced ? { duration: 0.01 } : { duration: 0.2, ease: EASE_OUT }}
-                    className="flex flex-col gap-1.5"
-                  >
-                    <p className="text-stage-label text-on-stage-2">
-                      {whatIfLeadClause}, energimu saat tidur{" "}
-                      {formatHour(effectiveLog.target_bedtime)}
-                    </p>
-                    <div className="flex items-baseline gap-3 sm:gap-4 flex-wrap">
-                      <span
-                        className={`text-stage-num ${
-                          isCritical ? "text-accent" : "text-on-stage"
-                        }`}
-                      >
-                        <RollingNumber
-                          value={String(shownBedPct)}
-                          unit="%"
-                          zoneKey={shownZoneAtBed}
-                        />
-                      </span>
-                      <span className="text-[19px] font-medium leading-none text-on-stage">
-                        {ZONE_LABEL[shownZoneAtBed]}
-                      </span>
-                    </div>
-                    <p className="hidden md:block text-[15px] text-on-stage-2 max-w-[58ch] tabular">
-                      {energyDelta >= 0
-                        ? `Naik ${energyDelta} poin dari ${formatPct(baseResult.energyAtBed)}.`
-                        : `Turun ${Math.abs(energyDelta)} poin dari ${formatPct(baseResult.energyAtBed)}.`}{" "}
-                      {sleepDeltaText}
-                    </p>
-                  </motion.div>
-                ) : (
-                  <motion.div
-                    key="stage-head-normal"
-                    initial={reduced ? false : { opacity: 0, filter: "blur(2px)" }}
-                    animate={{ opacity: 1, filter: "blur(0px)" }}
-                    exit={reduced ? undefined : { opacity: 0, filter: "blur(2px)" }}
-                    transition={reduced ? { duration: 0.01 } : { duration: 0.2, ease: EASE_OUT }}
-                    className="flex flex-col gap-1.5"
-                  >
-                    <p className="text-stage-label text-on-stage-2">
-                      {shortName ? `${shortName}, energimu` : "Energimu"} saat
-                      tidur {formatHour(effectiveLog.target_bedtime)}
-                    </p>
-                    <div className="flex items-baseline gap-3 sm:gap-4 flex-wrap">
-                      <span
-                        className={`text-stage-num ${
-                          isCritical ? "text-accent" : "text-on-stage"
-                        }`}
-                      >
-                        <RollingNumber
-                          value={String(shownBedPct)}
-                          unit="%"
-                          zoneKey={shownZoneAtBed}
-                        />
-                      </span>
-                      <span className="text-[19px] font-medium leading-none text-on-stage">
-                        {ZONE_LABEL[shownZoneAtBed]}
-                      </span>
-                    </div>
-                    <p className="hidden md:block text-[15px] text-on-stage-2 max-w-[58ch]">
-                      {primaryCause}
-                    </p>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
+        <div className="divide-y divide-border">
+          <div className="py-5">
+            <TodaySentencePanel
+              log={effectiveLog}
+              showDefaultHint={false}
+              embedded
+              onPatch={handleInlinePatch}
+              onJournalChange={(text) => setJournal(today, text)}
+              onOpenFullSheet={() => setCheckinOpen(true)}
+            />
           </div>
 
-          {/* Mobile: penyebab penuh tanpa terpotong */}
-          <p className="md:hidden text-[15px] text-on-stage-2 leading-[1.45] tabular">
-            {whatIfActive
-              ? `${energyDelta >= 0 ? `Naik ${energyDelta}` : `Turun ${Math.abs(energyDelta)}`} poin dari ${formatPct(baseResult.energyAtBed)}. ${sleepDeltaText}`
-              : primaryCause}
-          </p>
+          <div className="py-5">
+            <CaffeineSection
+              entries={effectiveLog.caffeine_entries}
+              presets={cms.caffeinePresets}
+              caffeineAtBed={baseResult.caffeineAtBed}
+              caffeineCutoff={baseResult.caffeineCutoff}
+              embedded
+              onAdd={(entry) => {
+                setExamplePresetName(null);
+                addCaffeine(today, entry);
+                triggerActionsUpdatedCue();
+                showToast(
+                  `${entry.name || "Kopi"} jam ${formatHour(entry.time)} ditambahkan.`,
+                );
+              }}
+              onRemove={(idx) => {
+                removeCaffeine(today, idx);
+                triggerActionsUpdatedCue();
+              }}
+            />
+          </div>
 
-          {/* Tombol aksi panggung: Gimana kalau + Pilih skenario berdampingan rapi */}
-          <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 pt-0.5">
-            <Button
-              variant="toggle"
-              surface="stage"
-              active={whatIfActive}
-              className="!h-11 !px-4 sm:!h-12 sm:!px-5 text-[14px] sm:text-[15px]"
-              onClick={() =>
-                toggleWhatIf({
-                  lastCaffeineTime:
-                    originalLastCaffeine !== null
-                      ? Math.min(13, originalLastCaffeine)
-                      : undefined,
-                  napMinutes: 0,
-                  screenOffTime: effectiveLog.screen_off_time,
-                })
-              }
-            >
-              Gimana kalau
-            </Button>
+          {/* Cek kondisimu: 2 baris bergaris (Scan wajah & Cek bising — Isi ulang pindah ke Lakukan ini) */}
+          <div id="cek-kondisi" className="pt-5 flex flex-col gap-3">
+            <h3 className="text-[17px] font-semibold tracking-[-0.01em] text-ink">
+              Cek kondisimu{" "}
+              <span className="font-normal text-ink-2">di perangkat</span>
+            </h3>
 
-            <Popover.Root
-              open={scenarioMenuOpen}
-              onOpenChange={setScenarioMenuOpen}
-            >
-              <Popover.Trigger asChild>
-                <Button
-                  variant="secondary"
-                  surface="stage"
-                  className="group !h-11 !px-4 sm:!h-12 sm:!px-5 text-[14px] sm:text-[15px]"
-                >
-                  <span>Pilih skenario</span>
-                  <ChevronDown
-                    size={16}
+            <div className="divide-y divide-border border-t border-border">
+              <div className="py-3.5 flex items-center justify-between gap-3">
+                <div className="flex items-start gap-3 min-w-0">
+                  <ScanFace
+                    size={22}
                     strokeWidth={1.75}
                     absoluteStrokeWidth
-                    className="transition-transform duration-[var(--dur-fast)] group-hover:translate-y-0.5"
+                    className="text-ink shrink-0 mt-0.5"
                     aria-hidden="true"
                   />
+                  <div className="min-w-0">
+                    <p className="text-[16px] font-medium text-ink">
+                      Scan wajah
+                    </p>
+                    <p className="text-[14px] text-ink-2 tabular">
+                      {effectiveLog.fatigue_score !== null &&
+                      effectiveLog.fatigue_time !== null
+                        ? `10 detik · di perangkat · lelah ${effectiveLog.fatigue_score}`
+                        : "10 detik · di perangkat"}
+                    </p>
+                  </div>
+                </div>
+                <Button
+                  variant="secondary"
+                  onClick={() => setScanOpen(true)}
+                  className="!h-10 !px-3.5 text-[14px] shrink-0"
+                >
+                  Mulai scan
                 </Button>
-              </Popover.Trigger>
-              <Popover.Portal>
-                <Popover.Content
-                  align="start"
-                  sideOffset={8}
-                  className="z-50 w-[min(360px,calc(100vw-32px))] rounded-[16px] bg-surface border border-border shadow-float p-2 flex flex-col gap-1"
+              </div>
+
+              <div className="pt-3.5 flex items-center justify-between gap-3">
+                <div className="flex items-start gap-3 min-w-0">
+                  <AudioLines
+                    size={22}
+                    strokeWidth={1.75}
+                    absoluteStrokeWidth
+                    className="text-ink shrink-0 mt-0.5"
+                    aria-hidden="true"
+                  />
+                  <div className="min-w-0">
+                    <p className="text-[16px] font-medium text-ink">
+                      Cek bising
+                    </p>
+                    <p className="text-[14px] text-ink-2 tabular">
+                      {effectiveLog.noise_category &&
+                      effectiveLog.noise_time !== null
+                        ? `5 detik · di perangkat · ${effectiveLog.noise_category.toLowerCase()}`
+                        : "5 detik · di perangkat"}
+                    </p>
+                  </div>
+                </div>
+                <Button
+                  variant="secondary"
+                  onClick={() => setNoiseOpen(true)}
+                  className="!h-10 !px-3.5 text-[14px] shrink-0"
                 >
-                  {scenarioPreviews.map(({ scenario: sc, result: preview }) => (
-                    <button
-                      key={sc.slug}
-                      type="button"
-                      onClick={() => handleApplyScenario(sc)}
-                      className="text-left px-3 py-2.5 rounded-[12px] hover:bg-bg cursor-pointer flex flex-col gap-2 transition-colors"
-                    >
-                      <div className="flex items-center justify-between gap-3">
-                        <span className="text-[15px] font-medium text-ink">
-                          {sc.name}
-                        </span>
-                        <span className="text-[14px] font-medium text-ink-2 tabular shrink-0">
-                          {Math.round(preview.energyAtBed)}%
-                        </span>
-                      </div>
-                      <MiniBattery result={preview} />
-                      {sc.description ? (
-                        <span className="text-[14px] text-ink-2">
-                          {sc.description}
-                        </span>
-                      ) : null}
-                    </button>
-                  ))}
-                </Popover.Content>
-              </Popover.Portal>
-            </Popover.Root>
-          </div>
-        </div>
-
-        {/* Kolom 9–12 (semua layar, SATU tokoh unik di DOM untuk G2 & ViewTransition G7) */}
-        <div className="col-span-4 md:col-span-3 lg:col-span-4 flex items-center md:items-end justify-between md:justify-end gap-4 md:gap-5 border-t border-stage-line pt-3 md:border-t-0 md:pt-0">
-          <div className="flex flex-col items-start md:items-end gap-1 pb-1 shrink-0">
-            <span className="text-[14px] text-on-stage-2 whitespace-nowrap">
-              Kesiapan tidur
-            </span>
-            <span className="text-med-num text-on-stage tabular">
-              <RollingNumber
-                value={String(Math.round(shownResult.sleepReadiness))}
-              />
-            </span>
-            <button
-              type="button"
-              onClick={() => setDetailOpen(true)}
-              className="btn-text-clean inline-flex items-center gap-1 text-[14px] font-medium text-on-stage-2 hover:text-on-stage cursor-pointer pt-1"
-            >
-              <span>Lihat detail</span>
-              <ChevronRight
-                size={15}
-                strokeWidth={1.75}
-                absoluteStrokeWidth
-                className="btn-chevron"
-                aria-hidden="true"
-              />
-            </button>
-          </div>
-
-          <ViewTransition name="tokoh" share="morph" default="none">
-            <div className="shrink-0">
-              <Character
-                zone={stageCharacterState.zone}
-                fill={shownResult.energyAtBed}
-                size={120}
-                expression={stageCharacterState.expression}
-                followCursor
-                breathing
-                onStage
-              />
+                  Mulai cek
+                </Button>
+              </div>
             </div>
-          </ViewTransition>
+          </div>
+        </div>
+      </div>
+    </Panel>
+  );
+
+  // Konten ZONA LAKUKAN INI (kosong → 1 pesan ringkas; terisi → baris bergaris rambut)
+  const lakukanIniZoneContent = (
+    <Panel id="lakukan-ini" className="!p-5 sm:!p-6">
+      <div className="flex flex-col">
+        <div className="pb-4 border-b border-border flex flex-col gap-1">
+          <h2 className="text-section-title text-ink">
+            Lakukan ini{" "}
+            <span className="font-normal text-ink-2">saran dari bateraimu</span>
+          </h2>
+          <p className="text-[14px] text-ink-2">
+            Langkah yang paling berdampak untuk sisa harimu.
+          </p>
         </div>
 
-        {/* Kolom 1–12: Baterai 24 sel penuh + garis waktu seret langsung (K9 & FR-22) */}
-        <div className="col-span-4 md:col-span-8 lg:col-span-12">
-          {!hydratedDays ? (
-            <div
-              aria-hidden="true"
-              className="h-[112px] rounded-[18px] bg-stage-well border-2 border-stage-line"
-            />
-          ) : (
-            <Battery24
-              result={baseResult}
-              compareResult={compareResult}
-              bedTime={effectiveLog.target_bedtime}
-              screenOffTime={shownScreenOff}
-              currentClock={currentClock}
-              lastCaffeineTime={shownCoffeeForTimeline}
-              napTime={napTime}
-              napMinutes={whatIfActive ? (whatIfSliders.napMinutes ?? 0) : 0}
-              tasks={timelineTasks}
-              whatIfActive={whatIfActive}
-              isDragging={isDraggingSlider}
-              variant="stage-full"
-              onCoffeeChange={(t) => setWhatIfSliders({ lastCaffeineTime: t })}
-              onScreenOffChange={(t) => setWhatIfSliders({ screenOffTime: t })}
-              onNapChange={({ time, minutes }) => {
-                if (time !== undefined) setNapTime(time);
-                setWhatIfSliders({ napMinutes: minutes });
-              }}
-              onDragStateChange={setDraggingSlider}
-              onOpenDetail={() => setDetailOpen(true)}
-            />
-          )}
-        </div>
-
-        {/* E3b B3: kartu "Lakukan sekarang" tepat di bawah baterai */}
-        {hydratedDays ? (
-          <ActNowCard
-            actions={actNowActions}
-            caffeineCutoffLabel={
-              effectiveLog.caffeine_entries.length > 0
-                ? formatHour(baseResult.caffeineCutoff)
-                : null
-            }
-          />
-        ) : null}
-
-        {/* Baris ringkas simulasi Gimana kalau + tombol Kembalikan (AnimatePresence nol loncatan) */}
-        <AnimatePresence initial={false}>
-          {whatIfActive ? (
+        <AnimatePresence mode="wait" initial={false}>
+          {isFirstVisitEmpty ? (
             <motion.div
-              key="whatif-summary-bar"
-              initial={reduced ? false : { opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: "auto" }}
-              exit={reduced ? undefined : { opacity: 0, height: 0 }}
-              transition={reduced ? { duration: 0.01 } : { duration: 0.2, ease: EASE_OUT }}
-              className="col-span-4 md:col-span-8 lg:col-span-12 overflow-hidden"
+              key="lakukan-empty"
+              initial={reduced ? false : { opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={reduced ? undefined : { opacity: 0 }}
+              transition={
+                reduced
+                  ? { duration: 0.01 }
+                  : { duration: 0.2, ease: EASE_OUT }
+              }
+              className="py-10"
             >
-              <div className="pt-2 border-t border-stage-line flex flex-wrap items-center justify-between gap-3 text-[14px] text-on-stage-2">
-                <p className="tabular">{whatIfSummaryLine}</p>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setNapTime(13);
-                    resetWhatIfSliders({
-                      lastCaffeineTime: originalLastCaffeine ?? undefined,
-                      napMinutes: 0,
-                      screenOffTime: effectiveLog.screen_off_time,
-                    });
+              <p className="text-[16px] text-ink-2 max-w-[46ch] leading-[1.6]">
+                Isi kondisimu dulu, sarannya muncul di sini.
+              </p>
+            </motion.div>
+          ) : (
+            <motion.div
+              key="lakukan-filled"
+              initial={reduced ? false : { opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={reduced ? undefined : { opacity: 0 }}
+              transition={
+                reduced
+                  ? { duration: 0.01 }
+                  : { duration: 0.22, ease: EASE_OUT }
+              }
+              className="divide-y divide-border"
+            >
+              <div className="py-5">
+                <ActNowCard
+                  actions={actNowActions}
+                  caffeineCutoffLabel={
+                    effectiveLog.caffeine_entries.length > 0
+                      ? formatHour(baseResult.caffeineCutoff)
+                      : null
+                  }
+                  recentlyUpdated={actionsUpdatedCue}
+                />
+              </div>
+
+              <div className="py-5">
+                <InsightPanel
+                  insight={savedInsight}
+                  source={aiSource}
+                  loading={insightLoading}
+                  rateLimitSeconds={rateLimitSec}
+                  embedded
+                  onAction={handleInsightAction}
+                  onRefresh={() => void fetchInsight(true)}
+                />
+              </div>
+
+              <div className="py-5">
+                <TaskListPanel
+                  date={today}
+                  tasks={todayTasks}
+                  result={shownResult}
+                  deferReasons={deferReasons}
+                  scheduleNote={scheduleNote}
+                  canUndo={canUndoSchedule}
+                  scheduleSource={scheduleSource}
+                  scheduling={scheduling}
+                  rateLimitSeconds={rateLimitSec}
+                  embedded
+                  onAdd={(input) => {
+                    setExamplePresetName(null);
+                    addTask(input);
+                    triggerActionsUpdatedCue();
                   }}
-                  className="btn-text-clean inline-flex items-center gap-1.5 font-medium text-on-stage cursor-pointer"
+                  onToggle={toggleComplete}
+                  onDelete={(id) => {
+                    deleteTask(id);
+                    triggerActionsUpdatedCue();
+                  }}
+                  onAutoSchedule={handleAutoSchedule}
+                  onUndoSchedule={undoSchedule}
+                />
+              </div>
+
+              {/* Isi ulang energi 30 detik (pindah ke zona LAKUKAN INI sesuai FRONTEND 8.1) */}
+              <div className="pt-5 flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-start gap-3 min-w-0">
+                  <Wind
+                    size={22}
+                    strokeWidth={1.75}
+                    absoluteStrokeWidth
+                    className="text-ink shrink-0 mt-0.5"
+                    aria-hidden="true"
+                  />
+                  <div className="min-w-0">
+                    <h3 className="text-[17px] font-semibold tracking-[-0.01em] text-ink">
+                      Isi ulang energi 30 detik
+                    </h3>
+                    <p className="text-[14px] text-ink-2 tabular">
+                      Napas, mata, atau peregangan · bonus hari ini{" "}
+                      {recoveryBonusToday} dari {K.R_harian_max}%
+                    </p>
+                  </div>
+                </div>
+                <Link
+                  href="/recovery"
+                  className="btn-press btn-trim inline-flex items-center justify-center gap-1.5 h-10 px-4 rounded-full border border-border bg-surface hover:border-ink-2 text-[14px] font-medium text-ink no-underline whitespace-nowrap shrink-0 transition-colors"
                 >
-                  <RotateCcw
+                  <span>Mulai sesi</span>
+                  <ChevronRight
                     size={15}
                     strokeWidth={1.75}
                     absoluteStrokeWidth
                     aria-hidden="true"
                   />
-                  <span>Kembalikan</span>
-                </button>
-              </div>
-            </motion.div>
-          ) : null}
-        </AnimatePresence>
-      </Stage>
-      </ViewTransition>
-
-      <hr className="border-t border-border" />
-
-      {/* Panduan 3 langkah kunjungan pertama (E3b): Ceritakan harimu → lihat baterai → lakukan saran */}
-      {hydratedDays && !hasSavedFirstCheckin && !isDemoMode ? (
-        <>
-          <TodayGuide />
-          <div className="flex flex-wrap items-center gap-4">
-            <Button
-              variant="secondary"
-              onClick={() => handleApplyScenario(DEFAULT_SCENARIOS[0])}
-            >
-              Pakai contoh hari
-            </Button>
-            <p className="text-[15px] text-ink-2">
-              Belum mau isi manual. Contoh hari “Begadang &amp; Ngopi Sore”
-              mengisi baterai dengan hari yang melelahkan.
-            </p>
-          </div>
-        </>
-      ) : null}
-
-      {/* =================================================================
-          01. KALIMAT HARI INI (FR-05 & FR-08, lebar penuh 12 kolom)
-         ================================================================= */}
-      <TodaySentencePanel
-        log={effectiveLog}
-        showDefaultHint={hydratedDays && !hasSavedFirstCheckin && !isDemoMode}
-        onPatch={handleInlinePatch}
-        onJournalChange={(text) => setJournal(today, text)}
-        onOpenFullSheet={() => setCheckinOpen(true)}
-      />
-
-      <hr className="border-t border-border" />
-
-      {/* =================================================================
-          02–04. AREA KERJA TERBELAH 7/5 SEJAJAR (items-stretch, FRONTEND 8.1)
-         ================================================================= */}
-      <section
-        aria-label="Jadwal, saran, dan catatan kopi"
-        className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch"
-      >
-        <div className="lg:col-span-7 flex flex-col">
-          <TaskListPanel
-            date={today}
-            tasks={todayTasks}
-            result={shownResult}
-            deferReasons={deferReasons}
-            scheduleNote={scheduleNote}
-            canUndo={canUndoSchedule}
-            scheduleSource={scheduleSource}
-            scheduling={scheduling}
-            rateLimitSeconds={rateLimitSec}
-            onAdd={addTask}
-            onToggle={toggleComplete}
-            onDelete={deleteTask}
-            onAutoSchedule={handleAutoSchedule}
-            onUndoSchedule={undoSchedule}
-          />
-        </div>
-
-        <div className="lg:col-span-5 flex flex-col gap-6">
-          <InsightPanel
-            insight={savedInsight}
-            source={aiSource}
-            loading={insightLoading}
-            rateLimitSeconds={rateLimitSec}
-            onAction={handleInsightAction}
-            onRefresh={() => void fetchInsight(true)}
-          />
-
-          <CaffeineSection
-            entries={effectiveLog.caffeine_entries}
-            presets={cms.caffeinePresets}
-            caffeineAtBed={baseResult.caffeineAtBed}
-            caffeineCutoff={baseResult.caffeineCutoff}
-            onAdd={(entry) => {
-              addCaffeine(today, entry);
-              showToast(
-                `${entry.name || "Kopi"} jam ${formatHour(entry.time)} ditambahkan.`,
-              );
-            }}
-            onRemove={(idx) => removeCaffeine(today, idx)}
-          />
-        </div>
-      </section>
-
-      <hr className="border-t border-border" />
-
-      {/* =================================================================
-          05. CEK KONDISIMU — Satu panel lebar penuh, 3 segmen dipisah garis 1px
-         ================================================================= */}
-      <Panel id="cek-kondisi">
-        <div className="flex flex-col gap-5">
-          <div className="flex items-baseline gap-2.5">
-            <span className="mono-slashed text-[14px] text-ink-2">05</span>
-            <h2 className="text-section-title text-ink">
-              Cek kondisimu{" "}
-              <span className="font-normal text-ink-2">di perangkat</span>
-            </h2>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-border">
-            <div className="py-4 md:py-1 md:pr-6 first:pt-0 flex flex-col justify-between gap-3">
-              <div className="flex items-start gap-3">
-                <ScanFace
-                  size={24}
-                  strokeWidth={1.75}
-                  absoluteStrokeWidth
-                  className="text-ink shrink-0 mt-0.5"
-                  aria-hidden="true"
-                />
-                <div className="min-w-0">
-                  <p className="text-[17px] font-medium text-ink">Scan lelah</p>
-                  <p className="text-[15px] text-ink-2 mt-0.5 tabular">
-                    {effectiveLog.fatigue_score !== null &&
-                    effectiveLog.fatigue_time !== null
-                      ? `10 detik · di perangkat · terakhir ${effectiveLog.fatigue_score}`
-                      : "10 detik · di perangkat"}
-                  </p>
-                </div>
-              </div>
-              <div>
-                <Button variant="text" onClick={() => setScanOpen(true)}>
-                  Mulai
-                  <ChevronRight
-                    size={16}
-                    strokeWidth={1.75}
-                    absoluteStrokeWidth
-                    className="btn-chevron"
-                    aria-hidden="true"
-                  />
-                </Button>
-              </div>
-            </div>
-
-            <div className="py-4 md:py-1 md:px-6 flex flex-col justify-between gap-3">
-              <div className="flex items-start gap-3">
-                <AudioLines
-                  size={24}
-                  strokeWidth={1.75}
-                  absoluteStrokeWidth
-                  className="text-ink shrink-0 mt-0.5"
-                  aria-hidden="true"
-                />
-                <div className="min-w-0">
-                  <p className="text-[17px] font-medium text-ink">Cek bising</p>
-                  <p className="text-[15px] text-ink-2 mt-0.5 tabular">
-                    {effectiveLog.noise_category &&
-                    effectiveLog.noise_time !== null
-                      ? `5 detik · di perangkat · terakhir: ${effectiveLog.noise_category.toLowerCase()}`
-                      : "5 detik · di perangkat"}
-                  </p>
-                </div>
-              </div>
-              <div>
-                <Button variant="text" onClick={() => setNoiseOpen(true)}>
-                  Mulai
-                  <ChevronRight
-                    size={16}
-                    strokeWidth={1.75}
-                    absoluteStrokeWidth
-                    className="btn-chevron"
-                    aria-hidden="true"
-                  />
-                </Button>
-              </div>
-            </div>
-
-            <div className="py-4 md:py-1 md:pl-6 last:pb-0 flex flex-col justify-between gap-3">
-              <div className="flex items-start gap-3">
-                <Wind
-                  size={24}
-                  strokeWidth={1.75}
-                  absoluteStrokeWidth
-                  className="text-ink shrink-0 mt-0.5"
-                  aria-hidden="true"
-                />
-                <div className="min-w-0">
-                  <p className="text-[17px] font-medium text-ink">
-                    Isi ulang energi
-                  </p>
-                  <p className="text-[15px] text-ink-2 mt-0.5 tabular">
-                    30 detik · bonus {recoveryBonusToday} dari {K.R_harian_max}%
-                  </p>
-                </div>
-              </div>
-              <div>
-                <Link
-                  href="/recovery"
-                  className="btn-text-clean inline-flex items-center gap-1 min-h-11 text-[15px] font-medium text-ink"
-                >
-                  <span>Mulai</span>
-                  <ChevronRight
-                    size={16}
-                    strokeWidth={1.75}
-                    absoluteStrokeWidth
-                    className="btn-chevron"
-                    aria-hidden="true"
-                  />
                 </Link>
               </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+    </Panel>
+  );
+
+  return (
+    <>
+      {/* INSTRUMEN RINGKAS sticky 64px saat panggung keluar viewport (A5, TANPA tokoh) */}
+      <CompactInstrumentBar
+        visible={!isFirstVisitEmpty && stageOutOfView}
+        result={shownResult}
+        bedZone={shownZoneAtBed}
+        whatIfActive={whatIfActive}
+        onToggleWhatIf={() => {
+          handleToggleWhatIfAction();
+          scrollToStage();
+        }}
+        onScrollToStage={scrollToStage}
+      />
+
+      <div className="mx-auto w-full max-w-[1200px] px-4 md:px-6 lg:px-8 pt-4 lg:pt-6 pb-16 flex flex-col gap-8 lg:gap-10">
+        {/* Subjudul kepala halaman A6 (bukan teks mengambang) */}
+        <header className="flex flex-wrap items-baseline justify-between gap-2">
+          <p className="text-[15px] text-ink-2 max-w-[64ch]">
+            Isi kondisimu, lihat baterai energi 24 jam, lalu ambil langkah yang
+            paling berdampak.
+          </p>
+          {!isFirstVisitEmpty ? (
+            <div className="hidden lg:flex items-center gap-4 text-[14px] text-ink-2">
+              <button
+                type="button"
+                onClick={() => setScanOpen(true)}
+                className="inline-flex items-center gap-1.5 text-ink hover:underline underline-offset-4 cursor-pointer"
+              >
+                <ScanFace size={16} strokeWidth={1.75} absoluteStrokeWidth aria-hidden="true" />
+                <span>Scan wajah (10 detik)</span>
+              </button>
+              <span aria-hidden="true" className="text-border">·</span>
+              <button
+                type="button"
+                onClick={() => setNoiseOpen(true)}
+                className="inline-flex items-center gap-1.5 text-ink hover:underline underline-offset-4 cursor-pointer"
+              >
+                <AudioLines size={16} strokeWidth={1.75} absoluteStrokeWidth aria-hidden="true" />
+                <span>Cek bising (5 detik)</span>
+              </button>
+            </div>
+          ) : null}
+        </header>
+
+        {/* =================================================================
+            ZONA 1 — ENERGIMU: PANGGUNG INSTRUMEN 12 KOLOM (A3 kosong ↔ terisi)
+           ================================================================= */}
+        <div id="panggung-energi" ref={stageSentinelRef}>
+          <ViewTransition name="panggung" share="morph" default="none">
+            <Stage
+              ariaLabel="Panggung baterai energi hari ini"
+              withGrid
+              className="!gap-y-4"
+            >
+              {isFirstVisitEmpty ? (
+                /* KEADAAN KOSONG KUNJUNGAN PERTAMA (A3): kerangka redup + tokoh Cukup + 2 kalimat + 2 tombol */
+                <>
+                  <div className="col-span-4 md:col-span-8 lg:col-span-12 flex items-start justify-between gap-4 sm:gap-6 min-w-0">
+                    <div className="flex-1 min-w-0 flex flex-col gap-3">
+                      <div className="flex flex-col gap-1.5">
+                        <p className="text-stage-label text-on-stage-2">
+                          Hari ini belum diisi
+                        </p>
+                        <h1 className="font-display font-bold text-[clamp(1.65rem,1.2rem+1.6vw,2.5rem)] leading-[1.12] tracking-[-0.025em] text-on-stage text-balance">
+                          Mulai dari{" "}
+                          <span className="font-normal text-on-stage-2">
+                            kondisimu hari ini
+                          </span>
+                        </h1>
+                        <p className="text-[15px] sm:text-[16px] text-on-stage-2 max-w-[54ch] leading-[1.55]">
+                          Isi jam tidur, kopi, dan waktu layarmu untuk melihat
+                          sisa energi tiap jam sampai tidur nanti.
+                        </p>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 pt-1">
+                        <Button
+                          variant="primary"
+                          surface="stage"
+                          onClick={() => setCheckinOpen(true)}
+                        >
+                          Isi hariku
+                        </Button>
+                        <Button
+                          variant="secondary"
+                          surface="stage"
+                          onClick={() =>
+                            handleApplyScenario(DEFAULT_SCENARIOS[0], true)
+                          }
+                        >
+                          Pakai contoh hari
+                        </Button>
+                      </div>
+                    </div>
+
+                    <ViewTransition name="tokoh" share="morph" default="none">
+                      <div className="shrink-0">
+                        <Character
+                          zone="Stabil"
+                          expression="Cukup"
+                          fill={50}
+                          size={108}
+                          followCursor
+                          breathing
+                          onStage
+                        />
+                      </div>
+                    </ViewTransition>
+                  </div>
+
+                  {/* Kerangka baterai 24 sel redup tanpa data/penanda otomatis */}
+                  <div className="col-span-4 md:col-span-8 lg:col-span-12 pt-2">
+                    <div
+                      aria-hidden="true"
+                      className="flex items-center w-full"
+                    >
+                      <div className="flex-1 h-[80px] md:h-[112px] rounded-[18px] bg-stage-well border-2 border-stage-line p-[6px] flex gap-[2px] sm:gap-1">
+                        {Array.from({ length: 24 }, (_, idx) => (
+                          <span
+                            key={idx}
+                            className={`flex-1 h-full rounded-[6px] ${
+                              idx >= 17
+                                ? "cell-sleep-hatch opacity-45"
+                                : "bg-stage-line/45"
+                            }`}
+                          />
+                        ))}
+                      </div>
+                      <span className="w-2.5 h-10 rounded-r-[6px] bg-stage-line shrink-0" />
+                    </div>
+                    <div
+                      aria-hidden="true"
+                      className="flex items-center justify-between pr-3 pt-2 text-[14px] text-on-stage-2/70 tabular"
+                    >
+                      <span>06.00</span>
+                      <span>12.00</span>
+                      <span>18.00</span>
+                      <span>00.00</span>
+                    </div>
+                  </div>
+                </>
+              ) : (
+                /* KEADAAN TERISI: Angka panggung + Tokoh reaktif + Baterai 24 sel + Garis waktu */
+                <>
+                  {/* Label Data contoh + tombol Kosongkan saat memakai contoh hari 1-klik (A3) */}
+                  {examplePresetName && !isDemoMode ? (
+                    <div className="col-span-4 md:col-span-8 lg:col-span-12 pb-3 border-b border-stage-line flex flex-wrap items-center justify-between gap-2 text-[14px]">
+                      <span className="text-on-stage-2">
+                        <strong className="font-medium text-on-stage">
+                          Data contoh
+                        </strong>{" "}
+                        · {examplePresetName}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={handleClearTodayExample}
+                        className="btn-text-clean text-[14px] font-medium text-on-stage hover:text-stage-segar cursor-pointer"
+                      >
+                        Kosongkan
+                      </button>
+                    </div>
+                  ) : null}
+
+                  {/* Kolom 1–8: Label + Angka panggung + Kata zona + Penyebab + 2 tombol aksi */}
+                  <div className="col-span-4 md:col-span-5 lg:col-span-8 flex flex-col justify-between gap-3 min-w-0">
+                    <div className="flex items-start justify-between gap-3">
+                      <div
+                        className="min-w-0 flex-1 flex flex-col gap-1.5"
+                        aria-live="polite"
+                      >
+                        <h1 className="sr-only">
+                          {whatIfActive
+                            ? `${whatIfLeadClause}, energimu jadi ${formatPct(shownResult.energyAtBed)} saat tidur jam ${formatHour(effectiveLog.target_bedtime)}`
+                            : `${shortName ? `${shortName}, energimu` : "Energimu"} ${isUrgent ? "tinggal" : "masih"} ${formatPct(baseResult.energyAtBed)} saat tidur jam ${formatHour(effectiveLog.target_bedtime)}`}
+                        </h1>
+
+                        <AnimatePresence mode="popLayout" initial={false}>
+                          {whatIfActive ? (
+                            <motion.div
+                              key="stage-head-whatif"
+                              initial={
+                                reduced
+                                  ? false
+                                  : { opacity: 0, filter: "blur(2px)" }
+                              }
+                              animate={{ opacity: 1, filter: "blur(0px)" }}
+                              exit={
+                                reduced
+                                  ? undefined
+                                  : { opacity: 0, filter: "blur(2px)" }
+                              }
+                              transition={
+                                reduced
+                                  ? { duration: 0.01 }
+                                  : { duration: 0.2, ease: EASE_OUT }
+                              }
+                              className="flex flex-col gap-1.5"
+                            >
+                              <p className="text-stage-label text-on-stage-2">
+                                {whatIfLeadClause}, energimu saat tidur{" "}
+                                {formatHour(effectiveLog.target_bedtime)}
+                              </p>
+                              <div className="flex items-baseline gap-3 sm:gap-4 flex-wrap">
+                                <span
+                                  className={`text-stage-num ${
+                                    isCritical ? "text-accent" : "text-on-stage"
+                                  }`}
+                                >
+                                  <RollingNumber
+                                    value={String(shownBedPct)}
+                                    unit="%"
+                                    zoneKey={shownZoneAtBed}
+                                  />
+                                </span>
+                                <span className="text-[19px] font-medium leading-none text-on-stage">
+                                  {ZONE_LABEL[shownZoneAtBed]}
+                                </span>
+                              </div>
+                              <p className="hidden md:block text-[15px] text-on-stage-2 max-w-[58ch] tabular">
+                                {energyDelta >= 0
+                                  ? `Naik ${energyDelta} poin dari ${formatPct(baseResult.energyAtBed)}.`
+                                  : `Turun ${Math.abs(energyDelta)} poin dari ${formatPct(baseResult.energyAtBed)}.`}{" "}
+                                {sleepDeltaText}
+                              </p>
+                            </motion.div>
+                          ) : (
+                            <motion.div
+                              key="stage-head-normal"
+                              initial={
+                                reduced
+                                  ? false
+                                  : { opacity: 0, filter: "blur(2px)" }
+                              }
+                              animate={{ opacity: 1, filter: "blur(0px)" }}
+                              exit={
+                                reduced
+                                  ? undefined
+                                  : { opacity: 0, filter: "blur(2px)" }
+                              }
+                              transition={
+                                reduced
+                                  ? { duration: 0.01 }
+                                  : { duration: 0.2, ease: EASE_OUT }
+                              }
+                              className="flex flex-col gap-1.5"
+                            >
+                              <p className="text-stage-label text-on-stage-2">
+                                {shortName
+                                  ? `${shortName}, energimu`
+                                  : "Energimu"}{" "}
+                                saat tidur{" "}
+                                {formatHour(effectiveLog.target_bedtime)}
+                              </p>
+                              <div className="flex items-baseline gap-3 sm:gap-4 flex-wrap">
+                                <span
+                                  className={`text-stage-num ${
+                                    isCritical ? "text-accent" : "text-on-stage"
+                                  }`}
+                                >
+                                  <RollingNumber
+                                    value={String(shownBedPct)}
+                                    unit="%"
+                                    zoneKey={shownZoneAtBed}
+                                  />
+                                </span>
+                                <span className="text-[19px] font-medium leading-none text-on-stage">
+                                  {ZONE_LABEL[shownZoneAtBed]}
+                                </span>
+                              </div>
+                              <p className="hidden md:block text-[15px] text-on-stage-2 max-w-[58ch]">
+                                {primaryCause}
+                              </p>
+                            </motion.div>
+                          )}
+                        </AnimatePresence>
+                      </div>
+                    </div>
+
+                    {/* Mobile: penyebab penuh */}
+                    <p className="md:hidden text-[15px] text-on-stage-2 leading-[1.45] tabular">
+                      {whatIfActive
+                        ? `${energyDelta >= 0 ? `Naik ${energyDelta}` : `Turun ${Math.abs(energyDelta)}`} poin dari ${formatPct(baseResult.energyAtBed)}. ${sleepDeltaText}`
+                        : primaryCause}
+                    </p>
+
+                    {/* A1: Tombol menyebut hasilnya ("Coba ubah kebiasaan" + keterangan "lihat bedanya di baterai") */}
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-2 pt-0.5">
+                      <div className="inline-flex flex-wrap items-center gap-2">
+                        <Button
+                          variant="toggle"
+                          surface="stage"
+                          active={whatIfActive}
+                          className="!h-11 !px-4 sm:!h-12 sm:!px-5 text-[14px] sm:text-[15px]"
+                          onClick={handleToggleWhatIfAction}
+                        >
+                          Coba ubah kebiasaan
+                        </Button>
+                        <span className="text-[14px] text-on-stage-2">
+                          {whatIfActive
+                            ? "geser penanda di bawah"
+                            : "lihat bedanya di baterai"}
+                        </span>
+                      </div>
+
+                      <Popover.Root
+                        open={scenarioMenuOpen}
+                        onOpenChange={setScenarioMenuOpen}
+                      >
+                        <Popover.Trigger asChild>
+                          <Button
+                            variant="secondary"
+                            surface="stage"
+                            className="group !h-11 !px-4 sm:!h-12 sm:!px-5 text-[14px] sm:text-[15px]"
+                          >
+                            <span>Contoh hari</span>
+                            <ChevronDown
+                              size={16}
+                              strokeWidth={1.75}
+                              absoluteStrokeWidth
+                              className="transition-transform duration-[var(--dur-fast)] group-hover:translate-y-0.5"
+                              aria-hidden="true"
+                            />
+                          </Button>
+                        </Popover.Trigger>
+                        <Popover.Portal>
+                          <Popover.Content
+                            align="start"
+                            sideOffset={8}
+                            className="z-50 w-[min(360px,calc(100vw-32px))] rounded-[4px] bg-surface border border-border shadow-float p-2 flex flex-col gap-1"
+                          >
+                            {scenarioPreviews.map(
+                              ({ scenario: sc, result: preview }) => (
+                                <button
+                                  key={sc.slug}
+                                  type="button"
+                                  onClick={() => handleApplyScenario(sc, true)}
+                                  className="text-left px-3 py-2.5 rounded-[4px] hover:bg-bg cursor-pointer flex flex-col gap-2 transition-colors"
+                                >
+                                  <div className="flex items-center justify-between gap-3">
+                                    <span className="text-[15px] font-medium text-ink">
+                                      {sc.name}
+                                    </span>
+                                    <span className="text-[14px] font-medium text-ink-2 tabular shrink-0">
+                                      {Math.round(preview.energyAtBed)}%
+                                    </span>
+                                  </div>
+                                  <MiniBattery result={preview} />
+                                  {sc.description ? (
+                                    <span className="text-[14px] text-ink-2">
+                                      {sc.description}
+                                    </span>
+                                  ) : null}
+                                </button>
+                              ),
+                            )}
+                          </Popover.Content>
+                        </Popover.Portal>
+                      </Popover.Root>
+                    </div>
+                  </div>
+
+                  {/* Kolom 9–12: Kesiapan tidur + Lihat detail + SATU tokoh unik */}
+                  <div className="col-span-4 md:col-span-3 lg:col-span-4 flex items-center md:items-end justify-between md:justify-end gap-4 md:gap-5 border-t border-stage-line pt-3 md:border-t-0 md:pt-0">
+                    <div className="flex flex-col items-start md:items-end gap-1 pb-1 shrink-0">
+                      <span className="text-[14px] text-on-stage-2 whitespace-nowrap">
+                        Kesiapan tidur
+                      </span>
+                      <span className="text-med-num text-on-stage tabular">
+                        <RollingNumber
+                          value={String(Math.round(shownResult.sleepReadiness))}
+                        />
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setDetailOpen(true)}
+                        className="btn-text-clean inline-flex items-center gap-1 text-[14px] font-medium text-on-stage-2 hover:text-on-stage cursor-pointer pt-1"
+                      >
+                        <span>Lihat detail</span>
+                        <ChevronRight
+                          size={15}
+                          strokeWidth={1.75}
+                          absoluteStrokeWidth
+                          className="btn-chevron"
+                          aria-hidden="true"
+                        />
+                      </button>
+                    </div>
+
+                    <ViewTransition name="tokoh" share="morph" default="none">
+                      <div className="shrink-0">
+                        <Character
+                          zone={stageCharacterState.zone}
+                          fill={shownResult.energyAtBed}
+                          size={120}
+                          expression={stageCharacterState.expression}
+                          followCursor
+                          breathing
+                          onStage
+                        />
+                      </div>
+                    </ViewTransition>
+                  </div>
+
+                  {/* Kolom 1–12: Baterai 24 sel penuh + garis waktu seret langsung */}
+                  <div className="col-span-4 md:col-span-8 lg:col-span-12">
+                    {!hydratedDays ? (
+                      <div
+                        aria-hidden="true"
+                        className="h-[112px] rounded-[18px] bg-stage-well border-2 border-stage-line"
+                      />
+                    ) : (
+                      <Battery24
+                        result={baseResult}
+                        compareResult={compareResult}
+                        bedTime={effectiveLog.target_bedtime}
+                        screenOffTime={shownScreenOff}
+                        currentClock={currentClock}
+                        lastCaffeineTime={shownCoffeeForTimeline}
+                        napTime={napTime}
+                        napMinutes={
+                          whatIfActive ? (whatIfSliders.napMinutes ?? 0) : 0
+                        }
+                        tasks={timelineTasks}
+                        whatIfActive={whatIfActive}
+                        isDragging={isDraggingSlider}
+                        variant="stage-full"
+                        animateEntrance
+                        onCoffeeChange={(t) =>
+                          setWhatIfSliders({ lastCaffeineTime: t })
+                        }
+                        onScreenOffChange={(t) =>
+                          setWhatIfSliders({ screenOffTime: t })
+                        }
+                        onNapChange={({ time, minutes }) => {
+                          if (time !== undefined) setNapTime(time);
+                          setWhatIfSliders({ napMinutes: minutes });
+                        }}
+                        onDragStateChange={setDraggingSlider}
+                        onOpenDetail={() => setDetailOpen(true)}
+                      />
+                    )}
+                  </div>
+
+                  {/* Baris ringkas simulasi + Kembalikan seperti semula */}
+                  <AnimatePresence initial={false}>
+                    {whatIfActive ? (
+                      <motion.div
+                        key="whatif-summary-bar"
+                        initial={reduced ? false : { opacity: 0, height: 0 }}
+                        animate={{ opacity: 1, height: "auto" }}
+                        exit={reduced ? undefined : { opacity: 0, height: 0 }}
+                        transition={
+                          reduced
+                            ? { duration: 0.01 }
+                            : { duration: 0.2, ease: EASE_OUT }
+                        }
+                        className="col-span-4 md:col-span-8 lg:col-span-12 overflow-hidden"
+                      >
+                        <div className="pt-2.5 border-t border-stage-line flex flex-wrap items-center justify-between gap-3 text-[14px] text-on-stage-2">
+                          <p className="tabular">{whatIfSummaryLine}</p>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setNapTime(13);
+                              resetWhatIfSliders({
+                                lastCaffeineTime:
+                                  originalLastCaffeine ?? undefined,
+                                napMinutes: 0,
+                                screenOffTime: effectiveLog.screen_off_time,
+                              });
+                            }}
+                            className="btn-text-clean inline-flex items-center gap-1.5 font-medium text-on-stage cursor-pointer"
+                          >
+                            <RotateCcw
+                              size={15}
+                              strokeWidth={1.75}
+                              absoluteStrokeWidth
+                              aria-hidden="true"
+                            />
+                            <span>Kembalikan seperti semula</span>
+                          </button>
+                        </div>
+                      </motion.div>
+                    ) : null}
+                  </AnimatePresence>
+                </>
+              )}
+            </Stage>
+          </ViewTransition>
+        </div>
+
+        {/* =================================================================
+            ZONA 2 & 3 — DESKTOP/TABLET (md: 6+6, lg: 5+7) KONDISIMU | LAKUKAN INI
+           ================================================================= */}
+        <section
+          aria-label="Kondisimu dan langkah yang bisa dilakukan"
+          className="hidden md:grid md:grid-cols-12 gap-6 lg:gap-8 items-start"
+        >
+          <div className="md:col-span-6 lg:col-span-5 md:sticky md:top-[140px]">
+            {kondisimuZoneContent}
+          </div>
+          <div className="md:col-span-6 lg:col-span-7">
+            {lakukanIniZoneContent}
+          </div>
+        </section>
+
+        {/* =================================================================
+            ZONA 2 & 3 — MOBILE (< 768px): SEGMEN STICKY + GESER HORIZONTAL & USAP
+           ================================================================= */}
+        <section
+          aria-label="Kondisimu dan langkah yang bisa dilakukan"
+          className="md:hidden flex flex-col gap-4"
+        >
+          {/* Kontrol bersegmen sticky Kondisimu | Lakukan ini */}
+          <div
+            style={{
+              top:
+                !isFirstVisitEmpty && stageOutOfView
+                  ? "calc(var(--app-header-offset, 48px) + 64px)"
+                  : "var(--app-header-offset, 48px)",
+            }}
+            className="sticky z-20 bg-bg/95 py-2 -mx-4 px-4 border-b border-border"
+          >
+            <div
+              role="tablist"
+              aria-label="Pilih zona tampilan"
+              className="grid grid-cols-2 p-1 rounded-full bg-band border border-border"
+            >
+              {(
+                [
+                  { id: "kondisimu", label: "Kondisimu" },
+                  { id: "lakukan", label: "Lakukan ini" },
+                ] as const
+              ).map((tab) => {
+                const active = activeMobileZone === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => switchMobileZone(tab.id)}
+                    className={`relative h-10 rounded-full text-[14px] font-medium cursor-pointer transition-colors ${
+                      active ? "text-on-ink" : "text-ink-2"
+                    }`}
+                  >
+                    {active ? (
+                      <motion.span
+                        layoutId="mobile-zone-segment"
+                        transition={reduced ? { duration: 0.01 } : SPRING_SNAP}
+                        aria-hidden="true"
+                        className="absolute inset-0 rounded-full bg-ink"
+                      />
+                    ) : null}
+                    <span className="relative z-10">{tab.label}</span>
+                  </button>
+                );
+              })}
             </div>
           </div>
-        </div>
-      </Panel>
 
-      {/* Sheets & Dialogs */}
-      <CheckinSheet
-        open={checkinOpen}
-        onOpenChange={(open) => {
-          setCheckinOpen(open);
-          if (!open) setCheckinPreview(null);
-        }}
-        log={baseLog}
-        onPreviewChange={(patch) =>
-          setCheckinPreview((prev) => ({ ...(prev ?? {}), ...patch }))
-        }
-        onSave={handleSaveCheckin}
-      />
+          {/* Area isi dengan geser horizontal mulus & dukungan usap jari */}
+          <div
+            className="overflow-x-hidden"
+            onTouchStart={(e) => {
+              const t = e.touches[0];
+              if (!t) return;
+              touchStartRef.current = { x: t.clientX, y: t.clientY };
+            }}
+            onTouchEnd={(e) => {
+              const start = touchStartRef.current;
+              const t = e.changedTouches[0];
+              touchStartRef.current = null;
+              if (!start || !t) return;
+              const dx = t.clientX - start.x;
+              const dy = t.clientY - start.y;
+              if (Math.abs(dx) < 48 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
+              if (dx < 0 && activeMobileZone === "kondisimu") {
+                switchMobileZone("lakukan");
+              } else if (dx > 0 && activeMobileZone === "lakukan") {
+                switchMobileZone("kondisimu");
+              }
+            }}
+          >
+            <AnimatePresence mode="popLayout" initial={false}>
+              <motion.div
+                key={activeMobileZone}
+                initial={
+                  reduced
+                    ? false
+                    : { opacity: 0, x: mobileSlideDir * 28 }
+                }
+                animate={{ opacity: 1, x: 0 }}
+                exit={
+                  reduced
+                    ? undefined
+                    : { opacity: 0, x: -mobileSlideDir * 28 }
+                }
+                transition={
+                  reduced
+                    ? { duration: 0.01 }
+                    : { duration: 0.22, ease: EASE_OUT }
+                }
+              >
+                {activeMobileZone === "kondisimu"
+                  ? kondisimuZoneContent
+                  : lakukanIniZoneContent}
+              </motion.div>
+            </AnimatePresence>
+          </div>
+        </section>
 
-      <DetailSheet
-        open={detailOpen}
-        onOpenChange={setDetailOpen}
-        result={shownResult}
-        bedTime={effectiveLog.target_bedtime}
-        screenOffTime={shownScreenOff}
-      />
+        {/* Sheets & Dialogs */}
+        <CheckinSheet
+          open={checkinOpen}
+          onOpenChange={(open) => {
+            setCheckinOpen(open);
+            if (!open) setCheckinPreview(null);
+          }}
+          log={baseLog}
+          onPreviewChange={(patch) =>
+            setCheckinPreview((prev) => ({ ...(prev ?? {}), ...patch }))
+          }
+          onSave={handleSaveCheckin}
+        />
 
-      <FatigueScanDialog
-        open={scanOpen}
-        onOpenChange={setScanOpen}
-        date={today}
-        onCompleted={() => void fetchInsight(true)}
-      />
+        <DetailSheet
+          open={detailOpen}
+          onOpenChange={setDetailOpen}
+          result={shownResult}
+          bedTime={effectiveLog.target_bedtime}
+          screenOffTime={shownScreenOff}
+        />
 
-      <NoiseCheckDialog
-        open={noiseOpen}
-        onOpenChange={setNoiseOpen}
-        date={today}
-        onCompleted={() => void fetchInsight(true)}
-      />
-    </div>
+        <FatigueScanDialog
+          open={scanOpen}
+          onOpenChange={setScanOpen}
+          date={today}
+          onCompleted={() => {
+            setExamplePresetName(null);
+            triggerActionsUpdatedCue();
+            void fetchInsight(true);
+          }}
+        />
+
+        <NoiseCheckDialog
+          open={noiseOpen}
+          onOpenChange={setNoiseOpen}
+          date={today}
+          onCompleted={() => {
+            setExamplePresetName(null);
+            triggerActionsUpdatedCue();
+            void fetchInsight(true);
+          }}
+        />
+      </div>
+    </>
   );
 }

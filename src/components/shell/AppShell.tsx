@@ -8,9 +8,16 @@ import {
   UserRound,
   Wind,
 } from "lucide-react";
+import { motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { type ReactNode, useEffect, useState, ViewTransition } from "react";
+import {
+  type ReactNode,
+  useEffect,
+  useRef,
+  useState,
+  ViewTransition,
+} from "react";
 import { Character } from "@/components/battery/Character";
 import { DebugPanel } from "@/components/sensors/DebugPanel";
 import { Button } from "@/components/ui/Button";
@@ -19,6 +26,7 @@ import { ThemeToggleButton } from "@/components/ui/ThemeToggleButton";
 import { ToastHost } from "@/components/ui/Toast";
 import { generateDemoSeed } from "@/lib/demo/seed";
 import { todayIsoWib } from "@/lib/format";
+import { SPRING_SNAP } from "@/lib/motion";
 import { useCmsStore } from "@/lib/stores/cmsStore";
 import { useDayStore } from "@/lib/stores/dayStore";
 import { useProfileStore } from "@/lib/stores/profileStore";
@@ -34,6 +42,16 @@ const NAV_ITEMS = [
   { href: "/settings", label: "Pengaturan", icon: Settings },
 ] as const;
 
+function activePageTitle(pathname: string): string {
+  if (pathname.startsWith("/hari-ini")) return "Hari ini";
+  if (pathname.startsWith("/recovery")) return "Pemulihan";
+  if (pathname.startsWith("/history")) return "Riwayat";
+  if (pathname.startsWith("/settings")) return "Pengaturan";
+  if (pathname.startsWith("/privacy")) return "Privasi";
+  if (pathname.startsWith("/admin")) return "Panel admin";
+  return "CircaDay";
+}
+
 export function markLandingSeenCookie() {
   if (typeof document === "undefined") return;
   document.cookie = "cd_seen=1; max-age=31536000; path=/; SameSite=Lax";
@@ -42,9 +60,13 @@ export function markLandingSeenCookie() {
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
+  const reduced = useReducedMotion();
   const [scrolled, setScrolled] = useState(false);
+  const [mobileRow1Hidden, setMobileRow1Hidden] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
   const [signOutConfirmOpen, setSignOutConfirmOpen] = useState(false);
+  const lastScrollYRef = useRef(0);
+  const activeMobileTabRef = useRef<HTMLAnchorElement | null>(null);
 
   const fetchPublicCms = useCmsStore((s) => s.fetchPublicCms);
   const aiSource = useStatusStore((s) => s.aiSource);
@@ -80,12 +102,71 @@ export function AppShell({ children }: { children: ReactNode }) {
     }
   }, [pathname]);
 
+  // Pantau scroll untuk border top bar & susutkan baris 1 header mobile saat scroll ke bawah (FRONTEND 7)
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 4);
+    const syncOffset = (hidden: boolean) => {
+      const isDesktop =
+        typeof window !== "undefined" && window.innerWidth >= 768;
+      const offset = isDesktop ? 64 : hidden ? 48 : 104;
+      document.documentElement.style.setProperty(
+        "--app-header-offset",
+        `${offset}px`,
+      );
+    };
+
+    const onScroll = () => {
+      const y = window.scrollY;
+      setScrolled(y > 4);
+      const isMobile = window.innerWidth < 768;
+      if (!isMobile) {
+        setMobileRow1Hidden(false);
+        syncOffset(false);
+        lastScrollYRef.current = y;
+        return;
+      }
+      const delta = y - lastScrollYRef.current;
+      if (y <= 24) {
+        setMobileRow1Hidden(false);
+        syncOffset(false);
+      } else if (delta > 8 && y > 64) {
+        setMobileRow1Hidden(true);
+        syncOffset(true);
+      } else if (delta < -8) {
+        setMobileRow1Hidden(false);
+        syncOffset(false);
+      }
+      lastScrollYRef.current = y;
+    };
+
+    const onResize = () => {
+      const isMobile = window.innerWidth < 768;
+      if (!isMobile) {
+        setMobileRow1Hidden(false);
+        syncOffset(false);
+      } else {
+        syncOffset(mobileRow1Hidden);
+      }
+    };
+
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
+    window.addEventListener("resize", onResize, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onResize);
+    };
+  }, [mobileRow1Hidden]);
+
+  // Pastikan tab aktif mobile terlihat di dalam wadah scroll horizontal
+  useEffect(() => {
+    if (activeMobileTabRef.current) {
+      activeMobileTabRef.current.scrollIntoView({
+        behavior: reduced ? "auto" : "smooth",
+        inline: "nearest",
+        block: "nearest",
+      });
+    }
+  }, [pathname, reduced]);
 
   useEffect(() => {
     let cancelled = false;
@@ -201,6 +282,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   }
 
   const shownAccountName = user?.fullName || displayName;
+  const pageTitle = activePageTitle(pathname);
   const activeNavIndex = NAV_ITEMS.findIndex((item) =>
     pathname.startsWith(item.href),
   );
@@ -218,165 +300,237 @@ export function AppShell({ children }: { children: ReactNode }) {
         Lewati ke isi
       </a>
 
-      {/* Top Bar — 56px mobile, 64px desktop sticky (FRONTEND.md 7, G7 anchored header) */}
-      <header
-        data-vt-chrome="1"
-        style={{ viewTransitionName: "site-header" }}
-        className={`sticky top-0 z-40 h-14 md:h-16 bg-bg transition-colors duration-[var(--dur-fast)] ${
-          scrolled ? "border-b border-border" : "border-b border-transparent"
-        }`}
-      >
-        <div className="mx-auto max-w-[1200px] h-full px-4 md:px-6 lg:px-8 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-8">
-            <Link
-              href="/?tentang=1"
-              className="inline-flex items-center gap-2.5 text-ink no-underline"
-            >
-              <Character
-                zone="Puncak"
-                fill={78}
-                size={24}
-                blinking={false}
-                reactiveLiquid={false}
-              />
-              <span className="text-wordmark">CircaDay</span>
-            </Link>
+      {/* Navigasi selalu di atas (FRONTEND.md 7):
+          Desktop >=768px: 1 baris 64px. Mobile <768px: 2 baris (56px menyusut halus saat scroll turun + 48px tab sticky). */}
+      <ViewTransition name="header" share="morph" default="none">
+        <header
+          data-vt-chrome="1"
+          data-mobile-compact={mobileRow1Hidden ? "1" : "0"}
+          style={{
+            transform: mobileRow1Hidden
+              ? "translate3d(0, -56px, 0)"
+              : "translate3d(0, 0, 0)",
+          }}
+          className={`sticky top-0 z-40 bg-bg transition-transform duration-[220ms] ease-[var(--ease-out)] md:!transform-none ${
+            scrolled ? "border-b border-border" : "border-b border-border md:border-transparent"
+          }`}
+        >
+          {/* Baris 1: Desktop (64px) & Mobile Baris 1 (56px, memudar saat menyusut) */}
+          <div
+            className={`mx-auto max-w-[1200px] h-14 md:h-16 px-4 md:px-6 lg:px-8 flex items-center justify-between gap-3 transition-opacity duration-[180ms] md:opacity-100 ${
+              mobileRow1Hidden ? "opacity-0 pointer-events-none md:pointer-events-auto" : "opacity-100"
+            }`}
+          >
+            <div className="flex items-center gap-3 md:gap-8 min-w-0">
+              <Link
+                href="/hari-ini"
+                className="inline-flex items-center gap-2.5 text-ink no-underline min-h-11 shrink-0"
+              >
+                <Character
+                  zone="Puncak"
+                  fill={78}
+                  size={24}
+                  blinking={false}
+                  reactiveLiquid={false}
+                />
+                <span className="hidden md:inline text-wordmark">CircaDay</span>
+              </Link>
 
-            <nav aria-label="Navigasi utama" className="hidden md:flex items-center gap-6">
+              {/* Mobile: judul halaman aktif (16/600) */}
+              <span className="md:hidden text-[16px] font-semibold tracking-[-0.01em] text-ink truncate">
+                {pageTitle}
+              </span>
+
+              {/* Desktop >=768px: 4 tab utama dengan indikator meluncur */}
+              <nav
+                aria-label="Navigasi utama"
+                className="hidden md:flex items-center gap-6"
+              >
+                {NAV_ITEMS.map((item, idx) => {
+                  const active = pathname.startsWith(item.href);
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      transitionTypes={transitionTypesForNav(idx)}
+                      aria-current={active ? "page" : undefined}
+                      data-text={item.label}
+                      className={`tab-stable relative h-16 px-1 text-[15px] no-underline transition-colors ${
+                        active
+                          ? "text-ink font-medium"
+                          : "text-ink-2 font-normal hover:text-ink"
+                      }`}
+                    >
+                      <span>{item.label}</span>
+                      {active ? (
+                        <motion.span
+                          layoutId="nav-desktop-indicator"
+                          transition={reduced ? { duration: 0.01 } : SPRING_SNAP}
+                          aria-hidden="true"
+                          className="vt-nav-desktop absolute inset-x-0 bottom-0 h-[2px] bg-ink"
+                        />
+                      ) : null}
+                    </Link>
+                  );
+                })}
+              </nav>
+            </div>
+
+            <div className="flex items-center gap-2.5 md:gap-4 shrink-0">
+              <button
+                type="button"
+                onClick={() => setDemoConfirmOpen(true)}
+                title="Isi 7 hari riwayat contoh untuk mencoba seluruh fitur"
+                className="hidden md:inline-flex items-center min-h-11 px-1 text-[15px] font-medium text-ink btn-text-clean cursor-pointer"
+              >
+                Mode demo
+              </button>
+
+              <ThemeToggleButton />
+
+              <Popover.Root open={accountOpen} onOpenChange={setAccountOpen}>
+                <Popover.Trigger asChild>
+                  <button
+                    type="button"
+                    aria-label="Menu akun"
+                    title="Menu akun"
+                    className="btn-press inline-flex items-center justify-center w-11 h-11 rounded-full border border-border bg-surface text-ink hover:border-ink-2 transition-colors cursor-pointer"
+                  >
+                    <UserRound
+                      className="w-5 h-5"
+                      strokeWidth={1.75}
+                      aria-hidden="true"
+                    />
+                  </button>
+                </Popover.Trigger>
+                <Popover.Portal>
+                  <Popover.Content
+                    align="end"
+                    sideOffset={8}
+                    style={{
+                      transformOrigin:
+                        "var(--radix-popover-content-transform-origin)",
+                    }}
+                    className="z-50 w-64 rounded-[4px] bg-surface border border-border shadow-float p-3 flex flex-col gap-1"
+                  >
+                    <div className="px-2 py-2 border-b border-border">
+                      {shownAccountName ? (
+                        <p className="text-[15px] font-medium text-ink truncate">
+                          {shownAccountName}
+                        </p>
+                      ) : null}
+                      <p className="text-[14px] text-ink-2 truncate">
+                        {user
+                          ? user.email
+                          : "Tanpa akun (data di perangkat ini)"}
+                      </p>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAccountOpen(false);
+                        setDemoConfirmOpen(true);
+                      }}
+                      className="md:hidden text-left px-2 py-2.5 rounded-[4px] text-[15px] text-ink hover:bg-bg cursor-pointer"
+                    >
+                      Mode demo (data contoh 7 hari)
+                    </button>
+
+                    {user &&
+                    (user.role === "admin" || user.role === "demo_admin") ? (
+                      <Link
+                        href="/admin"
+                        onClick={() => setAccountOpen(false)}
+                        className="px-2 py-2.5 rounded-[4px] text-[15px] text-ink hover:bg-bg no-underline"
+                      >
+                        Panel admin
+                      </Link>
+                    ) : null}
+
+                    <Link
+                      href="/settings#akun"
+                      onClick={() => setAccountOpen(false)}
+                      className="px-2 py-2.5 rounded-[4px] text-[15px] text-ink hover:bg-bg no-underline"
+                    >
+                      Pengaturan akun
+                    </Link>
+
+                    <Link
+                      href="/privacy"
+                      onClick={() => setAccountOpen(false)}
+                      className="px-2 py-2.5 rounded-[4px] text-[15px] text-ink hover:bg-bg no-underline"
+                    >
+                      Privasi dan disclaimer
+                    </Link>
+
+                    {user ? (
+                      <button
+                        type="button"
+                        onClick={requestSignOut}
+                        className="text-left px-2 py-2.5 rounded-[4px] text-[15px] text-accent-text hover:bg-bg cursor-pointer"
+                      >
+                        Keluar
+                      </button>
+                    ) : (
+                      <Link
+                        href="/auth"
+                        onClick={() => setAccountOpen(false)}
+                        className="px-2 py-2.5 rounded-[4px] text-[15px] font-medium text-ink hover:bg-bg no-underline"
+                      >
+                        Masuk atau daftar
+                      </Link>
+                    )}
+                  </Popover.Content>
+                </Popover.Portal>
+              </Popover.Root>
+            </div>
+          </div>
+
+          {/* Mobile Baris 2 (< 768px): 4 tab ikon 18px + label 14px, tinggi 48px, muat utuh di 375px & geser menyamping bila lebih sempit */}
+          <nav
+            aria-label="Navigasi halaman"
+            className="md:hidden h-12 border-t border-border bg-bg overflow-x-auto no-scrollbar"
+          >
+            <div className="flex items-stretch justify-between min-w-max sm:w-full h-full px-1.5">
               {NAV_ITEMS.map((item, idx) => {
+                const Icon = item.icon;
                 const active = pathname.startsWith(item.href);
                 return (
                   <Link
                     key={item.href}
+                    ref={active ? activeMobileTabRef : undefined}
                     href={item.href}
                     transitionTypes={transitionTypesForNav(idx)}
                     aria-current={active ? "page" : undefined}
-                    data-text={item.label}
-                    className={`tab-stable relative h-16 px-1 text-[15px] no-underline ${
+                    className={`relative flex items-center justify-center gap-1 min-h-[44px] px-2 text-[14px] whitespace-nowrap no-underline transition-colors ${
                       active
                         ? "text-ink font-medium"
                         : "text-ink-2 font-normal hover:text-ink"
                     }`}
                   >
+                    <Icon
+                      size={16}
+                      strokeWidth={1.75}
+                      absoluteStrokeWidth
+                      aria-hidden="true"
+                    />
                     <span>{item.label}</span>
                     {active ? (
-                      <ViewTransition
-                        name="nav-aktif"
-                        share="nav-tab-bar"
-                        default="none"
-                      >
-                        <span
-                          aria-hidden="true"
-                          className="absolute inset-x-0 bottom-0 h-[2px] bg-ink"
-                        />
-                      </ViewTransition>
+                      <motion.span
+                        layoutId="nav-mobile-indicator"
+                        transition={reduced ? { duration: 0.01 } : SPRING_SNAP}
+                        aria-hidden="true"
+                        className="vt-nav-mobile absolute inset-x-1.5 bottom-0 h-[2px] bg-ink"
+                      />
                     ) : null}
                   </Link>
                 );
               })}
-            </nav>
-          </div>
-
-          <div className="flex items-center gap-4">
-            <button
-              type="button"
-              onClick={() => setDemoConfirmOpen(true)}
-              className="hidden md:inline-flex items-center min-h-11 px-1 text-[15px] font-medium text-ink btn-text-clean cursor-pointer"
-            >
-              Mode demo
-            </button>
-
-            <ThemeToggleButton />
-            <Popover.Root open={accountOpen} onOpenChange={setAccountOpen}>
-              <Popover.Trigger asChild>
-                <button
-                  type="button"
-                  aria-label="Menu akun"
-                  className="hit inline-flex items-center justify-center w-9 h-9 rounded-full border border-border bg-surface text-ink cursor-pointer"
-                >
-                  <UserRound className="w-5 h-5" strokeWidth={1.75} aria-hidden="true" />
-                </button>
-              </Popover.Trigger>
-              <Popover.Portal>
-                <Popover.Content
-                  align="end"
-                  sideOffset={8}
-                  style={{
-                    transformOrigin: "var(--radix-popover-content-transform-origin)",
-                  }}
-                  className="z-50 w-64 rounded-[4px] bg-surface border border-border shadow-float p-3 flex flex-col gap-1"
-                >
-                  <div className="px-2 py-2 border-b border-border">
-                    {shownAccountName ? (
-                      <p className="text-[15px] font-medium text-ink truncate">
-                        {shownAccountName}
-                      </p>
-                    ) : null}
-                    <p className="text-[14px] text-ink-2 truncate">
-                      {user ? user.email : "Tanpa akun (data di perangkat ini)"}
-                    </p>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAccountOpen(false);
-                      setDemoConfirmOpen(true);
-                    }}
-                    className="md:hidden text-left px-2 py-2.5 rounded-[4px] text-[15px] text-ink hover:bg-bg cursor-pointer"
-                  >
-                    Mode demo
-                  </button>
-
-                  {user && (user.role === "admin" || user.role === "demo_admin") ? (
-                    <Link
-                      href="/admin"
-                      onClick={() => setAccountOpen(false)}
-                      className="px-2 py-2.5 rounded-[4px] text-[15px] text-ink hover:bg-bg no-underline"
-                    >
-                      Panel admin
-                    </Link>
-                  ) : null}
-
-                  <Link
-                    href="/settings#akun"
-                    onClick={() => setAccountOpen(false)}
-                    className="px-2 py-2.5 rounded-[8px] text-[15px] text-ink hover:bg-bg no-underline"
-                  >
-                    Pengaturan akun
-                  </Link>
-
-                  <Link
-                    href="/privacy"
-                    onClick={() => setAccountOpen(false)}
-                    className="px-2 py-2.5 rounded-[8px] text-[15px] text-ink hover:bg-bg no-underline"
-                  >
-                    Privasi dan disclaimer
-                  </Link>
-
-                  {user ? (
-                    <button
-                      type="button"
-                      onClick={requestSignOut}
-                      className="text-left px-2 py-2.5 rounded-[4px] text-[15px] text-accent-text hover:bg-bg cursor-pointer"
-                    >
-                      Keluar
-                    </button>
-                  ) : (
-                    <Link
-                      href="/auth"
-                      onClick={() => setAccountOpen(false)}
-                      className="px-2 py-2.5 rounded-[4px] text-[15px] font-medium text-ink hover:bg-bg no-underline"
-                    >
-                      Masuk atau daftar
-                    </Link>
-                  )}
-                </Popover.Content>
-              </Popover.Portal>
-            </Popover.Root>
-          </div>
-        </div>
-      </header>
+            </div>
+          </nav>
+        </header>
+      </ViewTransition>
 
       {/* Pita Mode Demo aktif (FRONTEND.md 8.1 & 13) */}
       {isDemoMode ? (
@@ -396,16 +550,13 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
       ) : null}
 
-      <main
-        id="isi"
-        className="flex-1 pb-[calc(84px+env(safe-area-inset-bottom))] md:pb-12"
-      >
+      <main id="isi" className="flex-1 pb-12">
         {children}
       </main>
 
       {/* Footer status sistem (FR-41) + disclaimer medis (FR-43) + Tentang CircaDay */}
       {!isAdminPage ? (
-        <footer className="border-t border-border bg-bg pb-[calc(80px+env(safe-area-inset-bottom))] md:pb-8 pt-6">
+        <footer className="border-t border-border bg-bg pb-[calc(28px+env(safe-area-inset-bottom))] pt-6">
           <div className="mx-auto max-w-[1200px] px-4 md:px-6 lg:px-8 flex flex-col gap-1.5 text-[14px] text-ink-2">
             <p>
               Sensor: di perangkat · Saran:{" "}
@@ -431,54 +582,16 @@ export function AppShell({ children }: { children: ReactNode }) {
                 </Link>
                 .
               </span>
-              <Link href="/?tentang=1" className="text-ink-2 hover:text-ink link-clean">
+              <Link
+                href="/?tentang=1"
+                className="text-ink-2 hover:text-ink link-clean"
+              >
                 Tentang CircaDay
               </Link>
             </p>
           </div>
         </footer>
       ) : null}
-
-      {/* Bottom Nav mobile (< 768px) — 4 item, tinggi 64px + safe area (G7 anchored) */}
-      <nav
-        aria-label="Navigasi bawah"
-        data-vt-chrome="1"
-        style={{ viewTransitionName: "site-bottom-nav" }}
-        className="md:hidden fixed inset-x-0 bottom-0 z-40 bg-surface border-t border-border pb-[env(safe-area-inset-bottom)]"
-      >
-        <div className="grid grid-cols-4 h-16">
-          {NAV_ITEMS.map((item, idx) => {
-            const Icon = item.icon;
-            const active = pathname.startsWith(item.href);
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                transitionTypes={transitionTypesForNav(idx)}
-                aria-current={active ? "page" : undefined}
-                className={`relative flex flex-col items-center justify-center gap-1 text-[14px] no-underline ${
-                  active ? "text-ink font-medium" : "text-ink-2 font-normal"
-                }`}
-              >
-                {active ? (
-                  <ViewTransition
-                    name="nav-aktif-mobile"
-                    share="nav-tab-bar"
-                    default="none"
-                  >
-                    <span
-                      aria-hidden="true"
-                      className="absolute inset-x-3 top-0 h-[2px] bg-ink"
-                    />
-                  </ViewTransition>
-                ) : null}
-                <Icon className="w-5 h-5" strokeWidth={1.75} aria-hidden="true" />
-                <span>{item.label}</span>
-              </Link>
-            );
-          })}
-        </div>
-      </nav>
 
       {/* Dialog konfirmasi Mode Demo (FR-32) */}
       <Sheet
@@ -505,7 +618,10 @@ export function AppShell({ children }: { children: ReactNode }) {
         description="Ada data yang belum tersimpan ke akun. Kalau keluar sekarang, data itu tetap ada di perangkat ini sebagai data tanpa akun."
       >
         <div className="flex flex-wrap items-center justify-between gap-6 pt-2">
-          <Button variant="secondary" onClick={() => setSignOutConfirmOpen(false)}>
+          <Button
+            variant="secondary"
+            onClick={() => setSignOutConfirmOpen(false)}
+          >
             Batal
           </Button>
           <Button variant="primary" onClick={() => void performSignOut()}>

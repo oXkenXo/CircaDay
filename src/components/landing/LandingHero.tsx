@@ -97,18 +97,16 @@ export function LandingHero() {
               id="landing-h1"
               className="font-display font-bold text-[clamp(2.15rem,1.4rem+2.1vw,3.4rem)] leading-[1.08] tracking-[-0.03em] text-ink text-balance"
             >
-              Atur jadwal harianmu{" "}
+              Atur jadwal kuliah dan kerjamu{" "}
               <span className="font-normal text-ink-2">
                 sesuai energi, bukan sebaliknya
               </span>
             </h1>
 
-            {/* Sub-judul tampil di desktop/tablet langsung di bawah H1 */}
+            {/* Sub-judul satu kalimat: isi apa, scan wajah 10 detik, dapat apa (A6) */}
             <p className="hidden md:block text-[17px] leading-[1.6] text-ink-2 max-w-[52ch]">
-              Isi jam tidur, kopi, waktu layar, dan tugas hari ini, atau scan
-              wajahmu 10 detik. CircaDay menghitung energimu per jam, memberi
-              tahu kapan kamu mulai drop, lalu menyarankan jam terbaik untuk
-              tugas berat, kopi terakhir, dan istirahat.
+              Isi jam tidur, kopi, layar, atau scan wajah 10 detik untuk melihat
+              baterai energimu per jam dan saran jadwalnya.
             </p>
 
             {/* Tiga keterangan kecil tentang produk tanpa pemisah menggantung */}
@@ -123,14 +121,14 @@ export function LandingHero() {
                 onClick={markLandingSeen}
                 className="btn-press btn-trim inline-flex items-center justify-center h-14 px-7 rounded-full bg-ink text-on-ink font-medium text-[17px] no-underline whitespace-nowrap"
               >
-                Buka simulator
+                Coba simulatornya
               </Link>
               <Link
                 href="/hari-ini?demo=1"
                 onClick={markLandingSeen}
                 className="inline-flex items-center min-h-11 text-[15px] font-medium text-ink link-clean whitespace-nowrap"
               >
-                Lihat contoh hari Raka
+                Lihat contoh hari
               </Link>
             </div>
           </div>
@@ -286,7 +284,7 @@ export function LandingHero() {
               onClick={markLandingSeen}
               className="btn-press btn-trim inline-flex items-center justify-center w-full h-14 px-7 rounded-full bg-ink text-on-ink font-medium text-[17px] no-underline whitespace-nowrap"
             >
-              Buka simulator
+              Coba simulatornya
             </Link>
             <div className="flex items-center justify-between gap-3">
               <Link
@@ -294,7 +292,7 @@ export function LandingHero() {
                 onClick={markLandingSeen}
                 className="inline-flex items-center min-h-11 text-[15px] font-medium text-ink link-clean"
               >
-                Lihat contoh hari yang melelahkan
+                Lihat contoh hari
               </Link>
             </div>
             <div className="md:hidden flex flex-wrap items-center gap-x-3 gap-y-1 text-[14px] text-ink-2">
@@ -309,10 +307,8 @@ export function LandingHero() {
               <span>Bukan alat medis</span>
             </div>
             <p className="text-[16px] leading-[1.6] text-ink-2 pt-1">
-              Isi jam tidur, kopi, waktu layar, dan tugas hari ini, atau scan
-              wajahmu 10 detik. CircaDay menghitung energimu per jam, memberi
-              tahu kapan kamu mulai drop, lalu menyarankan jam terbaik untuk
-              tugas berat, kopi terakhir, dan istirahat.
+              Isi jam tidur, kopi, layar, atau scan wajah 10 detik untuk melihat
+              baterai energimu per jam dan saran jadwalnya.
             </p>
           </div>
         </div>

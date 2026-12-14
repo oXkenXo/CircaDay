@@ -1,0 +1,78 @@
+{
+  "landing1440": {
+    "innerWidth": 1440,
+    "scrollWidth": 1425,
+    "overflow": -15,
+    "bottomNavCount": 0,
+    "minFont": 14,
+    "sub14": []
+  },
+  "hariIniKosong1440": {
+    "innerWidth": 1440,
+    "scrollWidth": 1425,
+    "overflow": -15,
+    "bottomNavCount": 0,
+    "minFont": 14,
+    "sub14": []
+  },
+  "hariIniTerisi1440": {
+    "innerWidth": 1440,
+    "scrollWidth": 1440,
+    "overflow": 0,
+    "bottomNavCount": 0,
+    "minFont": 14,
+    "sub14": []
+  },
+  "fps4xCpu1440": 60.8,
+  "mergedMarkerText": "HP off & tidur 00.00",
+  "compactBarVisible": true,
+  "recovery1440": {
+    "innerWidth": 1440,
+    "scrollWidth": 1425,
+    "overflow": -15,
+    "bottomNavCount": 0,
+    "minFont": 14,
+    "sub14": []
+  },
+  "landing375": {
+    "innerWidth": 375,
+    "scrollWidth": 375,
+    "overflow": 0,
+    "bottomNavCount": 0,
+    "minFont": 14,
+    "sub14": []
+  },
+  "hariIniKosong375": {
+    "innerWidth": 375,
+    "scrollWidth": 375,
+    "overflow": 0,
+    "bottomNavCount": 0,
+    "minFont": 14,
+    "sub14": []
+  },
+  "hariIniTerisi375": {
+    "innerWidth": 375,
+    "scrollWidth": 375,
+    "overflow": 0,
+    "bottomNavCount": 0,
+    "minFont": 14,
+    "sub14": []
+  },
+  "recovery375": {
+    "innerWidth": 375,
+    "scrollWidth": 375,
+    "overflow": 0,
+    "bottomNavCount": 0,
+    "minFont": 14,
+    "sub14": []
+  },
+  "hariIni360": {
+    "innerWidth": 360,
+    "scrollWidth": 360,
+    "overflow": 0,
+    "bottomNavCount": 0,
+    "minFont": 14,
+    "sub14": []
+  },
+  "consoleErrors": []
+}

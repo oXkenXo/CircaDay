@@ -93,7 +93,7 @@ export function ToastHost() {
     <div
       aria-live="polite"
       aria-atomic="true"
-      className="fixed z-50 left-1/2 -translate-x-1/2 bottom-[calc(76px+env(safe-area-inset-bottom))] md:left-6 md:translate-x-0 md:bottom-6 pointer-events-none"
+      className="fixed z-50 inset-x-4 bottom-[calc(16px+env(safe-area-inset-bottom))] md:inset-x-auto md:left-6 md:bottom-6 pointer-events-none flex justify-center md:justify-start"
     >
       <AnimatePresence mode="popLayout">
         {toast ? (
@@ -107,7 +107,7 @@ export function ToastHost() {
             onPointerLeave={handleResume}
             onFocus={handlePause}
             onBlur={handleResume}
-            className="pointer-events-auto flex items-center gap-4 bg-ink text-on-ink rounded-[4px] px-4 py-3 shadow-float max-w-[calc(100vw-32px)] sm:max-w-[440px]"
+            className="pointer-events-auto flex items-center justify-between gap-4 bg-ink text-on-ink rounded-[4px] px-4 py-3 shadow-float w-full sm:w-auto sm:max-w-[440px]"
           >
             <p className="text-[15px] leading-[1.4]">{toast.message}</p>
             {toast.actionLabel && toast.onAction ? (

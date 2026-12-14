@@ -299,7 +299,7 @@ export default function LandingPage() {
                   <div className="col-span-4 md:col-span-8 lg:col-span-4 flex flex-wrap lg:flex-col items-start lg:items-end gap-3">
                     <LandingCtaButton
                       href="/hari-ini"
-                      label="Buka simulator"
+                      label="Coba simulatornya"
                       large
                       surface="stage"
                     />
@@ -307,7 +307,7 @@ export default function LandingPage() {
                       href="/hari-ini?demo=1"
                       className="inline-flex items-center min-h-11 text-[15px] font-medium text-on-stage-2 hover:text-on-stage link-clean"
                     >
-                      Coba data contoh 7 hari
+                      Lihat contoh hari
                     </Link>
                   </div>
                 </div>

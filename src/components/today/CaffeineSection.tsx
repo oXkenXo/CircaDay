@@ -17,6 +17,7 @@ interface CaffeineSectionProps {
   presets: CmsCaffeinePreset[];
   caffeineAtBed: number;
   caffeineCutoff: number;
+  embedded?: boolean;
   onAdd: (entry: { time: number; mg: number; name?: string }) => void;
   onRemove: (index: number) => void;
 }
@@ -74,6 +75,7 @@ export function CaffeineSection({
   presets,
   caffeineAtBed,
   caffeineCutoff,
+  embedded = false,
   onAdd,
   onRemove,
 }: CaffeineSectionProps) {
@@ -124,37 +126,33 @@ export function CaffeineSection({
     setOpen(false);
   };
 
-  return (
-    <Panel id="kopi" className="flex-1 flex flex-col">
-      <div className="flex flex-col gap-4 flex-1 justify-between">
-        <div className="flex flex-col gap-3">
-          <div className="flex items-baseline justify-between gap-2">
-            <div className="flex items-baseline gap-2.5">
-              <span className="mono-slashed text-[14px] text-ink-2">04</span>
-              <h2 className="text-section-title text-ink">
-                Kopi hari ini{" "}
-                <span className="font-normal text-ink-2">kafein</span>
-              </h2>
-            </div>
+  const content = (
+    <div id="kopi" className="flex flex-col gap-3.5 flex-1 justify-between">
+      <div className="flex flex-col gap-3">
+        <div className="flex items-baseline justify-between gap-2">
+          <h3 className="text-[17px] font-semibold tracking-[-0.01em] text-ink">
+            Kopi hari ini{" "}
+            <span className="font-normal text-ink-2">kafein</span>
+          </h3>
 
-            <Popover.Root open={open} onOpenChange={setOpen}>
-              <Popover.Trigger asChild>
-                <Button variant="text" className="text-[15px]">
-                  <Plus
-                    size={16}
-                    strokeWidth={1.75}
-                    absoluteStrokeWidth
-                    aria-hidden="true"
-                  />
-                  Lainnya
-                </Button>
-              </Popover.Trigger>
-              <Popover.Portal>
-                <Popover.Content
-                  align="end"
-                  sideOffset={8}
-                  className="z-50 w-[min(360px,calc(100vw-32px))] rounded-[16px] bg-surface border border-border shadow-float p-4 flex flex-col gap-4"
-                >
+          <Popover.Root open={open} onOpenChange={setOpen}>
+            <Popover.Trigger asChild>
+              <Button variant="text" className="text-[14px]">
+                <Plus
+                  size={16}
+                  strokeWidth={1.75}
+                  absoluteStrokeWidth
+                  aria-hidden="true"
+                />
+                Pilih lain
+              </Button>
+            </Popover.Trigger>
+            <Popover.Portal>
+              <Popover.Content
+                align="end"
+                sideOffset={8}
+                className="z-50 w-[min(360px,calc(100vw-32px))] rounded-[4px] bg-surface border border-border shadow-float p-4 flex flex-col gap-4"
+              >
                   <SegmentedControl<"catalog" | "custom">
                     ariaLabel="Pilih cara tambah minuman"
                     value={mode}
@@ -190,7 +188,7 @@ export function CaffeineSection({
                           value={query}
                           onChange={(e) => setQuery(e.target.value)}
                           placeholder="Contoh: kopi susu"
-                          className="h-11 rounded-[10px] border border-border bg-surface px-3 text-[15px] text-ink"
+                          className="h-11 rounded-[4px] border border-border bg-surface px-3 text-[15px] text-ink"
                         />
                       </div>
                       <div
@@ -205,7 +203,7 @@ export function CaffeineSection({
                             role="option"
                             aria-selected={false}
                             onClick={() => handleSelectPreset(p)}
-                            className="flex items-center justify-between gap-2 px-3 py-2.5 rounded-[10px] text-left hover:bg-bg cursor-pointer border border-transparent hover:border-border transition-colors"
+                            className="flex items-center justify-between gap-2 px-3 py-2.5 rounded-[4px] text-left hover:bg-bg cursor-pointer border border-transparent hover:border-border transition-colors"
                           >
                             <span className="flex items-center gap-2.5 min-w-0">
                               <PresetIcon iconName={p.icon_name} />
@@ -243,7 +241,7 @@ export function CaffeineSection({
                           maxLength={80}
                           value={customName}
                           onChange={(e) => setCustomName(e.target.value)}
-                          className="h-11 rounded-[10px] border border-border bg-surface px-3 text-[15px] text-ink"
+                          className="h-11 rounded-[4px] border border-border bg-surface px-3 text-[15px] text-ink"
                         />
                       </div>
                       <div className="flex flex-col gap-1">
@@ -260,7 +258,7 @@ export function CaffeineSection({
                           max={500}
                           value={customMg}
                           onChange={(e) => setCustomMg(Number(e.target.value))}
-                          className="h-11 rounded-[10px] border border-border bg-surface px-3 text-[15px] text-ink tabular"
+                          className="h-11 rounded-[4px] border border-border bg-surface px-3 text-[15px] text-ink tabular"
                         />
                       </div>
                       <Button type="submit" variant="primary" className="w-full">
@@ -315,8 +313,9 @@ export function CaffeineSection({
                       <button
                         type="button"
                         aria-label={`Hapus ${entry.name || "kopi"} jam ${formatHour(entry.time)}`}
+                        title="Hapus minuman"
                         onClick={() => onRemove(idx)}
-                        className="hit inline-flex items-center justify-center text-ink-2 hover:text-accent-text rounded-[6px] cursor-pointer"
+                        className="hit inline-flex items-center justify-center text-ink-2 hover:text-accent-text rounded-[4px] cursor-pointer"
                       >
                         <X
                           size={16}
@@ -364,6 +363,8 @@ export function CaffeineSection({
           </p>
         </div>
       </div>
-    </Panel>
   );
+
+  if (embedded) return content;
+  return <Panel className="flex-1 flex flex-col">{content}</Panel>;
 }

@@ -23,6 +23,7 @@ interface TaskListPanelProps {
   scheduleSource: AiSource | null;
   scheduling: boolean;
   rateLimitSeconds: number;
+  embedded?: boolean;
   onAdd: (input: {
     log_date: string;
     title: string;
@@ -51,6 +52,7 @@ export function TaskListPanel({
   scheduleSource,
   scheduling,
   rateLimitSeconds,
+  embedded = false,
   onAdd,
   onToggle,
   onDelete,
@@ -111,22 +113,18 @@ export function TaskListPanel({
     setExpanded(false);
   };
 
-  return (
-    <Panel id="jadwal" className="flex-1 flex flex-col">
-      <div className="flex flex-col gap-4 flex-1 justify-between">
-        <div className="flex flex-col gap-4">
-          <div className="flex items-baseline justify-between gap-3">
-            <div className="flex items-baseline gap-2.5">
-              <span className="mono-slashed text-[14px] text-ink-2">02</span>
-              <h2 className="text-section-title text-ink">
-                Jadwal hari ini{" "}
-                <span className="font-normal text-ink-2">
-                  {activeTasks.length > 0 ? `${activeTasks.length} tugas` : "rencana"}
-                </span>
-              </h2>
-            </div>
-            {scheduleSource ? <SourceLabel source={scheduleSource} /> : null}
-          </div>
+  const content = (
+    <div id="jadwal" className="flex flex-col gap-3.5 flex-1 justify-between">
+      <div className="flex flex-col gap-3.5">
+        <div className="flex items-baseline justify-between gap-3">
+          <h3 className="text-[17px] font-semibold tracking-[-0.01em] text-ink">
+            Jadwal hari ini{" "}
+            <span className="font-normal text-ink-2">
+              {activeTasks.length > 0 ? `${activeTasks.length} tugas` : "rencana"}
+            </span>
+          </h3>
+          {scheduleSource ? <SourceLabel source={scheduleSource} /> : null}
+        </div>
 
           {tasks.length === 0 ? (
             <p className="text-[15px] text-ink-2">
@@ -168,7 +166,7 @@ export function TaskListPanel({
                           aria-checked={task.is_completed}
                           aria-label={`Tandai ${task.title} ${task.is_completed ? "belum selesai" : "selesai"}`}
                           onClick={() => onToggle(task.id)}
-                          className={`hit btn-press mt-0.5 w-[22px] h-[22px] rounded-[6px] border-[1.5px] border-ink shrink-0 flex items-center justify-center cursor-pointer transition-colors ${
+                          className={`hit btn-press mt-0.5 w-[22px] h-[22px] rounded-[3px] border-[1.5px] border-ink shrink-0 flex items-center justify-center cursor-pointer transition-colors ${
                             task.is_completed
                               ? "bg-ink text-on-ink"
                               : "bg-surface"
@@ -232,8 +230,9 @@ export function TaskListPanel({
                         <button
                           type="button"
                           aria-label={`Hapus tugas ${task.title}`}
+                          title="Hapus tugas"
                           onClick={() => onDelete(task.id)}
-                          className="hit inline-flex items-center justify-center text-ink-2 hover:text-accent-text rounded-[6px] cursor-pointer"
+                          className="hit inline-flex items-center justify-center text-ink-2 hover:text-accent-text rounded-[4px] cursor-pointer"
                         >
                           <Trash2
                             size={16}
@@ -313,7 +312,7 @@ export function TaskListPanel({
                     if (titleError) setTitleError(null);
                   }}
                   placeholder="Tambah tugas, tekan Enter…"
-                  className="h-12 w-full rounded-[12px] border border-border bg-surface pl-10 pr-3.5 text-[15px] text-ink transition-colors hover:border-ink-2"
+                  className="h-12 w-full rounded-[4px] border border-border bg-surface pl-10 pr-3.5 text-[15px] text-ink transition-colors hover:border-ink-2"
                 />
               </div>
               <AnimatePresence>
@@ -386,7 +385,7 @@ export function TaskListPanel({
                           id="new-task-hour"
                           value={hourStr}
                           onChange={(e) => setHourStr(e.target.value)}
-                          className="h-11 w-full appearance-none rounded-[10px] border border-border bg-surface pl-3.5 pr-10 text-[15px] text-ink tabular cursor-pointer transition-colors hover:border-ink-2"
+                          className="h-11 w-full appearance-none rounded-[4px] border border-border bg-surface pl-3.5 pr-10 text-[15px] text-ink tabular cursor-pointer transition-colors hover:border-ink-2"
                         >
                           <option value="">Belum ditentukan</option>
                           {Array.from({ length: 24 }, (_, h) => (
@@ -439,6 +438,8 @@ export function TaskListPanel({
           )}
         </div>
       </div>
-    </Panel>
   );
+
+  if (embedded) return content;
+  return <Panel className="flex-1 flex flex-col">{content}</Panel>;
 }

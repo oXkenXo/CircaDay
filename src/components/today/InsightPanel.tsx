@@ -13,6 +13,7 @@ interface InsightPanelProps {
   source: AiSource;
   loading: boolean;
   rateLimitSeconds: number;
+  embedded?: boolean;
   onAction: (action: AiInsightOutput["suggestedAction"]) => void;
   onRefresh: () => void;
 }
@@ -38,30 +39,27 @@ export function InsightPanel({
   source,
   loading,
   rateLimitSeconds,
+  embedded = false,
   onAction,
   onRefresh,
 }: InsightPanelProps) {
   const reduced = useReducedMotion();
 
-  return (
-    <Panel id="saran">
-      <div className="flex flex-col gap-4">
-        <div className="flex items-baseline justify-between gap-3">
-          <div className="flex items-baseline gap-2.5 min-w-0">
-            <span className="mono-slashed text-[14px] text-ink-2 shrink-0">03</span>
-            <h2 className="text-section-title text-ink truncate">
-              Saran <span className="font-normal text-ink-2">untukmu</span>
-            </h2>
-          </div>
-          <SourceLabel source={source} />
-        </div>
+  const content = (
+    <div id="saran" className="flex flex-col gap-3.5">
+      <div className="flex items-baseline justify-between gap-3">
+        <h3 className="text-[17px] font-semibold tracking-[-0.01em] text-ink truncate">
+          Saran <span className="font-normal text-ink-2">untukmu</span>
+        </h3>
+        <SourceLabel source={source} />
+      </div>
 
         {loading && !insight ? (
           /* Kerangka diam 3 baris — tanpa pulse/shimmer (FRONTEND.md 9.2) */
           <div className="flex flex-col gap-3 py-1" aria-busy="true">
-            <div className="h-6 w-2/3 rounded-[6px] bg-band" />
-            <div className="h-4 w-full rounded-[6px] bg-band" />
-            <div className="h-4 w-5/6 rounded-[6px] bg-band" />
+            <div className="h-6 w-2/3 rounded-[4px] bg-band" />
+            <div className="h-4 w-full rounded-[4px] bg-band" />
+            <div className="h-4 w-5/6 rounded-[4px] bg-band" />
             <p className="text-[14px] text-ink-2 pt-1">Menyusun saran…</p>
           </div>
         ) : insight ? (
@@ -122,6 +120,8 @@ export function InsightPanel({
           </div>
         )}
       </div>
-    </Panel>
   );
+
+  if (embedded) return content;
+  return <Panel>{content}</Panel>;
 }

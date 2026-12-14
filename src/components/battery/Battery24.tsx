@@ -582,20 +582,26 @@ export function Battery24({
 
       <div
         className={`relative ${
-          currentIdx >= 0 ? "pt-9" : "pt-1"
+          currentIdx >= 0 ? "pt-10" : "pt-1"
         } overflow-visible`}
       >
         {/* ④ Penunjuk “Sekarang”: label di atas + segitiga 8px & garis 2px satu sumbu tepat di pusat sel */}
         {currentIdx >= 0 ? (
           <div
             aria-hidden="true"
-            style={{ left: `${((currentIdx + 0.5) / 24) * 100}%` }}
+            style={{
+              left: `${((currentIdx + 0.5) / 24) * 100}%`,
+            }}
             className="absolute top-0 -translate-x-1/2 flex flex-col items-center pointer-events-none z-20"
           >
             <span
               className={`text-[14px] font-medium leading-none whitespace-nowrap tabular mb-1 ${
-                isStage ? "text-on-stage-2" : "text-ink"
-              }`}
+                currentIdx <= 1
+                  ? "translate-x-[28%]"
+                  : currentIdx >= 21
+                    ? "-translate-x-[28%]"
+                    : ""
+              } ${isStage ? "text-on-stage-2" : "text-ink"}`}
             >
               Sekarang {currentClock !== null ? formatHour(currentClock) : ""}
             </span>
@@ -750,7 +756,7 @@ export function Battery24({
             <strong className="font-medium text-on-stage">Penanda pil:</strong>{" "}
             seret jam kopi atau HP off langsung di garis waktu untuk melihat perubahan.
           </p>
-          <p className="md:text-right tabular">
+          <p className="tabular">
             <strong className="font-medium text-on-stage">Sel arsir ({sleepStartIdx >= 0 ? formatHour(displayedResult.rows[sleepStartIdx].clock) : formatHour(bedTime)}):</strong>{" "}
             fase tidur yang mengisi ulang energi.
           </p>
@@ -801,7 +807,7 @@ export function Battery24({
               <span className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0">
                 <span
                   aria-hidden="true"
-                  className={`w-2.5 h-[3px] rounded-full ${
+                  className={`w-[6px] h-[6px] rounded-[1px] ${
                     isStage ? "bg-on-stage-2" : "bg-ink"
                   }`}
                 />
@@ -812,7 +818,7 @@ export function Battery24({
           {isFull ? (
             <p
               title={summaryText}
-              className={`hidden lg:block text-[15px] truncate min-w-0 flex-1 text-right ${
+              className={`hidden lg:block text-[14px] truncate min-w-0 ${
                 isStage ? "text-on-stage-2" : "text-ink-2"
               }`}
             >

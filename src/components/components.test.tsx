@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Battery24 } from "@/components/battery/Battery24";
 import { Character, type CharacterExpression } from "@/components/battery/Character";
 import { LandingHero } from "@/components/landing/LandingHero";
+import { AmbientPlayer } from "@/components/recovery/AmbientPlayer";
 import { AccountPanel } from "@/components/settings/AccountPanel";
 import {
   AccentVector,
@@ -161,6 +162,44 @@ describe("Komponen UI: Battery24 (FRONTEND.md 9.1)", () => {
     fireEvent.keyDown(napSlider, { key: "ArrowRight" });
     expect(onNap).toHaveBeenCalledWith({ time: 13, minutes: 20 });
   });
+
+  it("menggabungkan HP off & tidur di jam sama dan tidak merender Tanpa kopi sebagai penanda (A2)", () => {
+    const preset = DEFAULT_SCENARIOS[0].payload;
+    const sim = simulate(preset);
+
+    render(
+      <Battery24
+        result={sim}
+        bedTime={0}
+        screenOffTime={0}
+        lastCaffeineTime={null}
+        variant="stage-full"
+      />,
+    );
+
+    expect(screen.getByText(/HP off & tidur 00\.00/i)).toBeTruthy();
+    expect(screen.queryByText(/Tanpa kopi/i)).toBeNull();
+  });
+});
+
+describe("Komponen UI: AmbientPlayer (A7)", () => {
+  it("menampilkan nama manusiawi Dengung hangat + Mulai/Jeda/Lanjut tanpa Hentikan brown", () => {
+    render(<AmbientPlayer />);
+
+    expect(screen.getByText("Dengung hangat")).toBeTruthy();
+    expect(screen.getByText("brown noise")).toBeTruthy();
+    expect(screen.queryByText(/Hentikan brown/i)).toBeNull();
+
+    const startBtn = screen.getByRole("button", { name: "Mulai Dengung hangat" });
+    fireEvent.click(startBtn);
+    const pauseBtn = screen.getByRole("button", { name: "Jeda Dengung hangat" });
+    expect(pauseBtn).toBeTruthy();
+
+    fireEvent.click(pauseBtn);
+    expect(
+      screen.getByRole("button", { name: "Lanjut Dengung hangat" }),
+    ).toBeTruthy();
+  });
 });
 
 describe("Komponen UI: Character 8 ekspresi & Stage + ValueToken (DESIGN v2)", () => {
@@ -305,7 +344,7 @@ describe("Komponen UI: LandingHero (FRONTEND.md 8.0)", () => {
     const { container } = render(<LandingHero />);
 
     expect(screen.getByRole("heading", { level: 1 }).textContent).toContain(
-      "Atur jadwal harianmu sesuai energi",
+      "Atur jadwal kuliah dan kerjamu",
     );
     expect(screen.getByText("Coba geser")).toBeTruthy();
     expect(container.querySelectorAll('[role="group"] button[aria-label]').length).toBe(
