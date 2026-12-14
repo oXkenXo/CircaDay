@@ -52,6 +52,20 @@ Diperbarui di akhir setiap sesi kerja (manusia atau AI). Urutan: status ringkas 
 
 ## Log harian
 
+### 2026-12-14 (H2) — Epic Landing (`/`) selesai G0–G4 dalam 2 putaran (siap review pemilik)
+- **Dikerjakan**:
+  - Menulis brief G0 `docs/epics/EPIC/landing-brief.md` dan membangun ulang `/` dari dasar `7342cfa` menjadi 7 bagian `max-w-[1200px]` tanpa grid kartu slop:
+    1. `LandingHero.tsx`: judul langsung, subjudul 2 kalimat (sebut scan wajah 10 dtk), 3 keterangan singkat, contoh Raka + `Stage` shared (`panggung`/`tokoh`), 1 baris alur anchor `01 Ceritakan harimu → 02 Lihat baterai 24 jam → 03 Lakukan sarannya`.
+    2. `CharacterPlayground.tsx` (Bagian 2 `5+7`): tokoh besar 148px + slider live + 8 ekspresi.
+    3. `AnnotatedBattery.tsx` (Bagian 3 `01`): ditambah penjelasan sumber input.
+    4. `EnergyBalance.tsx` (Bagian 4 `02`, `4+8`): neraca interaktif di atas `Stage` dengan baterai mini live (`simulate()`/`applyWhatIf()`), semua teks rata kiri `≥14px`, mobile sticky battery.
+    5. `WhatIfComparison.tsx` (Bagian 5 `03`): ditambah baris & tautan jadwal tugas AI + sesi pemulihan 30 detik.
+    6. `SensorFlowStage.tsx` (Bagian 6 `04`, `7+5` penuh `1200px`): animasi wajah titik bit LED disapu garis pindai + 12 bar bising + batas merah putus-putus `"Video & suara berhenti di sini"` + `"angka saja ↓"` → `Saran AI` (putar sekali saat masuk viewport + `"Putar ulang"`), plus tombol `"Coba scan wajah"` & `"Coba cek bising"`.
+    7. `LandingFaq.tsx` (Bagian 7 `4+8`, 5 FAQ) + CTA akhir `Stage` lebar penuh tanpa tokoh.
+  - **Putaran 2 (G3 → G1)**: memperbaiki 6 temuan nyata dari screenshot Putaran 1 & console audit (overflow kolom kanan Neraca, tanda `+1` pada Ruangan bising, teks terhimpit di `SensorFlowStage`, React hydration error `#418` di `LandingHero`, panggung Bagian 2 mengintip di lipatan pertama, dan titik akhir judul).
+- **Verifikasi**: `npx vitest run` (127/127), `npx tsc --noEmit` (0 error), `npm run lint` (0 error/warning), `npm run build` (23/23 rute), Chrome CDP 1440 & 375 siang/malam + reduced motion (`consoleErrors: []`, `minFont: 14`, tinggi `5997px`, 4× CPU **`88.9 fps`**, `0px` overflow mobile). Review lengkap di `docs/epics/EPIC/landing-review.md` dan media di `docs/epics/EPIC/landing/`.
+- **Next step**: BERHENTI dan menunggu review pemilik atas screenshot Global + Landing sebelum lanjut ke Halaman 2 (`/hari-ini`).
+
 ### 2026-12-14 (H2) — Epic Global: Transisi `<ViewTransition>`, Tema Radial & Tokoh Hemat (G1–G7) selesai
 - **Dikerjakan**:
   - Memasang skill `vercel-react-view-transitions` ke `.agents/skills/` dan menyimpan WIP landing sebelumnya ke `git stash` (`sonnet-landing-wip`).

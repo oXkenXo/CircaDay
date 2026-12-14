@@ -171,10 +171,31 @@ export function WhatIfComparison() {
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-4 pt-3 border-t border-stage-line">
-            <p className="text-[14px] text-on-stage-2">
-              Sel bergaris putus dengan panah naik menandai jam yang membaik
-              pada contoh hari yang sama.
-            </p>
+            <div className="flex flex-col gap-1 max-w-[56ch]">
+              <p className="text-[14px] text-on-stage-2">
+                Sel bergaris putus dengan panah naik menandai jam yang membaik
+                pada contoh hari yang sama.
+              </p>
+              <p className="text-[15px] text-on-stage">
+                Di simulator kamu juga dapat{" "}
+                <Link
+                  href="/hari-ini#jadwal"
+                  onClick={markLandingSeen}
+                  className="text-stage-segar font-medium link-clean"
+                >
+                  jadwal tugas dari AI
+                </Link>{" "}
+                dan{" "}
+                <Link
+                  href="/recovery"
+                  onClick={markLandingSeen}
+                  className="text-stage-segar font-medium link-clean"
+                >
+                  sesi pemulihan 30 detik
+                </Link>
+                .
+              </p>
+            </div>
             <Link
               href={`/hari-ini?demo=1&gimana=${activeOpt.query}`}
               onClick={markLandingSeen}

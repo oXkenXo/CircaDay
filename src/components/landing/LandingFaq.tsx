@@ -1,52 +1,55 @@
 "use client";
 
+import { ChevronDown } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useState } from "react";
-import { ChevronDown } from "lucide-react";
 import { EASE_OUT } from "@/lib/motion";
 
 const FAQ = [
   {
-    q: "Apa itu baterai energi?",
-    a: "Kurva 24 sel yang menunjukkan energimu per jam, dari jam bangun sampai jam tidur. Dihitung dari rumus yang sama untuk semua orang, lalu disesuaikan dengan profilmu.",
+    q: "Apa itu baterai energi 24 jam?",
+    a: "Kurva 24 sel yang memetakan sisa energimu tiap jam sejak bangun sampai tidur lagi. Dihitung dari jam tidur, kopi, durasi layar, tugas, serta hasil scan wajah atau cek bising bila kamu memakainya.",
   },
   {
-    q: "Seberapa akurat?",
-    a: "Ini alat bantu refleksi, bukan pengukur medis. Kurva berasal dari model heuristik yang konstantanya transparan, dan hasil scan wajah hanya indikatif.",
+    q: "Apakah video kamera dan audio mikrofon dikirim ke server?",
+    a: "Tidak pernah. Scan wajah (MediaPipe) dan cek bising (Web Audio) berjalan seluruhnya di browser perangkatmu, lalu kamera dan mikrofon mati otomatis setelah selesai. Server hanya menerima ringkasan angka saat kamu meminta saran AI.",
   },
   {
-    q: "Apakah ini alat medis?",
-    a: "Bukan. CircaDay tidak mendiagnosis atau memberi saran medis. Kalau kamu khawatir dengan kondisi tidur atau energimu, bicara dengan tenaga kesehatan.",
+    q: "Seberapa akurat perhitungannya?",
+    a: "CircaDay memakai model heuristik terbuka dengan konstanta yang transparan, dan hasil scan wajah bersifat indikatif. Tujuannya membantu refleksi kebiasaan harian, bukan menggantikan alat ukur klinis.",
   },
   {
-    q: "Perlu akun?",
-    a: "Tidak. Semua fitur utama bisa dipakai tanpa daftar. Akun hanya perlu kalau kamu ingin menyimpan data ke cloud dan membuka panel admin.",
+    q: "Apakah CircaDay ini alat medis?",
+    a: "Bukan. CircaDay tidak mendiagnosis, mengobati, atau memberi saran medis. Jika kamu mengalami gangguan tidur atau kelelahan berkepanjangan, berkonsultasilah dengan tenaga kesehatan.",
+  },
+  {
+    q: "Apakah harus membuat akun dulu?",
+    a: "Tidak. Kamu bisa langsung memakai simulator, scan sensor, pemulihan 30 detik, dan riwayat lokal tanpa mendaftar. Akun hanya dibutuhkan jika ingin sinkronisasi lintas perangkat.",
   },
 ] as const;
 
 /**
- * FAQ pendek 4 pertanyaan di bawah bagian privasi. Server-safe layout,
- * hanya client karena accordion motion.
+ * Accordion FAQ 5 pertanyaan untuk Landing bagian 7 (4+8).
  */
 export function LandingFaq() {
   const reduced = useReducedMotion();
   const [open, setOpen] = useState<number | null>(0);
 
   return (
-    <div className="flex flex-col gap-2 max-w-[64ch]">
+    <div className="flex flex-col gap-2.5 w-full">
       {FAQ.map((item, i) => {
         const isOpen = open === i;
         return (
           <div
             key={item.q}
-            className="rounded-[12px] border border-border bg-surface overflow-hidden"
+            className="rounded-[14px] border border-border bg-surface overflow-hidden"
           >
             <button
               type="button"
               aria-expanded={isOpen}
               aria-controls={`faq-panel-${i}`}
               onClick={() => setOpen(isOpen ? null : i)}
-              className="w-full flex items-center justify-between gap-4 text-left px-5 py-4 min-h-11 cursor-pointer"
+              className="w-full flex items-center justify-between gap-4 text-left px-5 py-4 min-h-12 cursor-pointer hover:bg-bg/60 transition-colors"
             >
               <span className="text-[16px] font-medium text-ink">{item.q}</span>
               <ChevronDown
@@ -74,7 +77,7 @@ export function LandingFaq() {
                   }
                   className="overflow-hidden"
                 >
-                  <p className="px-5 pb-4 text-[15px] leading-[1.6] text-ink-2">
+                  <p className="px-5 pb-4 text-[16px] leading-[1.6] text-ink-2 max-w-[64ch]">
                     {item.a}
                   </p>
                 </motion.div>

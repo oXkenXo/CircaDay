@@ -1,6 +1,6 @@
 "use client";
 
-import { MoveHorizontal } from "lucide-react";
+import { ArrowRight, MoveHorizontal } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { useEffect, useMemo, useState, ViewTransition } from "react";
@@ -30,7 +30,6 @@ export function LandingHero() {
   const [noCoffee, setNoCoffee] = useState(false);
   const [hasDragged, setHasDragged] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
-  const [headlineSettled, setHeadlineSettled] = useState(Boolean(reduced));
   const [liveHeadline, setLiveHeadline] = useState("");
 
   const baseResult = useMemo(() => simulate(PRESET), []);
@@ -47,20 +46,12 @@ export function LandingHero() {
 
   const isModified = noCoffee || coffeeHour !== BASE_LAST_COFFEE;
   const targetPct = Math.round(activeResult.energyAtBed);
-  const displayedPct = headlineSettled || reduced ? targetPct : 100;
   const bedZone = zoneOf(activeResult.energyAtBed);
   const isCritical = bedZone === "Kritis";
   const bedLabel = formatHour(PRESET.bedTime);
   const deltaPoints = Math.round(
     activeResult.energyAtBed - baseResult.energyAtBed,
   );
-
-  // Urutan pembuka (DESIGN 9.3, <= 1,6 dtk, bisa diinterupsi kapan saja)
-  useEffect(() => {
-    if (reduced || headlineSettled) return;
-    const t = setTimeout(() => setHeadlineSettled(true), 420);
-    return () => clearTimeout(t);
-  }, [reduced, headlineSettled]);
 
   // Debounce 500ms untuk aria-live pembaca layar
   useEffect(() => {
@@ -73,7 +64,6 @@ export function LandingHero() {
   }, [targetPct, bedLabel, activeResult.sleepReadiness]);
 
   const handleCoffeeDrag = (hour: number | null) => {
-    setHeadlineSettled(true);
     setHasDragged(true);
     if (hour === null) {
       setNoCoffee(true);
@@ -84,7 +74,6 @@ export function LandingHero() {
   };
 
   const handleToggleNoCoffee = () => {
-    setHeadlineSettled(true);
     setHasDragged(true);
     setNoCoffee((v) => !v);
   };
@@ -92,9 +81,9 @@ export function LandingHero() {
   return (
     <section
       aria-labelledby="landing-h1"
-      className="bg-bg min-h-[calc(100svh-56px)] sm:min-h-[calc(100svh-64px)] flex items-center"
+      className="bg-bg pt-4 pb-6 sm:pt-8 sm:pb-8 lg:min-h-[calc(100svh-80px)] lg:flex lg:items-center lg:py-10"
     >
-      <div className="mx-auto w-full max-w-[1200px] px-4 md:px-6 lg:px-8 py-4 sm:py-8 lg:py-10">
+      <div className="mx-auto w-full max-w-[1200px] px-4 md:px-6 lg:px-8 flex flex-col gap-6 lg:gap-8">
         <div className="grid grid-cols-4 md:grid-cols-8 lg:grid-cols-12 gap-5 lg:gap-8 items-center">
           {/* Kolom 1–5 (desktop): H1 + sub-judul + CTA utama */}
           <div className="col-span-4 md:col-span-8 lg:col-span-5 flex flex-col gap-4 lg:gap-5">
@@ -104,7 +93,7 @@ export function LandingHero() {
             >
               Atur jadwal harianmu{" "}
               <span className="font-normal text-ink-2">
-                sesuai energi, bukan sebaliknya.
+                sesuai energi, bukan sebaliknya
               </span>
             </h1>
 
@@ -116,21 +105,13 @@ export function LandingHero() {
               tugas berat, kopi terakhir, dan istirahat.
             </p>
 
-            {/* Tiga keterangan kecil tentang produk */}
-            <ul className="hidden md:flex flex-wrap items-center gap-x-3 gap-y-1 text-[14px] text-ink-2">
-              <li>Untuk mahasiswa &amp; pekerja digital</li>
-              <li aria-hidden="true" className="text-border">
-                ·
-              </li>
-              <li>Tanpa akun</li>
-              <li aria-hidden="true" className="text-border">
-                ·
-              </li>
-              <li>Bukan alat medis</li>
-            </ul>
+            {/* Tiga keterangan kecil tentang produk tanpa pemisah menggantung */}
+            <p className="hidden md:block text-[14px] text-ink-2 leading-[1.5]">
+              Untuk mahasiswa &amp; pekerja digital · Tanpa akun · Bukan alat medis
+            </p>
 
-            {/* CTA desktop/tablet di sisi kiri */}
-            <div className="hidden md:flex flex-wrap items-center gap-x-6 gap-y-3 pt-1">
+            {/* CTA desktop/tablet sejajar 1 baris rapi di sisi kiri */}
+            <div className="hidden md:flex flex-wrap items-center gap-x-5 gap-y-3 pt-1">
               <Link
                 href="/hari-ini"
                 onClick={markLandingSeen}
@@ -143,7 +124,7 @@ export function LandingHero() {
                 onClick={markLandingSeen}
                 className="inline-flex items-center min-h-11 text-[15px] font-medium text-ink link-clean whitespace-nowrap"
               >
-                Lihat contoh hari yang melelahkan
+                Lihat contoh hari Raka
               </Link>
             </div>
           </div>
@@ -174,7 +155,7 @@ export function LandingHero() {
                         }`}
                       >
                         <RollingNumber
-                          value={String(displayedPct)}
+                          value={String(targetPct)}
                           unit="%"
                           zoneKey={bedZone}
                         />
@@ -320,7 +301,7 @@ export function LandingHero() {
               </span>
               <span>Bukan alat medis</span>
             </div>
-            <p className="text-[15px] leading-[1.6] text-ink-2 pt-1">
+            <p className="text-[16px] leading-[1.6] text-ink-2 pt-1">
               Isi jam tidur, kopi, waktu layar, dan tugas hari ini, atau scan
               wajahmu 10 detik. CircaDay menghitung energimu per jam, memberi
               tahu kapan kamu mulai drop, lalu menyarankan jam terbaik untuk
@@ -328,6 +309,51 @@ export function LandingHero() {
             </p>
           </div>
         </div>
+
+        {/* Satu baris alur KONDISIMU → ENERGIMU → LAKUKAN INI (tautan anchor, bukan kartu) */}
+        <nav
+          aria-label="Alur singkat memakai CircaDay"
+          className="pt-4 border-t border-border"
+        >
+          <ol className="flex flex-col md:flex-row md:items-center gap-2 md:gap-5 text-[15px] text-ink-2">
+            <li className="flex items-center gap-2">
+              <span className="mono-slashed text-[14px] text-ink-2">01</span>
+              <a
+                href="#sensor"
+                className="font-medium text-ink link-clean whitespace-nowrap"
+              >
+                Ceritakan harimu
+              </a>
+              <span className="hidden lg:inline text-[14px] text-ink-2">
+                (rutinitas atau scan wajah 10 dtk)
+              </span>
+            </li>
+            <li className="hidden md:flex items-center text-ink-2/60" aria-hidden="true">
+              <ArrowRight size={15} strokeWidth={1.75} absoluteStrokeWidth />
+            </li>
+            <li className="flex items-center gap-2">
+              <span className="mono-slashed text-[14px] text-ink-2">02</span>
+              <a
+                href="#cara-kerja"
+                className="font-medium text-ink link-clean whitespace-nowrap"
+              >
+                Lihat baterai 24 jam
+              </a>
+            </li>
+            <li className="hidden md:flex items-center text-ink-2/60" aria-hidden="true">
+              <ArrowRight size={15} strokeWidth={1.75} absoluteStrokeWidth />
+            </li>
+            <li className="flex items-center gap-2">
+              <span className="mono-slashed text-[14px] text-ink-2">03</span>
+              <a
+                href="#perubahan"
+                className="font-medium text-ink link-clean whitespace-nowrap"
+              >
+                Lakukan sarannya
+              </a>
+            </li>
+          </ol>
+        </nav>
       </div>
     </section>
   );

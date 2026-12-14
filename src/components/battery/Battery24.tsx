@@ -851,20 +851,45 @@ export function Battery24({
   );
 }
 
-/** Mini baterai 24 sel di permukaan terang memakai ramp terang (DESIGN 7). */
+function miniStageCellBgClass(row: HourRow): string {
+  if (row.phase === "sleep") return "bg-stage-tidur";
+  switch (row.zone) {
+    case "Puncak":
+      return "bg-stage-segar";
+    case "Stabil":
+      return "bg-stage-cukup";
+    case "Rendah":
+      return "bg-stage-lelah";
+    case "Kritis":
+      return "bg-accent";
+  }
+}
+
+/** Mini baterai 24 sel di permukaan terang atau panggung gelap (DESIGN 7). */
 export function MiniBattery({
   result,
   compareResult,
+  onStage = false,
   className = "",
 }: {
   result: EngineResult;
   compareResult?: EngineResult;
+  onStage?: boolean;
   className?: string;
 }) {
   const shown = compareResult ?? result;
   return (
-    <div aria-hidden="true" className={`inline-flex items-center ${className}`.trim()}>
-      <div className="h-6 w-[144px] sm:w-[196px] rounded-[6px] bg-surface border-[1.5px] border-ink p-[2px] flex gap-[1px]">
+    <div
+      aria-hidden="true"
+      className={`inline-flex items-center w-full max-w-[204px] ${className}`.trim()}
+    >
+      <div
+        className={`h-6 flex-1 min-w-0 rounded-[6px] border-[1.5px] p-[2px] flex gap-[1px] ${
+          onStage
+            ? "bg-stage border-on-stage-2"
+            : "bg-surface border-ink"
+        }`}
+      >
         {shown.rows.map((row, i) => {
           const baseRow = result.rows[i];
           const improved =
@@ -875,14 +900,24 @@ export function MiniBattery({
           return (
             <span
               key={row.h}
-              className={`flex-1 h-full rounded-[2px] ${lightCellBgClass(row)} ${
-                improved ? "border border-dashed border-ink" : ""
+              className={`flex-1 h-full rounded-[2px] ${
+                onStage ? miniStageCellBgClass(row) : lightCellBgClass(row)
+              } ${
+                improved
+                  ? onStage
+                    ? "border border-dashed border-on-stage"
+                    : "border border-dashed border-ink"
+                  : ""
               }`}
             />
           );
         })}
       </div>
-      <span className="w-[3px] h-2.5 bg-ink rounded-r-[2px]" />
+      <span
+        className={`w-[3px] h-2.5 rounded-r-[2px] shrink-0 ${
+          onStage ? "bg-on-stage-2" : "bg-ink"
+        }`}
+      />
     </div>
   );
 }

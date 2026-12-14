@@ -5,6 +5,16 @@ Format: tanggal · keputusan · alasan · dampak.
 
 ---
 
+### 2026-12-14 · Epic Landing (`/`): 7 bagian max-w-1200px, neraca interaktif `simulate()`, animasi sensor 2 tingkat, & bebas hydration #418
+- **Keputusan**:
+  1. Landing `/` disusun ulang dari dasar `7342cfa` menjadi tepat **7 bagian** dalam grid 12 kolom `max-w-[1200px]` bergantian (`5+7` Hero + 1 baris alur anchor → `5+7` Kenalan tokoh → `12` `01` 24 sel → `4+8` `02` Neraca interaktif → `12` `03` Satu perubahan kecil → `7+5` `04` Scan wajah 10 dtk & bising 5 dtk → `4+8` FAQ + CTA akhir `Stage` lebar penuh tanpa tokoh). Tinggi `1440px` tercatat `5997px` (`+380px` dari `7342cfa`, aman di bawah batas `+1200px`).
+  2. `EnergyBalance.tsx` memakai acuan hari kerja menengah (`34%`, `Mulai lelah`) dan menjalankan `simulate()`/`applyWhatIf()` nyata saat hover/ketuk/fokus tiap faktor, sehingga keempat penguras turun nyata (`-20`, `-11`, `-10`, `-4`) dan keempat pengisi naik nyata (`+15`, `+8`, `+22`, `+1`) dengan semua teks rata kiri `≥ 14px`.
+  3. `SensorFlowStage.tsx` (dirancang untuk dipakai ulang di `/privacy` pada Halaman 5) memakai susunan 2 tingkat di atas `Stage` (wajah titik bit LED + sweep pindai & 12 bar bising di atas → batas putus merah + jalur `angka saja ↓` di tengah → kotak `Saran AI` di bawah), diputar otomatis sekali saat masuk viewport + tombol `"Putar ulang"`.
+  4. `LandingHero.tsx` merender `targetPct` (`4%`) langsung sejak SSR tanpa `useState(Boolean(reduced))` untuk menghilangkan React hydration mismatch `#418` saat `prefers-reduced-motion: reduce`, sambil mempertahankan `RollingNumber` live setiap kali penanda kopi digeser atau `"Tanpa kopi"` diklik.
+  5. **Bukti kinerja G6**: uji Chrome CDP dengan `Emulation.setCPUThrottlingRate({ rate: 4 })` mencatat **`88.9 fps`** (jauh di atas target `≥ 50 fps`) berkat jeda `IntersectionObserver` offscreen di `Character.tsx` dan `Battery24.tsx`.
+- **Alasan**: Menjawab seluruh 5 keluhan pemilik proyek (halaman kosong/sempit, info kurang, grid kartu slop E3b, teks rata kanan di neraca, tokoh berlebihan) sambil memenuhi G1–G7 dan audit `unslop` + `web-design-guidelines`.
+- **Dampak**: 127/127 test, `tsc --noEmit`, `eslint`, `next build` (23/23 rute), dan `consoleErrors: []` semuanya hijau; media bukti tersimpan di `docs/epics/EPIC/landing/`.
+
 ### 2026-12-14 · Epic Global (G1–G7): transisi `<ViewTransition>` native, isolasi tema radial, tokoh tunggal hemat, & jeda offscreen
 - **Keputusan**:
   1. **Isolasi View Transition Tema vs Rute (G1 & G7)**: `applyThemeToDocument` memasang atribut sementara `html[data-vt-theme="1"]` selama durasi transisi radial clip-path (520ms dari titik klik `ThemeToggleButton`), dan melepasnya saat `vt.finished`. Aturan CSS `::view-transition-new(root)` radial hanya aktif saat `data-vt-theme="1"`, sedangkan rute React `<ViewTransition>` memakai `html:not([data-vt-theme="1"])` sehingga keduanya tidak pernah bentrok. `ThemeToggleButton` memakai `useSyncExternalStore` terhadap `data-theme` DOM agar bebas hydration mismatch dan mengirim koordinat klik `(e.clientX, e.clientY)` secara langsung.

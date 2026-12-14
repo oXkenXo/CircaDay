@@ -55,7 +55,7 @@ export function LandingTopBar() {
           className="flex items-center gap-4 sm:gap-6"
         >
           <a
-            href="#cara-pakai"
+            href="#cara-kerja"
             className="hidden sm:inline-flex items-center min-h-11 text-[15px] text-ink-2 hover:text-ink no-underline transition-colors"
           >
             Cara kerja
