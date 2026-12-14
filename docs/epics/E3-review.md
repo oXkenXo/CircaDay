@@ -55,3 +55,4 @@ Pengujian otomatis: `npx vitest run` **127/127** (termasuk uji `LandingHero`), `
 8. **[Diperbaiki]** Label diagram privasi & catatan kopi di v1 memakai `13px` → seluruhnya dinaikkan ke `15px`/`14px` (`report.json` `minFont: 14`).
 9. **[Tercatat untuk review besok]** Pada `1440-malam.png`, panggung gelap duduk di atas latar malam gelap (`bg`) dengan batas `stage-edge` tipis; keterbacaan baik namun kontras bingkai luar panggung di tema malam bisa dicek lagi di E8.
 10. **[Tercatat untuk review besok]** Pengukuran skor Lighthouse mobile (`Performance ≥ 95`, `Accessibility ≥ 95`) dijadwalkan di putaran audit akhir E8.
+

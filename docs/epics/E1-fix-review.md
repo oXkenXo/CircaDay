@@ -44,3 +44,4 @@
 10. Kartu 6+6 tidak rata bawah → **Diperbaiki** (`items-stretch` + `flex-1`).
 
 **Sisa minor jujur**: di `360-gimana.png`, pil `13.00` dan `22.00` yang digeser tipis ke kanan/kiri untuk menjaga ≤ 2 baris memiliki garis putus-putus lurus di atas posisi pil yang digeser (bukan belokan 90°); fungsionalitas seret & snap 15 menit tetap presisi di jam aslinya.
+

@@ -25,3 +25,4 @@
 1. Buka `/recovery` di 1440/1024/768/375/360 + malam + reduced motion: meter 10 sel + 3 sesi + strip suara latar muat rapi tanpa overflow.
 2. Klik `"Mulai"` pada protokol → muncul modal privasi FR-10 → klik `"Pakai tanpa kamera"` → masuk layar penuh `100svh` sesi berjalan → selesaikan / lihat layar akhir `M9`.
 3. Di `/hari-ini`, buka `"Scan lelah"` dan `"Cek bising"` → cek modal privasi + mode manual + transisi halus tanpa error konsol.
+

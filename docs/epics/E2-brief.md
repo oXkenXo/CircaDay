@@ -25,3 +25,4 @@
   2. Aktifkan `Gimana kalau` → seret pil kopi ke `13.00` → cek headline berganti & tombol `Kembalikan` mengembalikan tanpa menimpa data asli.
   3. Tambah kopi 1 ketukan via `Tambah cepat` → muncul di daftar & langsung memperbarui baterai.
   4. Tambah 2 tugas di `Jadwal hari ini` → tombol `Atur jadwal otomatis` baru muncul (K7).
+

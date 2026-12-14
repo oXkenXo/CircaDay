@@ -70,3 +70,4 @@ Pengujian otomatis: `npx vitest run` **127/127**, `npx tsc --noEmit` 0 error, `n
 8. **[Diperbaiki]** Tanda koma/titik di `Kalimat hari ini` berjarak dari `ValueToken` dan bisa terpisah di baris baru → dibungkus `whitespace-nowrap` bersama token (`TodaySentencePanel.tsx`).
 9. **[Tercatat untuk review besok]** Pada layar 360px sangat sempit, tombol `Gimana kalau` dan `Pilih skenario ▾` masih membungkus 2 baris karena panjang teks tombol + padding 16px (tetap terbaca rapi & target sentuh 44px terjaga).
 10. **[Tercatat untuk review besok]** `DetailSheet` & `CheckinSheet` memakai `Sheet` dasar dari E1; pemolesan visual tombol segmen `CheckinSheet` memakai `SegmentedControl` bisa diselaraskan di putaran polesan akhir E8.
+

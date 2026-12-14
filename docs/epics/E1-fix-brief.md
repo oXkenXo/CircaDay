@@ -23,3 +23,4 @@
   2. Klik strip tugas pada skala jam → muncul penjelasan tugas & jamnya.
   3. Uji 360px mode `Gimana kalau` (4 pil) → cek tepat ≤ 2 baris & nol tumpuk.
   4. Ukur FPS kanvas 600 bit & CSS bit LED di Chrome CDP + verifikasi keyboard `ArrowLeft`/`Shift+ArrowLeft`/`Home`.
+

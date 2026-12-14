@@ -32,3 +32,4 @@
 1. Pengunjung membuka `/?tentang=1` di `1440×900`, `1024×768`, `375×812`, `360×800`: instrumen & CTA terlihat tanpa scroll, `overflow <= 0`, `minFont >= 14`.
 2. Seret penanda kopi dari `16.00` ke `13.00` atau klik `"Tanpa kopi"`: angka naik real-time, sel membaik bergaris putus, `"Coba geser"` hilang, baris delta muncul.
 3. Scroll ke Bagian 2–6: tiap bagian memiliki ritme visual berbeda, tidak ada tabrakan label anotasi atau diagram privasi, tokoh berdiri rapi di atas bukit penutup.
+
