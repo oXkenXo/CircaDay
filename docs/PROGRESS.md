@@ -3,51 +3,87 @@
 Diperbarui di akhir setiap sesi kerja (manusia atau AI). Urutan: status ringkas → checklist FR → log harian (terbaru di atas).
 
 ## Status ringkas
-- **Hari ini**: H1–H2 (14 Des 2026)
-- **Fase**: Seluruh backend F0–F11 + integration test 10/10 API route & middleware selesai (`npx vitest run` 107/107, `tsc --noEmit` bersih, `eslint` bersih, `npm run build` sukses, 0 secret di `.next/static`)
-- **Next step**: Setup Supabase (`schema.sql`, matikan Confirm email, buat akun admin & `demo_admin`, isi `.env.local`), generate `database.types.ts`, jalankan uji manual BACKEND.md 15; lalu serahkan ke tim/sesi Frontend & ML
+- **Hari ini**: H2 (14 Des 2026)
+- **Fase**: Backend (F0–F11 + tugas BE kecil FE6 & FE9) dan seluruh Frontend (FE0–FE11) selesai dibangun, diaudit (`web-design-guidelines` + `unslop` + `DESIGN.md` 11 + `FRONTEND.md` 19), dan terverifikasi (`npx vitest run` 124/124 di 11 file test termasuk jsdom React component test, `tsc --noEmit` 0 error, `eslint` 0 error/warning, `npm run build` 22/22 rute, HTTP live `next start` 200/307 sukses, 0 hex di `src/components/**`, 0 `dangerouslySetInnerHTML`, 0 secret di `.next/static`)
+- **Next step**: (1) Unduh & letakkan file MediaPipe di `public/mediapipe/` bila ingin uji kamera live (lihat daftar file resmi pada laporan akhir); (2) jalankan uji visual browser 360/768/1024/1440px + Lighthouse mobile (Chrome remote debugging belum aktif di sesi ini); (3) setup Supabase (`schema.sql` + `.env.local`) dan jalankan uji manual BACKEND.md 15 & demo juri README 12.2 untuk mencentang checklist FR
+- **Tugas BE kecil yang tertunda**: Selesai (`POST /api/auth/demo` mereset sandi & `full_name` juri via `auth.admin.updateUserById`; `middleware.ts` mengalihkan `/` → `/hari-ini` 307 jika cookie `cd_seen=1` tanpa `?tentang=1`, keduanya lulus unit test & HTTP live)
 - **Blocker**: –
 
 ## Checklist FR (centang = lulus kriteria penerimaan README bagian 7)
 
 ### P0
-- [ ] FR-01 Mode Tamu (H1)
-- [ ] FR-02 Registrasi & Login (H3) — client Supabase siap, halaman `/auth` & uji Supabase belum
-- [ ] FR-03 RBAC (H3) — middleware + `requireRole` + RLS siap, halaman `/admin` & uji RLS belum
-- [ ] FR-04 Akun Demo Juri (H3) — `POST /api/auth/demo` + proteksi `READ_ONLY` siap, tombol UI & uji live belum
-- [ ] FR-05 Check-in Rutinitas (H1) — skema Zod siap, form UI belum
-- [ ] FR-06 Pencatat Kafein (H1) — skema Zod & seed CMS siap, UI belum
-- [ ] FR-07 Manajemen Tugas (H1) — skema Zod siap, UI belum
-- [ ] FR-10 Modal Izin Transparan (H2)
-- [ ] FR-11 Scan Kelelahan 10 Detik (H2)
-- [ ] FR-13 Pemulihan Terpandu 30 Detik (H2)
-- [ ] FR-14 Cek Kebisingan 5 Detik (H2)
-- [ ] FR-15 Mode Tanpa Sensor (H2)
-- [ ] FR-20 Grafik Baterai 24 Jam (H1) — engine + test sudah ada, grafik belum
-- [ ] FR-21 Zona, Batas Kopi, Skor Tidur (H1)
-- [ ] FR-22 Simulator What-If (H1) — `applyWhatIf` sudah ada, UI belum
-- [ ] FR-23 Preset Skenario 1-Klik (H1) — seed + `GET /api/cms/public` siap, UI belum
-- [ ] FR-25 AI Auto-Scheduler (H3) — `POST /api/ai/schedule` + fallback + test siap, UI belum
-- [ ] FR-26 AI Sintesis Multimodal (H3) — `POST /api/ai/insight` + fallback + test siap, UI belum
-- [ ] FR-28 Fallback Lokal Otomatis (H3) — 3 fallback + pipeline + test siap, UI badge & uji live belum
-- [ ] FR-29 Gateway AI Aman (H3) — rate limit 429, Zod, server-only, 0 secret di bundle siap, uji live belum
-- [ ] FR-31 Dashboard Analitik 7 Hari (H3)
-- [ ] FR-32 Mode Demo 1-Klik & Reset (H1)
-- [ ] FR-37 Wellbeing CMS (H3) — `GET /api/cms/public` + `/api/admin/cms/[resource]` siap, UI admin belum
-- [ ] FR-39 Log Telemetri AI (H3) — `logAi()` + `GET /api/admin/logs` siap, UI tabel admin belum
-- [ ] FR-41 Badge Status Sistem (H4)
-- [ ] FR-42 Kontrol Hapus Data (H3) — `DELETE /api/user/data` siap, UI `/settings` & uji live belum
-- [ ] FR-43 Disclaimer & Halaman Privasi (H4)
+- [ ] FR-01 Mode Tamu (H1) — Zustand persist + landing `/` + simulator `/hari-ini` + HTTP 200 siap, belum diuji manual di browser
+- [ ] FR-02 Registrasi & Login (H3) — client Supabase + `/auth` + edit akun 8.6.1 siap, belum diuji manual dengan Supabase live
+- [ ] FR-03 RBAC (H3) — middleware (307 `/admin`→`/auth` terverifikasi live) + `requireRole` + RLS + `/admin` siap, belum diuji manual dengan Supabase live
+- [ ] FR-04 Akun Demo Juri (H3) — `POST /api/auth/demo` (termasuk reset sandi & `full_name` via `updateUserById`, lulus unit test) + `/auth` + `/admin` + tampilan read-only akun juri di `/settings` (lulus jsdom test 0 input) siap, belum diuji manual dengan Supabase live
+- [ ] FR-05 Check-in Rutinitas (H1) — `CheckinSheet` + Zod siap, tunggu uji browser
+- [ ] FR-06 Pencatat Kafein (H1) — `CaffeineSection` combobox + isi sendiri siap, tunggu uji browser
+- [ ] FR-07 Manajemen Tugas (H1) — `TaskListPanel` CRUD + centang + peringatan zona Kehabisan siap, tunggu uji browser
+- [ ] FR-10 Modal Izin Transparan (H2) — `PrivacyConsentView` sebelum `getUserMedia` siap, tunggu uji browser
+- [ ] FR-11 Scan Kelelahan 10 Detik (H2) — `FatigueScanDialog` (MediaPipe lazy + `track.stop()`) siap, butuh aset `/public/mediapipe` & uji perangkat
+- [ ] FR-13 Pemulihan Terpandu 30 Detik (H2) — `/recovery` verifikasi kamera/mic/timer + batas 40% siap, tunggu uji perangkat
+- [ ] FR-14 Cek Kebisingan 5 Detik (H2) — `NoiseCheckDialog` Web Audio dBFS siap, tunggu uji perangkat
+- [ ] FR-15 Mode Tanpa Sensor (H2) — slider manual, pilih bising manual, pemulihan timer siap, tunggu uji browser
+- [ ] FR-20 Grafik Baterai 24 Jam (H1) — engine + `Battery24` + `Character` + test siap, tunggu uji visual browser
+- [ ] FR-21 Zona, Batas Kopi, Skor Tidur (H1) — penanda baterai + `DetailSheet` siap, tunggu uji visual
+- [ ] FR-22 Simulator What-If (H1) — `WhatIfPanel` 3 slider + headline banding + sel putus-putus siap, tunggu uji browser
+- [ ] FR-23 Preset Skenario 1-Klik (H1) — dropdown skenario + `GET /api/cms/public` + fallback lokal siap, tunggu uji browser
+- [ ] FR-25 AI Auto-Scheduler (H3) — `POST /api/ai/schedule` + `TaskListPanel` + batalkan susunan siap, tunggu uji live
+- [ ] FR-26 AI Sintesis Multimodal (H3) — `POST /api/ai/insight` + `InsightPanel` + tombol aksi siap, tunggu uji live
+- [ ] FR-28 Fallback Lokal Otomatis (H3) — fallback server & klien + label “Saran lokal” siap, tunggu uji live
+- [ ] FR-29 Gateway AI Aman (H3) — rate limit 429 + countdown 60d + 0 secret di bundle siap, tunggu uji live
+- [ ] FR-31 Dashboard Analitik 7 Hari (H3) — `/history` `TrendChart` lazy + heat map 7×24 + faktor dominan siap, tunggu uji browser
+- [ ] FR-32 Mode Demo 1-Klik & Reset (H1) — `generateDemoSeed` deterministik + dialog konfirmasi + pita reset siap, tunggu uji browser
+- [ ] FR-37 Wellbeing CMS (H3) — API + `/admin` tab Konten (4 sub-tab + toggle non-optimistis) siap, tunggu uji live
+- [ ] FR-39 Log Telemetri AI (H3) — API + `/admin` tab Log AI berfilter & paginasi siap, tunggu uji live
+- [ ] FR-41 Badge Status Sistem (H4) — footer status diam di `AppShell` siap, tunggu uji browser
+- [ ] FR-42 Kontrol Hapus Data (H3) — `DELETE /api/user/data` + `/settings` dialog konfirmasi `HAPUS` siap, tunggu uji live
+- [ ] FR-43 Disclaimer & Halaman Privasi (H4) — footer disclaimer + modal izin + `/privacy` siap, tunggu uji browser
 
 ### P1
-- [ ] FR-08 Micro-Journal (Zod siap) · [ ] FR-09 Profil Biologis · [ ] FR-12 Overlay Landmark · [ ] FR-16 Latihan Napas
-- [ ] FR-17 Ambient Sound · [ ] FR-19 Panel Debug · [ ] FR-24 Rincian Faktor · [ ] FR-27 Pola Mingguan (API + fallback siap)
-- [ ] FR-30 Riwayat & Arsip (API siap) · [ ] FR-33 Ekspor CSV · [ ] FR-38 Konstanta Mesin (API + validasi siap) · [ ] FR-45 Cloud Sync (API last-write-wins siap)
+- [ ] FR-08 Micro-Journal (UI + opt-in siap) · [ ] FR-09 Profil Biologis (UI `/settings` siap) · [ ] FR-12 Overlay Landmark (canvas + sembunyikan video siap) · [ ] FR-16 Latihan Napas (lingkaran napas `/recovery` siap)
+- [ ] FR-17 Ambient Sound (`AmbientPlayer` Web Audio siap) · [ ] FR-19 Panel Debug (`DebugPanel` `?debug=1` siap) · [ ] FR-24 Rincian Faktor (tooltip + `DetailSheet` siap) · [ ] FR-27 Pola Mingguan (API + `/history` siap)
+- [ ] FR-30 Riwayat & Arsip (API + `/history` + sheet detail siap) · [ ] FR-33 Ekspor CSV (unduh CSV di `/history` siap) · [ ] FR-38 Konstanta Mesin (API + `/admin` + pratinjau `MiniBattery` siap) · [ ] FR-45 Cloud Sync (API + sync saat login & `/settings` siap)
 
 ### P2
-- [ ] FR-18 Dikte Suara · [ ] FR-34 Ekspor PDF · [ ] FR-35 Tema Adaptif · [ ] FR-36 Notifikasi · [ ] FR-40 Audit Log & Users (API siap) · [ ] FR-44 PWA
+- [ ] FR-18 Dikte Suara · [ ] FR-34 Ekspor PDF · [ ] FR-35 Tema Adaptif (token gelap + `theme-init.js` + `/settings` siap) · [ ] FR-36 Notifikasi (sakelar `/settings` bila didukung) · [ ] FR-40 Audit Log & Users (API + `/admin` siap) · [ ] FR-44 PWA
 
 ## Log harian
+
+### 2026-12-14 (H2) — Penyelesaian FE6–FE11: Landing `/`, Edit Akun 8.6.1, Middleware `cd_seen`, OG Image, Audit & Component Tests (Antigravity / Gemini)
+- **Dikerjakan**:
+  - **FE6**: Implementasi penuh panel Edit Akun (`FRONTEND.md` 8.6.1) di `AccountPanel.tsx` & `src/lib/schemas/account.ts` (tamu edit nama lokal, pengguna login edit nama sebaris optimistis + ubah kata sandi di Sheet + aturan live + kunci 5× salah, `demo_admin` read-only tanpa input di DOM); pembaruan backend `POST /api/auth/demo` untuk memulihkan kata sandi & `full_name` (`"Juri CircaDay"`) via `auth.admin.updateUserById` sebelum login (+ unit test di `routes.test.ts`).
+  - **FE7–FE8**: Kolom pertama sticky pada tabel mobile `AdminClient.tsx` (`FRONTEND.md` 8.9); shared element transition (`LayoutGroup` + `motion.div layoutId`) dari `MiniBattery` arsip ke `Battery24` detail di `HistoryClient.tsx` (`FRONTEND.md` 2.1).
+  - **FE9**: Halaman Landing Server Component `/` (`FRONTEND.md` 8.0) dengan `LandingTopBar`, `LandingHero` (baterai hidup 24 sel + slider kopi terakhir + tombol `Tanpa kopi` + animasi masuk & odometer 100%→4% + cookie `cd_seen=1`), `AnnotatedBattery` (SVG teknis + legenda rentang angka), panel Menguras vs Mengisi dari `DEFAULT_CONSTANTS`, perbandingan `Gimana kalau` dari mesin saat build, `PrivacyDiagram`, penutup `LandscapeBackdrop`, dan footer satu baris. Menambahkan pengalihan `/` → `/hari-ini` (307) berbasis cookie `cd_seen=1` (kecuali `?tentang=1`) di `src/middleware.ts` (+ 2 unit test) dan `src/app/opengraph-image.tsx` (`1200×630`).
+  - **FE10–FE11**: Sinkronisasi `<meta name="theme-color">` di `public/theme-init.js`, penambahan 5 tes komponen React `jsdom` (`src/components/components.test.tsx`: `Battery24` roving tabindex, `Button` loading, `AccountPanel` `demo_admin` 0 input & edit nama tamu, `LandingHero` live toggle), audit `web-design-guidelines` + `unslop` (menambah `color-scheme: light/dark`, `touch-action: manipulation`, dan `overscroll-behavior: none` untuk pointer halus di `globals.css`; `metadataBase` di `layout.tsx`), serta uji HTTP live pada server produksi `next start`.
+- **File utama**: `src/app/page.tsx`, `src/app/opengraph-image.tsx`, `src/app/hari-ini/page.tsx`, `src/components/landing/*`, `src/components/settings/AccountPanel.tsx`, `src/lib/schemas/account.ts`, `src/app/api/auth/demo/route.ts`, `src/middleware.ts`, `src/middleware.test.ts`, `src/components/components.test.tsx`, `src/app/globals.css`, `public/theme-init.js`.
+- **Hasil uji**:
+  - `npx vitest run`: **124/124 lulus** (11 file test: 21 engine, 6 middleware, 4 env, 13 utils, 11 schemas, 31 fallback, 8 pipeline, 7 auth/data, 8 API routes, 10 frontend/schemas, 5 React jsdom components).
+  - `npx tsc --noEmit`: lulus (0 error).
+  - `npm run lint`: lulus (0 error, 0 warning).
+  - `npm run build`: lulus (22/22 rute termasuk `/` dan `/opengraph-image`).
+  - Audit statis: 0 hex di `src/components/**`, 0 `dangerouslySetInnerHTML`, 0 pola slop (`animate-pulse`, `backdrop-blur`, gradient, emoji, `!`), 0 secret di `.next/static`.
+  - Uji HTTP live (`next start`): seluruh 9 rute + `/opengraph-image` + `/icon.svg` mengembalikan **200**, `/` dengan `Cookie: cd_seen=1` mengembalikan **307 → `/hari-ini`**, `/?tentang=1` dengan `cd_seen=1` mengembalikan **200**, `/admin` tanpa login mengembalikan **307 → `/auth`**.
+- **Masalah / Tertunda**: Pemeriksaan visual Chrome DevTools & Lighthouse mobile belum dijalankan otomatis karena remote debugging Chrome (`DevToolsActivePort`) belum aktif di mesin lokal; aset MediaPipe (`public/mediapipe/`) menunggu konfirmasi unduh dari pengguna; uji end-to-end Supabase menunggu `.env.local` & `schema.sql`.
+- **Next step**: Jalankan `npm run dev` dan cek visual 360/768/1024/1440px + Lighthouse mobile; konfirmasi unduh aset MediaPipe bila diperlukan; setup Supabase live dan centang FR yang lulus uji manual.
+
+### 2026-12-14 (H2) — Implementasi penuh Frontend sesuai DESIGN.md & FRONTEND.md (Antigravity / Gemini)
+- **Dikerjakan**:
+  - **Sistem desain & kerangka**: Token siang/malam + token gerak + grid titik pita hero di `src/app/globals.css`, font Gabarito & Lexend (`next/font/google`) + skrip tema blocking `public/theme-init.js` (tanpa `dangerouslySetInnerHTML`) di `src/app/layout.tsx`, `src/app/icon.svg`, `AppShell` (top bar sticky 64px, bottom nav mobile 4 item, footer status FR-41 & disclaimer FR-43, dialog Mode Demo, panel `?debug=1`), komponen UI berbasis Radix (`Button`, `Panel`, `Sheet`, `Slider`, `TimeInput`, `SourceLabel`, `ToastHost`, `RollingNumber`, `LandscapeBackdrop`).
+  - **State, adapter, AI & sensor**: 6 store Zustand (`dayStore`, `taskStore`, `profileStore`, `cmsStore`, `statusStore`, `uiStore`), `toEngineInput.ts`, `format.ts`, `lib/cms/fallback.ts`, `lib/demo/seed.ts` (deterministik mulberry32), `lib/ai/client.ts` (cache 10 menit + fallback lokal), serta modul sensor `mediaStream.ts`, `noise.ts`, `fatigue.ts`, `recoveryVerify.ts`.
+  - **Seluruh 7 halaman + 404/error**:
+    - `/` (`TodayClient`): pita hero, `Character` SVG (mata mengikuti kursor desktop), `Battery24` (roving tabindex, tooltip instan, penanda, legenda, ringkasan teks + tabel `sr-only`), `WhatIfPanel` (3 slider + headline berganti), dropdown preset 1-klik, `CheckinSheet`, `CaffeineSection` (combobox + isi sendiri), `TaskListPanel` (+ auto-schedule & batal), `InsightPanel`, `DetailSheet`, dialog `FatigueScanDialog` & `NoiseCheckDialog`.
+    - `/recovery`: protokol aktif CMS, modal privasi FR-10, sesi layar penuh 100svh (kamera/mic/lingkaran napas/timer), batas harian 40%, `AmbientPlayer` Web Audio.
+    - `/history`: grafik tren Recharts dimuat lazy, heat map 7×24, pola mingguan AI, arsip `MiniBattery` + detail sheet, ekspor CSV.
+    - `/settings`: profil biologis, sakelar jurnal AI, tema siang/malam/otomatis, notifikasi, sinkronisasi akun, hapus permanen (`HAPUS`).
+    - `/privacy`: halaman bacaan 680px disclaimer & tabel aliran data.
+    - `/auth`: masuk/daftar + sync data tamu + “Masuk sebagai juri” + `LandscapeBackdrop`.
+    - `/admin`: 4 tab (Konten CMS non-optimistis, Konstanta mesin + pratinjau `MiniBattery`, Log AI berfilter, Pengguna & statistik anonim), pita mode juri.
+    - `not-found.tsx` & `error.tsx`.
+- **File utama**: `src/app/{layout,globals.css,page,not-found,error,icon.svg}`, `src/app/{recovery,history,settings,privacy,auth,admin}/page.tsx`, `src/components/{ui,shell,battery,today,sensors,recovery,history,settings,auth,admin}/*`, `src/lib/{format,adapters,cms,demo,stores,sensors,hooks,ai/client}.ts`, `src/lib/frontend.test.ts`, `public/theme-init.js`.
+- **Hasil uji**: `npx vitest run` lulus **115/115** (10 file test); `npx tsc --noEmit` lulus (0 error); `npm run lint` lulus (0 error, 0 warning); `npm run build` sukses (seluruh 7 halaman + 10 API route + middleware); audit 0 hex di `src/components/**`, 0 `dangerouslySetInnerHTML`, 0 secret di `.next/static`.
+- **Masalah**: Aset file model MediaPipe (`/public/mediapipe/wasm` & `face_landmarker.task`) belum diletakkan (saat ini otomatis jatuh ke mode manual mulus bila belum ada); perlu uji visual langsung di browser 360–1440px.
+- **Next step**: Uji visual di browser (`npm run dev`), tambah aset MediaPipe bila dipakai, setup Supabase live, dan jalankan uji manual untuk mencentang checklist FR.
 
 ### 2026-12-14 (H2) — Arah desain dikunci; DESIGN.md & FRONTEND.md ditulis (Claude)
 - **Dikerjakan**: Eksplorasi desain lewat 3 putaran Stitch, lalu dikunci. Ditulis `DESIGN.md` (token warna siang/malam + kontras WCAG, tipografi Gabarito/Lexend, bentuk, pembatas pita hero + panel, tokoh baterai, komponen, bahasa & kamus istilah) dan `FRONTEND.md` (20 aturan animasi, 20 indikator slop, 10 aturan UI, 20 tips, prinsip psikologi pakai/larang, desain semua halaman, Battery24, keadaan, store & adapter, AI, sensor, demo, tema malam, a11y, performa, test, urutan kerja). `AGENTS.md` ditambah daftar skill desain + aturan pasang.

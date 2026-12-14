@@ -5,6 +5,34 @@ Format: tanggal · keputusan · alasan · dampak.
 
 ---
 
+### 2026-12-14 · Detail implementasi FE6–FE11 (OG image, jsdom test, audit web-design-guidelines)
+- **Keputusan**:
+  1. `src/app/opengraph-image.tsx` memakai nilai hex token `DESIGN.md` secara eksplisit karena Satori (`next/og`) tidak mengevaluasi CSS custom properties (`var(--...)`); aturan tanpa hex tetap dipatuhi 100% di seluruh `src/components/**`.
+  2. `src/app/layout.tsx` menyetel `metadataBase` dari `process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"` agar URL Open Graph terselesaikan bersih tanpa peringatan build.
+  3. Tes komponen React di `src/components/components.test.tsx` memakai `@testing-library/react` + `jsdom` dengan assertion Vitest bawaan tanpa `@testing-library/jest-dom@8` (karena `@testing-library/jest-dom@8` mensyaratkan Vitest ≥ 5 sementara proyek memakai Vitest v3).
+  4. Menambahkan `color-scheme: light / dark`, `touch-action: manipulation` pada kontrol interaktif, serta `overscroll-behavior: none` untuk `@media (pointer: fine)` di `src/app/globals.css` dari audit `web-design-guidelines`.
+- **Alasan**: Menjaga build & tes hijau bersih di Next.js 16 + Vitest 3 serta mematuhi panduan aksesibilitas dan interaksi browser modern.
+- **Dampak**: 124/124 tes lulus, `next build` 22/22 rute tanpa peringatan `metadataBase`, dan audit anti-slop bersih.
+
+### 2026-12-14 · Detail implementasi frontend (skrip tema, prerender Cache Components, ESLint)
+- **Keputusan**:
+  1. Skrip tema gelap blocking di `<head>` (`FRONTEND.md` 4 no. 3 & 14) dimuat dari file statis `public/theme-init.js` via `<script src="/theme-init.js" />` agar tidak memakai `dangerouslySetInnerHTML` (aturan keras `AGENTS.md`).
+  2. Tanggal WIB harian di komponen klien dibaca lewat hook `useTodayIsoWib()` berbasis `useSyncExternalStore` (`src/lib/hooks/useClientClock.ts`) agar prerender Next.js 16 `cacheComponents` tidak gagal akibat `new Date()` saat SSR.
+  3. Menambahkan `.agents/**` ke `globalIgnores` di `eslint.config.mjs` agar skrip internal skill desain pihak ketiga tidak ikut di-lint.
+  4. Ikon penanda HP off di `Battery24` memakai `Moon` dari `lucide-react` (karena `SmartphoneOff` tidak diekspor pada versi `lucide-react` terpasang; `Moon` termasuk daftar ikon `DESIGN.md` bagian 6).
+- **Alasan**: Memenuhi aturan keras tanpa `dangerouslySetInnerHTML`, menjaga `npm run build` dan `npm run lint` bersih 100%, serta menjaga token & ikon sesuai `DESIGN.md`.
+- **Dampak**: Seluruh halaman frontend + 10 API route lulus `next build`, `tsc --noEmit`, `eslint`, dan 115/115 Vitest.
+
+### 2026-12-14 · Landing page di `/`, simulator pindah ke `/hari-ini` (menyimpang dari README 12.1)
+- **Keputusan**: `/` menjadi landing page dengan hero berisi baterai 24 sel yang hidup (mesin asli + satu slider kopi). Simulator pindah ke `/hari-ini`. Pengunjung yang sudah pernah membuka simulator (cookie `cd_seen=1`) dialihkan dari `/` ke `/hari-ini` oleh middleware. Rincian di FRONTEND.md 8.0 dan bagian 7.
+- **Alasan**: Permintaan pengguna (tim) untuk landing page yang kuat secara visual (penilaian UI/UX 25% + Best Visual Aesthetics). Hero interaktif menjaga tujuan README 12.2: juri tetap langsung mencoba simulasi tanpa login, tanpa harus klik dulu.
+- **Dampak**: Skenario demo 0:00 menjadi "buka URL → geser slider kopi di hero → Buka simulator". Tautan internal "Hari ini" menuju `/hari-ini`. `middleware.ts` (BE) perlu aturan pengalihan `/` → `/hari-ini` berbasis cookie; matcher middleware harus mencakup `/`.
+
+### 2026-12-14 · Edit akun: nama panggilan & ubah kata sandi (tambahan di luar PRD)
+- **Keputusan**: Panel "Akun" di `/settings` mendapat edit nama panggilan (`profiles.full_name`, kolom sudah ada) dan ubah kata sandi (`supabase.auth.updateUser` dari browser, verifikasi kata sandi lama lewat `signInWithPassword`). Tidak ada ganti email, foto profil, atau halaman `/profile`. Rincian di FRONTEND.md 8.6.1.
+- **Alasan**: Pengguna yang login butuh kontrol dasar atas akunnya; tanpa perubahan schema dan tanpa endpoint baru. Ganti email ditolak karena konfirmasi email dimatikan (FR-02) dan menambah alur rawan error.
+- **Dampak**: (1) `src/lib/schemas/account.ts` baru (klien). (2) **BE**: `POST /api/auth/demo` harus mengembalikan kata sandi & `full_name` akun juri ke nilai env sebelum login, karena juri bisa memanggil `updateUser` dari DevTools. (3) Supabase Auth: minimum password length = 8.
+
 ### 2026-12-14 · Arah desain dikunci (DESIGN.md & FRONTEND.md)
 - **Keputusan**:
   1. Konsep visual: satu **baterai mendatar 24 sel** (satu sel per jam) + tokoh baterai bergaris sederhana sebagai identitas. Dipilih setelah 3 putaran Stitch; arah "dashboard", maskot stiker, cuaca, dan pastel warna-warni ditolak (terlalu kaku / slop / terlalu ramai).
