@@ -422,6 +422,16 @@ export function WorkModeBar() {
           ? `Cek berikutnya ${formatClockFromMs(nextCheckAt)}`
           : "Tidak ada cek lagi";
 
+  const statusTextShort = checking
+    ? `Cek · ${checkSecondsLeft}d`
+    : paused
+      ? "Dijeda"
+      : waitingVisible
+        ? "Tertunda"
+        : nextCheckAt !== null
+          ? `Cek ${formatClockFromMs(nextCheckAt)}`
+          : "Selesai cek";
+
   return (
     <>
       <AnimatePresence initial={false}>
@@ -482,8 +492,14 @@ export function WorkModeBar() {
                 />
                 <span className="font-medium whitespace-nowrap">Mode kerja</span>
                 <span className="text-on-stage-2 tabular truncate" aria-live="polite">
-                  {statusText}
-                  {endsAt !== null ? ` · sisa ${formatRemainingMinutes(remainingMs)}` : ""}
+                  <span className="sm:hidden">
+                    {statusTextShort}
+                    {endsAt !== null ? ` · ${formatRemainingMinutes(remainingMs)}` : ""}
+                  </span>
+                  <span className="hidden sm:inline">
+                    {statusText}
+                    {endsAt !== null ? ` · sisa ${formatRemainingMinutes(remainingMs)}` : ""}
+                  </span>
                 </span>
                 {lastResult && !checking ? (
                   <span className="text-on-stage-2 truncate hidden md:inline">· {lastResult}</span>
@@ -496,7 +512,7 @@ export function WorkModeBar() {
                   aria-label={paused ? "Lanjutkan Mode kerja" : "Jeda Mode kerja"}
                   title={paused ? "Lanjutkan" : "Jeda"}
                   onClick={togglePause}
-                  className="btn-press inline-flex items-center justify-center w-10 h-10 rounded-full border border-stage-line hover:border-on-stage-2 cursor-pointer"
+                  className="btn-press inline-flex items-center justify-center w-11 h-11 rounded-full border border-stage-line hover:border-on-stage-2 cursor-pointer"
                 >
                   {paused ? (
                     <Play size={17} strokeWidth={1.75} absoluteStrokeWidth aria-hidden="true" />
@@ -513,7 +529,7 @@ export function WorkModeBar() {
                       `Mode kerja dihentikan · ${checkCountRef.current} cek · kamera mati.`,
                     )
                   }
-                  className="btn-press inline-flex items-center justify-center w-10 h-10 rounded-full border border-accent text-accent hover:bg-accent/10 cursor-pointer"
+                  className="btn-press inline-flex items-center justify-center w-11 h-11 rounded-full border border-accent text-accent hover:bg-accent/10 cursor-pointer"
                 >
                   <Square size={15} strokeWidth={1.75} absoluteStrokeWidth aria-hidden="true" />
                 </button>

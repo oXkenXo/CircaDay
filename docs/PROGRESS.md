@@ -1,408 +1,726 @@
-# PROGRESS â€” memori proyek CircaDay
-
-Diperbarui di akhir setiap sesi kerja (manusia atau AI). Urutan: status ringkas â†’ checklist FR â†’ log harian (terbaru di atas).
-
-## Status ringkas
-- **Hari ini**: H2 (14 Des 2026)
-- **Fase**: Backend (F0–F11 + penguatan guard non-medis AI), aset & kalibrasi MediaPipe (`origin/mediapipe` digabung ke `fe/auto-malam`), rencana kafein harian (`caffeinePlan.ts`), serta Frontend `DESIGN.md` v2 + revisi bentuk tegas 4px (LANGKAH A `e61089f`, LANGKAH B `27551ce`, LANGKAH C `4aa64d1`) selesai dan terverifikasi.
-- **Next step**: (1) Lanjut LANGKAH D (`/settings`, `/auth`, `/privacy`, `404`) lalu LANGKAH E (`/admin`) setelah konfirmasi pemilik; (2) uji kamera & mikrofon live (aset MediaPipe di `public/mediapipe/` sudah tersedia) beserta kalibrasi `?debug=1`; (3) jalankan uji manual BACKEND.md 15 & demo juri README 12.2 untuk mencentang checklist FR.
-- **Tugas BE kecil yang tertunda**: Selesai (`POST /api/auth/demo` mereset sandi & `full_name` juri via `auth.admin.updateUserById`; `middleware.ts` mengalihkan `/` → `/hari-ini` 307 jika cookie `cd_seen=1` tanpa `?tentang=1`; guard non-medis `MEDICAL_CLAIM_DETECTED` aktif di semua endpoint AI).
-- **UI**: Branch `fe/auto-malam`: **LANGKAH A** (`e61089f`), **LANGKAH B (`/recovery`)** (`27551ce`), **LANGKAH C (`/history`)** (`4aa64d1`), **LANGKAH D (`/settings`, `/auth`, `/privacy`, `404`)**, dan **LANGKAH E (`/admin`)** selesai G0–G4 dalam 2 putaran; `origin/mediapipe` (`6adfd88`) sudah digabung bersih. Seluruh epic frontend LANGKAH A–E selesai; tersisa poles lintas halaman (E8).
-- **UI kode (dari review 14 Des)**: selesai — grid titik (`--dot`, `--color-dot`, `.hero-band-dots`) dihapus bersih di seluruh `src/**` (`0` referensi tersisa); pita hero memakai `band` polos.
-- **Blocker**: –
-
-## Checklist FR (centang = lulus kriteria penerimaan README bagian 7)
-
-### Modul 9
-- [x] FR-46 Onboarding 30 Detik — `OnboardingQuestions` + `OnboardingPreviewBattery` di dalam panggung, penyamaran tanpa angka energi (CDP lolos), "belum diisi" + nilai netral di Lihat detail, pita Data contoh di lewati/preset/demo — lulus kriteria README 7 (15 Des)
-
-### P0
-- [ ] FR-01 Mode Tamu (H1) â€” Zustand persist + landing `/` + simulator `/hari-ini` + HTTP 200 siap, belum diuji manual di browser
-- [ ] FR-02 Registrasi & Login (H3) â€” client Supabase + `/auth` + edit akun 8.6.1 siap, belum diuji manual dengan Supabase live
-- [ ] FR-03 RBAC (H3) â€” middleware (307 `/admin`â†’`/auth` terverifikasi live) + `requireRole` + RLS + `/admin` siap, belum diuji manual dengan Supabase live
-- [ ] FR-04 Akun Demo Juri (H3) â€” `POST /api/auth/demo` (termasuk reset sandi & `full_name` via `updateUserById`, lulus unit test) + `/auth` + `/admin` + tampilan read-only akun juri di `/settings` (lulus jsdom test 0 input) siap, belum diuji manual dengan Supabase live
-- [ ] FR-05 Check-in Rutinitas (H1) â€” `CheckinSheet` + Zod siap, tunggu uji browser
-- [ ] FR-06 Pencatat Kafein (H1) â€” `CaffeineSection` combobox + isi sendiri siap, tunggu uji browser
-- [ ] FR-07 Manajemen Tugas (H1) â€” `TaskListPanel` CRUD + centang + peringatan zona Kehabisan siap, tunggu uji browser
-- [ ] FR-10 Modal Izin Transparan (H2) â€” `PrivacyConsentView` sebelum `getUserMedia` siap, tunggu uji browser
-- [ ] FR-11 Scan Kelelahan 10 Detik (H2) â€” `FatigueScanDialog` (MediaPipe lazy + `track.stop()`) siap, butuh aset `/public/mediapipe` & uji perangkat
-- [ ] FR-13 Pemulihan Terpandu 30 Detik (H2) â€” `/recovery` verifikasi kamera/mic/timer + batas 40% siap, tunggu uji perangkat
-- [ ] FR-14 Cek Kebisingan 5 Detik (H2) â€” `NoiseCheckDialog` Web Audio dBFS siap, tunggu uji perangkat
-- [ ] FR-15 Mode Tanpa Sensor (H2) â€” slider manual, pilih bising manual, pemulihan timer siap, tunggu uji browser
-- [ ] FR-20 Grafik Baterai 24 Jam (H1) â€” engine + `Battery24` + `Character` + test siap, tunggu uji visual browser
-- [ ] FR-21 Zona, Batas Kopi, Skor Tidur (H1) â€” penanda baterai + `DetailSheet` siap, tunggu uji visual
-- [ ] FR-22 Simulator What-If (H1) â€” `WhatIfPanel` 3 slider + headline banding + sel putus-putus siap, tunggu uji browser
-- [ ] FR-23 Preset Skenario 1-Klik (H1) â€” dropdown skenario + `GET /api/cms/public` + fallback lokal siap, tunggu uji browser
-- [ ] FR-25 AI Auto-Scheduler (H3) â€” `POST /api/ai/schedule` + `TaskListPanel` + batalkan susunan siap, tunggu uji live
-- [ ] FR-26 AI Sintesis Multimodal (H3) â€” `POST /api/ai/insight` + `InsightPanel` + tombol aksi siap, tunggu uji live
-- [ ] FR-28 Fallback Lokal Otomatis (H3) â€” fallback server & klien + label â€œSaran lokalâ€ siap, tunggu uji live
-- [ ] FR-29 Gateway AI Aman (H3) â€” rate limit 429 + countdown 60d + 0 secret di bundle siap, tunggu uji live
-- [ ] FR-31 Dashboard Analitik 7 Hari (H3) â€” `/history` `TrendChart` lazy + heat map 7Ã—24 + faktor dominan siap, tunggu uji browser
-- [ ] FR-32 Mode Demo 1-Klik & Reset (H1) â€” `generateDemoSeed` deterministik + dialog konfirmasi + pita reset siap, tunggu uji browser
-- [ ] FR-37 Wellbeing CMS (H3) â€” API + `/admin` tab Konten (4 sub-tab + toggle non-optimistis) siap, tunggu uji live
-- [ ] FR-39 Log Telemetri AI (H3) â€” API + `/admin` tab Log AI berfilter & paginasi siap, tunggu uji live
-- [ ] FR-41 Badge Status Sistem (H4) â€” footer status diam di `AppShell` siap, tunggu uji browser
-- [ ] FR-42 Kontrol Hapus Data (H3) â€” `DELETE /api/user/data` + `/settings` dialog konfirmasi `HAPUS` siap, tunggu uji live
-- [ ] FR-43 Disclaimer & Halaman Privasi (H4) â€” footer disclaimer + modal izin + `/privacy` siap, tunggu uji browser
-
-### P1
-- [ ] FR-08 Micro-Journal (UI + opt-in siap) Â· [ ] FR-09 Profil Biologis (UI `/settings` siap) Â· [ ] FR-12 Overlay Landmark (canvas + sembunyikan video siap) Â· [ ] FR-16 Latihan Napas (lingkaran napas `/recovery` siap)
-- [ ] FR-17 Ambient Sound (`AmbientPlayer` Web Audio siap) Â· [ ] FR-19 Panel Debug (`DebugPanel` `?debug=1` siap) Â· [ ] FR-24 Rincian Faktor (tooltip + `DetailSheet` siap) Â· [ ] FR-27 Pola Mingguan (API + `/history` siap)
-- [ ] FR-30 Riwayat & Arsip (API + `/history` + sheet detail siap) Â· [ ] FR-33 Ekspor CSV (unduh CSV di `/history` siap) Â· [ ] FR-38 Konstanta Mesin (API + `/admin` + pratinjau `MiniBattery` siap) Â· [ ] FR-45 Cloud Sync (API + sync saat login & `/settings` siap)
-
-### P2
-- [ ] FR-18 Dikte Suara Â· [ ] FR-34 Ekspor PDF Â· [ ] FR-35 Tema Adaptif (token gelap + `theme-init.js` + `/settings` siap) Â· [ ] FR-36 Notifikasi (sakelar `/settings` bila didukung) Â· [ ] FR-40 Audit Log & Users (API + `/admin` siap) Â· [ ] FR-44 PWA
-
-
-### 2026-12-15 (H3) � PAKET A: FR-46 Onboarding 30 detik (tanpa data karangan, 3 pertanyaan di panggung)
-- **Dikerjakan**:
-  - `TodayClient.tsx`: keadaan kosong kunjungan pertama diganti **onboarding di dalam panggung** (bukan modal) � baterai kosong bergaris putus-putus + panel 3 pertanyaan; `createDefaultDailyLog` tidak lagi mengisi tampilan pertama (kini hanya basis log setelah jawaban; pemakaian di preset contoh tetap, berpita "Data contoh").
-  - Komponen baru `OnboardingQuestions.tsx`: 3 pertanyaan satu per satu meluncur horizontal (`AnimatePresence` �36px arah maju/mundur), indikator **3 bar terisi** (bukan "1/3"), tombol "Lewati, pakai contoh hari".
-  - Komponen baru `OnboardingPreviewBattery.tsx`: 24 sel kosong dashed yang menyala dari jawaban sementara (`simulate()` asli), tanpa angka.
-  - `TodaySentencePanel.tsx` + `ValueToken.tsx`: field yang belum diisi tampil "belum diisi" (dotted ink-2) + catatan nilai netral; mengisi field menghapus tanda.
-  - `DetailSheet.tsx`: prop `neutralNotes` menyebut nilai netral mesin ("durasi layar 6 jam (sedang); HP off 22.00; kondisi pikiran biasa").
-  - Lewati ? contoh hari 1-klik dengan pita "Data contoh � Kosongkan" (jalur preset/demo tidak berubah).
-- **Verifikasi**: `tsc` 0, `vitest` **141/141**, `lint` 0, `build` 23/23; CDP penyamaran 1440 & 375 (`angkaEnergi: 0` sebelum jawab, `selTerisi: 23` + toast setelah, `dataContoh: true` di lewati, overflow 0). Bukti: `docs/epics/EPIC/fr46*`.
-- **Next step**: PAKET B (FR-47 `/cara-kerja` + landing "Kenapa bisa dipercaya" + tombol "Kenapa?") menunggu "lanjut".
-## Log harian
+# PROGRESS â€” memori proyek CircaDay
 
-### 2026-12-15 (H3) � PAKET C: FR-48 energi sekarang (live) + FR-36 pengingat
+Diperbarui di akhir setiap sesi kerja (manusia atau AI). Urutan: status ringkas â†’ checklist FR â†’ log harian (terbaru di atas).
+
+## Status ringkas
+
+- **Hari ini**: H3 (15 Des 2026)
+
+- **Fase**: Backend (F0–F11 + penguatan guard non-medis AI), aset & kalibrasi MediaPipe (`origin/mediapipe` digabung ke `fe/auto-malam`), rencana kafein harian (`caffeinePlan.ts`), serta Frontend `DESIGN.md` v2 + revisi bentuk tegas 4px (LANGKAH A `e61089f`, LANGKAH B `27551ce`, LANGKAH C `4aa64d1`) selesai dan terverifikasi.
+
+- **Next step**: (1) Lanjut LANGKAH D (`/settings`, `/auth`, `/privacy`, `404`) lalu LANGKAH E (`/admin`) setelah konfirmasi pemilik; (2) uji kamera & mikrofon live (aset MediaPipe di `public/mediapipe/` sudah tersedia) beserta kalibrasi `?debug=1`; (3) jalankan uji manual BACKEND.md 15 & demo juri README 12.2 untuk mencentang checklist FR.
+
+- **Tugas BE kecil yang tertunda**: Selesai (`POST /api/auth/demo` mereset sandi & `full_name` juri via `auth.admin.updateUserById`; `middleware.ts` mengalihkan `/` → `/hari-ini` 307 jika cookie `cd_seen=1` tanpa `?tentang=1`; guard non-medis `MEDICAL_CLAIM_DETECTED` aktif di semua endpoint AI).
+
+- **UI**: Branch `fe/auto-malam`: **LANGKAH A** (`e61089f`), **LANGKAH B (`/recovery`)** (`27551ce`), **LANGKAH C (`/history`)** (`4aa64d1`), **LANGKAH D (`/settings`, `/auth`, `/privacy`, `404`)**, dan **LANGKAH E (`/admin`)** selesai G0–G4 dalam 2 putaran; `origin/mediapipe` (`6adfd88`) sudah digabung bersih. Seluruh epic frontend LANGKAH A–E dan Modul 9 Paket A–D (FR-46, FR-47, FR-48 + FR-36, FR-49 Mode kerja) selesai; tersisa uji webcam fisik FR-49 & poles lintas halaman (E8).
+
+- **UI kode (dari review 14 Des)**: selesai — grid titik (`--dot`, `--color-dot`, `.hero-band-dots`) dihapus bersih di seluruh `src/**` (`0` referensi tersisa); pita hero memakai `band` polos.
+
+- **Blocker**: –
+
+## Checklist FR (centang = lulus kriteria penerimaan README bagian 7)
+
+### Modul 9
+
+- [x] FR-46 Onboarding 30 Detik — `OnboardingQuestions` + `OnboardingPreviewBattery` di dalam panggung, penyamaran tanpa angka energi (CDP lolos), "belum diisi" + nilai netral di Lihat detail, pita Data contoh di lewati/preset/demo — lulus kriteria README 7 (15 Des)
+
+- [ ] FR-49 Mode Kerja — `WorkModeTrigger` + `WorkModeBar` (pita bawah layar, modal privasi FR-12, cek 10 detik MediaPipe, jadwal cek penutup, tab tersembunyi) terverifikasi 165/165 test & CDP kamera uji (`getUserMedia` + `track.stop()` `liveTracks: 0`); tunggu uji manual webcam fisik menunduk > 20° (15 Des)
+
+### P0
+
+- [ ] FR-01 Mode Tamu (H1) â€” Zustand persist + landing `/` + simulator `/hari-ini` + HTTP 200 siap, belum diuji manual di browser
+
+- [ ] FR-02 Registrasi & Login (H3) â€” client Supabase + `/auth` + edit akun 8.6.1 siap, belum diuji manual dengan Supabase live
+
+- [ ] FR-03 RBAC (H3) â€” middleware (307 `/admin`â†’`/auth` terverifikasi live) + `requireRole` + RLS + `/admin` siap, belum diuji manual dengan Supabase live
+
+- [ ] FR-04 Akun Demo Juri (H3) â€” `POST /api/auth/demo` (termasuk reset sandi & `full_name` via `updateUserById`, lulus unit test) + `/auth` + `/admin` + tampilan read-only akun juri di `/settings` (lulus jsdom test 0 input) siap, belum diuji manual dengan Supabase live
+
+- [ ] FR-05 Check-in Rutinitas (H1) â€” `CheckinSheet` + Zod siap, tunggu uji browser
+
+- [ ] FR-06 Pencatat Kafein (H1) â€” `CaffeineSection` combobox + isi sendiri siap, tunggu uji browser
+
+- [ ] FR-07 Manajemen Tugas (H1) â€” `TaskListPanel` CRUD + centang + peringatan zona Kehabisan siap, tunggu uji browser
+
+- [ ] FR-10 Modal Izin Transparan (H2) â€” `PrivacyConsentView` sebelum `getUserMedia` siap, tunggu uji browser
+
+- [ ] FR-11 Scan Kelelahan 10 Detik (H2) â€” `FatigueScanDialog` (MediaPipe lazy + `track.stop()`) siap, butuh aset `/public/mediapipe` & uji perangkat
+
+- [ ] FR-13 Pemulihan Terpandu 30 Detik (H2) â€” `/recovery` verifikasi kamera/mic/timer + batas 40% siap, tunggu uji perangkat
+
+- [ ] FR-14 Cek Kebisingan 5 Detik (H2) â€” `NoiseCheckDialog` Web Audio dBFS siap, tunggu uji perangkat
+
+- [ ] FR-15 Mode Tanpa Sensor (H2) â€” slider manual, pilih bising manual, pemulihan timer siap, tunggu uji browser
+
+- [ ] FR-20 Grafik Baterai 24 Jam (H1) â€” engine + `Battery24` + `Character` + test siap, tunggu uji visual browser
+
+- [ ] FR-21 Zona, Batas Kopi, Skor Tidur (H1) â€” penanda baterai + `DetailSheet` siap, tunggu uji visual
+
+- [ ] FR-22 Simulator What-If (H1) â€” `WhatIfPanel` 3 slider + headline banding + sel putus-putus siap, tunggu uji browser
+
+- [ ] FR-23 Preset Skenario 1-Klik (H1) â€” dropdown skenario + `GET /api/cms/public` + fallback lokal siap, tunggu uji browser
+
+- [ ] FR-25 AI Auto-Scheduler (H3) â€” `POST /api/ai/schedule` + `TaskListPanel` + batalkan susunan siap, tunggu uji live
+
+- [ ] FR-26 AI Sintesis Multimodal (H3) â€” `POST /api/ai/insight` + `InsightPanel` + tombol aksi siap, tunggu uji live
+
+- [ ] FR-28 Fallback Lokal Otomatis (H3) â€” fallback server & klien + label â€œSaran lokalâ€ siap, tunggu uji live
+
+- [ ] FR-29 Gateway AI Aman (H3) â€” rate limit 429 + countdown 60d + 0 secret di bundle siap, tunggu uji live
+
+- [ ] FR-31 Dashboard Analitik 7 Hari (H3) â€” `/history` `TrendChart` lazy + heat map 7Ã—24 + faktor dominan siap, tunggu uji browser
+
+- [ ] FR-32 Mode Demo 1-Klik & Reset (H1) â€” `generateDemoSeed` deterministik + dialog konfirmasi + pita reset siap, tunggu uji browser
+
+- [ ] FR-37 Wellbeing CMS (H3) â€” API + `/admin` tab Konten (4 sub-tab + toggle non-optimistis) siap, tunggu uji live
+
+- [ ] FR-39 Log Telemetri AI (H3) â€” API + `/admin` tab Log AI berfilter & paginasi siap, tunggu uji live
+
+- [ ] FR-41 Badge Status Sistem (H4) â€” footer status diam di `AppShell` siap, tunggu uji browser
+
+- [ ] FR-42 Kontrol Hapus Data (H3) â€” `DELETE /api/user/data` + `/settings` dialog konfirmasi `HAPUS` siap, tunggu uji live
+
+- [ ] FR-43 Disclaimer & Halaman Privasi (H4) â€” footer disclaimer + modal izin + `/privacy` siap, tunggu uji browser
+
+### P1
+
+- [ ] FR-08 Micro-Journal (UI + opt-in siap) Â· [ ] FR-09 Profil Biologis (UI `/settings` siap) Â· [ ] FR-12 Overlay Landmark (canvas + sembunyikan video siap) Â· [ ] FR-16 Latihan Napas (lingkaran napas `/recovery` siap)
+
+- [ ] FR-17 Ambient Sound (`AmbientPlayer` Web Audio siap) Â· [ ] FR-19 Panel Debug (`DebugPanel` `?debug=1` siap) Â· [ ] FR-24 Rincian Faktor (tooltip + `DetailSheet` siap) Â· [ ] FR-27 Pola Mingguan (API + `/history` siap)
+
+- [ ] FR-30 Riwayat & Arsip (API + `/history` + sheet detail siap) Â· [ ] FR-33 Ekspor CSV (unduh CSV di `/history` siap) Â· [ ] FR-38 Konstanta Mesin (API + `/admin` + pratinjau `MiniBattery` siap) Â· [ ] FR-45 Cloud Sync (API + sync saat login & `/settings` siap)
+
+### P2
+
+- [ ] FR-18 Dikte Suara Â· [ ] FR-34 Ekspor PDF Â· [ ] FR-35 Tema Adaptif (token gelap + `theme-init.js` + `/settings` siap) Â· [ ] FR-36 Notifikasi (sakelar `/settings` bila didukung) Â· [ ] FR-40 Audit Log & Users (API + `/admin` siap) Â· [ ] FR-44 PWA
+
+### 2026-12-15 (H3) � PAKET A: FR-46 Onboarding 30 detik (tanpa data karangan, 3 pertanyaan di panggung)
+
+- **Dikerjakan**:
+
+  - `TodayClient.tsx`: keadaan kosong kunjungan pertama diganti **onboarding di dalam panggung** (bukan modal) � baterai kosong bergaris putus-putus + panel 3 pertanyaan; `createDefaultDailyLog` tidak lagi mengisi tampilan pertama (kini hanya basis log setelah jawaban; pemakaian di preset contoh tetap, berpita "Data contoh").
+
+  - Komponen baru `OnboardingQuestions.tsx`: 3 pertanyaan satu per satu meluncur horizontal (`AnimatePresence` �36px arah maju/mundur), indikator **3 bar terisi** (bukan "1/3"), tombol "Lewati, pakai contoh hari".
+
+  - Komponen baru `OnboardingPreviewBattery.tsx`: 24 sel kosong dashed yang menyala dari jawaban sementara (`simulate()` asli), tanpa angka.
+
+  - `TodaySentencePanel.tsx` + `ValueToken.tsx`: field yang belum diisi tampil "belum diisi" (dotted ink-2) + catatan nilai netral; mengisi field menghapus tanda.
+
+  - `DetailSheet.tsx`: prop `neutralNotes` menyebut nilai netral mesin ("durasi layar 6 jam (sedang); HP off 22.00; kondisi pikiran biasa").
+
+  - Lewati ? contoh hari 1-klik dengan pita "Data contoh � Kosongkan" (jalur preset/demo tidak berubah).
+
+- **Verifikasi**: `tsc` 0, `vitest` **141/141**, `lint` 0, `build` 23/23; CDP penyamaran 1440 & 375 (`angkaEnergi: 0` sebelum jawab, `selTerisi: 23` + toast setelah, `dataContoh: true` di lewati, overflow 0). Bukti: `docs/epics/EPIC/fr46*`.
+
+- **Next step**: PAKET B (FR-47 `/cara-kerja` + landing "Kenapa bisa dipercaya" + tombol "Kenapa?") menunggu "lanjut".
+
+## Log harian
+
+### 2026-12-15 (H3) — PAKET D: FR-49 Mode kerja selesai (verifikasi penuh, kamera uji CDP, polish mobile 375px, & docs)
+- **Dikerjakan**:
+  - Melanjutkan WIP `23e0a99` tanpa menulis ulang `WorkModeBar.tsx`, mempertahankan pita menempel di bawah layar (`fixed bottom-0`) + `--workmode-offset` pada `ToastHost`.
+  - Memperbaiki keterbacaan status pita bawah di mobile `< sm` (`Cek 13.22 · 25 menit` tanpa terpotong `13....`) serta menaikkan tombol ikon Jeda/Hentikan ke `44×44px` (`w-11 h-11`).
+  - Menambah unit test komponen `WorkModeTrigger & WorkModeBar` di `src/components/components.test.tsx` (modal privasi → atur sesi → pita bawah → jeda/lanjut → hentikan).
+  - Menguji siklus cek kamera 10 detik + MediaPipe + pratinjau `160×120` + `track.stop()` di Chrome CDP (`--use-fake-device-for-media-stream`): `getUserMediaCalls: 1`, `<video>` aktif `640×480`, setelah 10 detik pratinjau tutup otomatis dan `liveTracks: 0 / endedTracks: 1`.
+  - Menyimpan 7 screenshot bukti `1440` & `375` (siang/malam, sheet atur, pratinjau kamera) di `docs/epics/EPIC/fr49/` + `docs/epics/EPIC/fr49-review.md`; mencatat pita di bawah layar di `FRONTEND.md` 8.1 dan `docs/DECISIONS.md`.
+- **Verifikasi**: `npx tsc --noEmit` (0), `npx vitest run` (**165/165 lulus**, 13 file), `npm run lint` penuh (0), `npm run build` (**24/24 rute**), `HEX=0`, `DHTML=0`, `SECRET_LEAKS=0`, CDP `overflow: 0`, `toastAboveBar: true`, `consoleErrors: []`.
+- **Masalah / Sisa**: Uji manual dengan webcam fisik (wajah menunduk > 20° memicu notifikasi jeda) belum dilakukan dari lingkungan headless; perlu 1 kali tes cepat langsung di laptop.
+- **Next step**: Uji webcam fisik FR-49 & lanjut E8 (poles lintas halaman + demo juri).
+
+### 2026-12-15 (H3) � PAKET C: FR-48 energi sekarang (live) + FR-36 pengingat
 - **Dikerjakan**:
   - `src/lib/liveEnergy.ts`: `energyAtClock()` (interpolasi linear kurva 25 titik, melingkar 24 jam), `zoneAtEnergy()`, `reminderDelayMs()` (delay melingkar ke pemicu berikutnya). **Rumus engine tidak diubah.**
   - `src/lib/hooks/useLiveEnergy.ts` (FR-48): persen "sekarang" dihitung per menit; timer berhenti saat `visibilitychange` hidden dan disinkron ulang saat tab kembali.
-  - `TodayClient.tsx`: baris panggung **"Energimu sekarang 46% � Cukup / Sekarang 11.55"** (`RollingNumber`), `document.title` = `46% � Hari ini � CircaDay`, dan `ReminderRow` di zona Lakukan ini.
+  - `TodayClient.tsx`: baris panggung **"Energimu sekarang 46% � Cukup / Sekarang 11.55"** (`RollingNumber`), `document.title` = `46% � Hari ini � CircaDay`, dan `ReminderRow` di zona Lakukan ini.
   - `ReminderRow.tsx` + `reminderStore.ts` (FR-36): 3 sakelar (`Batas kopi (jam mesin)`, `30 menit sebelum Kehabisan`, `Waktunya lepas layar`), **sheet penjelasan dulu** ? `Notification.requestPermission()`, jadwal `setTimeout` lokal dihitung ulang tiap hasil mesin berubah; izin ditolak/API tidak ada ? tanpa error (baris disembunyikan bila API absen).
   - `SettingsClient.tsx`: panel Pengingat kini 3 sakelar dengan **store yang sama**; catatan "atur cepat juga di zona Lakukan ini".
   - `src/lib/liveEnergy.test.ts`: **10 unit test** (interpolasi tepat di titik, di tengah, melintasi tengah malam, zona; jadwal kopi/screen-off/critical, melingkar besok, null tanpa kopi, null tanpa Kehabisan).
-- **Verifikasi**: `tsc` 0, `vitest` **151/151**, `lint` 0, `build` 23/23; CDP (`title: "46% � Hari ini � CircaDay"`, 3 sakelar + sheet izin muncul, `consoleErrors: []`, overflow 0 di 1440/375). Bukti: `docs/epics/EPIC/fr48*`.
+- **Verifikasi**: `tsc` 0, `vitest` **151/151**, `lint` 0, `build` 23/23; CDP (`title: "46% � Hari ini � CircaDay"`, 3 sakelar + sheet izin muncul, `consoleErrors: []`, overflow 0 di 1440/375). Bukti: `docs/epics/EPIC/fr48*`.
 - **Next step**: PAKET D (FR-49 Mode kerja).
-
-### 2026-12-15 (H3) � PAKET B: FR-47 Dasar ilmiah terlihat (`/cara-kerja` + landing + tombol "Kenapa?")
-- **Dikerjakan**:
-  - Rute publik baru `src/app/cara-kerja/page.tsx` (FRONTEND 8.11): panggung `CaraKerjaStage` dengan 6 sakelar faktor yang **menolkan masukan** (`sleepHours=target`, `caffeine:[]`, `screenHours:0`, `noise/fatigue:null`, konstanta `P_sirk/P_larut=0`) � rumus `simulate()` **tidak diubah**; rumus bahasa biasa satu baris per faktor dengan anchor `#kurang-tidur` dst.; bagian "Yang belum kami klaim"; daftar pustaka 11 entri teks biasa (README 4.0). Tanpa tokoh & vektor.
-  - Data sumber baru `src/lib/howItWorks.ts` (faktor, popover, pustaka; sitasi dicek ulang tim).
-  - Bagian landing "Kenapa bisa dipercaya" (`LandingTrust.tsx`, 7/5 tanpa kartu): 6 baris faktor+sumber bergaris rambut, kalimat jujur "bobot masih perkiraan", **kurva dua proses SVG terus bergerak pelan** (titik sekarang berjalan; berhenti offscreen/tab tersembunyi/reduced), tautan "Lihat cara kerjanya".
-  - Tombol "Kenapa?" (`WhyButton.tsx`, HelpCircle 16px, popover 2 kalimat+sumber+"Selengkapnya" radius 4px): di kalimat hari ini (bangun?kurang-tidur, layar?layar, ritme?ritme) & "Lihat detail" (kolom Kafein + penguras terbesar per jam).
-  - Tautan "Cara kerja" di footer AppShell (semua halaman aplikasi).
-- **Verifikasi**: `tsc` 0, `vitest` **141/141**, `lint` 0, `build` 23/23 (rute baru `/cara-kerja`); CDP 1440 & 375 (6 sakelar, `sumber: true` saat Kafein dimatikan, `pustaka: 11`, `tokoh: 0`, `vectors: 0`, `minFont: 14`, overflow 0, `footer: true`). Bukti: `docs/epics/EPIC/fr47*`.
-- **Next step**: PAKET C (FR-48 energi live + FR-36 pengingat).
-
-### 2026-12-15 (H3) — Spesifikasi Modul 9 ditulis (Claude Code / Opus 5.5)
-- **Dikerjakan (dokumen saja, tanpa kode):** README 4.0 Dasar ilmiah (tabel faktor → sumber), 5.5 Cek berkala Mode kerja,
-  Modul 9 (FR-46 Onboarding 30 detik, FR-47 Dasar ilmiah, FR-48 Energi sekarang, FR-49 Mode kerja), FR-36 naik ke P1,
-  kriteria lulus baru di bagian 7. FRONTEND 8.0 (bagian "Kenapa bisa dipercaya"), 8.1 (onboarding, live, pengingat, Mode
-  kerja), 8.6 (pengingat P1), 8.11 `/cara-kerja` baru. DECISIONS dicatat.
-- **Masalah:** sitasi ditulis dari ingatan; tim wajib mengecek judul/tahun/jurnal sebelum pengumpulan.
-- **Next step:** agen kode mengerjakan A (FR-46) → B (FR-47) → C (FR-48 + FR-36) → D (FR-49, opsional, batas 17 Des 12.00).
-
-### 2026-12-15 (H3) — LANGKAH E: Epic `/admin` (rail tegas 4px, angka bergulir, sub-tab layoutId, tanpa nomor indeks) — G0–G4 (2 putaran)
-- **Dikerjakan** (semua di `AdminClient.tsx`, logika PRD tidak tersentuh):
-  - Menghapus seluruh nomor indeks `01`–`04a` di rail desktop, judul tab, dan ringkasan; label kepala "demo_admin · hanya lihat" diganti "Akun juri · hanya lihat".
-  - Menyelaraskan radius ke **4px** menyeluruh: pita Mode Juri (`12px`), rail & tombol aktif (`16px`/`10px`), kotak ringkasan & pratinjau konstanta (`12px`/`14px`), semua input/select/sub-tab (`10px`), skeleton (`6px`).
-  - Ringkasan Log AI (SUCCESS / FALLBACK_LOCAL / rata-rata latensi 22px) dibungkus **`RollingNumber`** dengan satuan `ms` 45%.
-  - Sub-tab CMS mendapat indikator meluncur **`layoutId="admin-cms-sub-active"`** + `SPRING_SNAP` (outline 2px, tidak mengubah perilaku tab/filter).
-  - Seluruh fungsi PRD dipertahankan: CMS 4 resource + toggle **non-optimistis** (FR-37), Konstanta + pratinjau `MiniBattery` live (FR-38), Log AI berfilter & paginasi (FR-39), Pengguna (FR-40), pita Mode Juri, `<select>` `appearance-none` + `ChevronDown` `right-3.5`, tabel scroll sendiri + kolom pertama sticky.
-- **Verifikasi**: `npx tsc --noEmit` (0 error), `npx vitest run` (**141/141 lulus**), `npm run lint` (0 error/warning), `npm run build` (23/23 rute), Chrome CDP dengan login juri live (`h1: "Panel admin"`, `SUCCESS 6 · FALLBACK_LOCAL 19 · 1.637 ms`, `selects: ["none","none"]`, `indexes: []`, `vectors: 0`, `minFont: 14`, `HEX=0`, overflow `0` di 1440/375, `consoleErrors: []`). Brief, review, & media (5 screenshot) di `docs/epics/EPIC/langkah-e*`.
-- **Next step**: Epic poles lintas halaman (E8) / demo juri — menunggu arahan pemilik.
-
-### 2026-12-15 (H3) — LANGKAH D: Epic `/settings`, `/auth`, `/privacy`, `404` (bentuk tegas 4px, vektor ruang sepi, live preview) — G0–G4 (2 putaran)
-- **Dikerjakan**:
-  - **`/settings`** (`SettingsClient.tsx`): komposisi baru **8+4** — seluruh form di kiri, pratinjau panggung `Stage` **sticky kanan** dengan sel `transition-colors` 200ms + angka `RollingNumber` (energi saat tidur & kesiapan tidur) yang menghitung ulang `simulate()` asli saat kronotipe/sensitivitas/target tidur berubah (terverifikasi CDP: 20% → 22% saat token diubah); popover & tombol tema ke `4px`; nomor indeks `01–04` dihapus; toast mikro penggantian token dihapus; catatan profil berubah memakai `AnimatePresence`.
-  - **`/auth`** (`AuthClient.tsx`): nomor indeks `01–03` dihapus; `<AccentVector variant="sel-terurai" />` di ruang sepi kanan atas lanskap; semua input & ikon mata `4px`; error validasi dibungkus `AnimatePresence` (height auto) tepat di bawah kolom input; tab `Masuk | Daftar` tetap meluncur (`layoutId` + `SPRING_SNAP`); tombol "Masuk sebagai juri" (FR-04) utuh.
-  - **`/privacy`** (`page.tsx`): `max-w-[1200px]` dengan `SensorFlowStage` dipakai ulang dari landing (satu versi, terus bergerak, jeda offscreen/reduced); vektor `jejak-bit` di ruang sepi samping judul; tabel data dibungkus wadah `4px`; eyebrow "Transparansi data" dihapus.
-  - **`404`** (`not-found.tsx`): tokoh `Malu` dinaikkan ke **112px** (DESIGN 8.3) + `AccentVector sel-terurai` + tombol sekunder "Ke halaman awal".
-  - **`AccountPanel.tsx`**: radius sisa `10px`/`8px` → `4px`, checkbox `3px`; seluruh fungsi 8.6.1 (edit nama optimistis, ubah sandi, `demo_admin` 0 input, sinkron, keluar) tak tersentuh logikanya.
-- **Verifikasi**: `npx tsc --noEmit` (0 error), `npx vitest run` (**141/141 lulus**), `npm run lint` (0 error/warning), `npm run build` (23/23 rute), audit statis (`HEX=0`, `DHTML=0`), Chrome CDP Putaran 2 (8 kombinasi halaman×viewport×tema: `consoleErrors: []`, `minFont: 14`, overflow `0` di 1440/375, vektor `sel-terurai`/`jejak-bit` sesuai peta 4.9, tokoh `0` kecuali 404 `1`, interaksi live pratinjau 20%→22%). Brief, review, & media (~0,7 MB, 9 screenshot) di `docs/epics/EPIC/langkah-d*`.
-- **Next step**: BERHENTI untuk review pemilik atas LANGKAH D sebelum lanjut ke LANGKAH E (`/admin`).
-
-### 2026-12-14 (H2) — Merge `origin/mediapipe` (`6adfd88`) ke `fe/auto-malam`: aset MediaPipe lokal, kalibrasi kamera, guard non-medis AI, & rencana kafein harian
-- **Dikerjakan**: Menggabungkan commit rekan tim `origin/mediapipe` (`6adfd88`) ke `fe/auto-malam` tanpa kehilangan hasil LANGKAH A/B/C:
-  - Aset MediaPipe lokal (`public/mediapipe/face_landmarker.task` + 4 WASM) & `tools/setup-mediapipe.mjs`, loader GPU→CPU `faceLandmarker.ts`, kalibrasi `fatigue.ts` & lirik horizontal `recoveryVerify.ts`, serta CSP WASM di `next.config.ts`.
-  - Integrasi `createFaceLandmarker`, `waitForVideoElement`, fase `"loading"`, overlay `<canvas>` landmark FR-12, dan `setDebug` ke `FatigueScanDialog.tsx` & `RecoveryClient.tsx` (tetap mempertahankan UI LANGKAH B: `orbit`, tokoh terisi pelan, Napas kotak sinkron, `Lega` + `RollingNumber`, `AmbientPlayer`).
-  - Integrasi `recommendCaffeinePlan` (`src/lib/caffeinePlan.ts`) ke `TodayClient.tsx` → `CaffeineSection.tsx` (tampil saat hari sudah terisi agar kunjungan pertama tetap kosong sesuai A3) dengan gaya bentuk tegas 4px/pil tanpa `Zap`.
-  - Guard non-medis AI (`MEDICAL_CLAIM_DETECTED`) di `prompts.ts`, `validate.ts`, `pipeline.ts` + polyfill `vitest.setup.ts`.
-- **Log asal dari `origin/mediapipe` (Salman)**:
-  - Rekomendasi takaran & jam minum kafein harian (`caffeinePlan.ts`, 4 unit test).
-  - Perbaikan kamera `/recovery` (`phaseRef`, fase `"loading"`, overlay `<canvas>`), filter log TFLite dev overlay, & kalibrasi sensor wajah (`fatigue.ts`, sampling 45 ms).
-  - Pengaturan aset lokal MediaPipe (`setup:mediapipe`), fallback GPU→CPU, perbaikan lirik horizontal (`recoveryVerify.ts`), CSP `blob:`/`data:`/`worker-src`, `eslint.config.mjs` ignore `public/mediapipe/**`.
-  - Penguatan guard non-medis pada prompt & pipeline AI (`MEDICAL_CLAIM_DETECTED`).
-
-### 2026-12-14 (H2) — LANGKAH C: Epic `/history` (peta 7×24 stagger + tooltip, `skala-jam`, arsip `MiniBattery`, kosong `Malu`) — G0–G4 (2 putaran)
-- **Dikerjakan**:
-  - Memperbarui `src/components/history/HistoryClient.tsx` & `TrendChart.tsx`: memasang `<AccentVector variant="skala-jam" />` di samping judul; menghapus seluruh nomor indeks `01`–`05` & menyelaraskan radius ke `4px`/`2px`; menata ulang bagian bawah dari kotak sempit `780px` menjadi `5+7` (`Pola minggu ini` sticky kiri + `Arsip harian` dengan `MiniBattery` lebar tetap di kanan); memakai `RollingNumber` pada 4 angka ringkas; memicu stagger 168 sel lewat 1 `IntersectionObserver` tunggal + sel matte (CPU 4× naik `22,8 → 61,2 fps`); menempatkan tooltip `4px` di slot kanan atas panggung (nol tumpang tindih judul); 0 tokoh saat terisi & 1 tokoh `Malu` (`112px`) saat kosong.
-  - Menambah 2 unit test `HistoryClient` (kosong & terisi) di `src/components/components.test.tsx`.
-- **Verifikasi**: `npx tsc --noEmit` (0 error), `npx vitest run` (**133/133 lulus**), `npm run lint` (0 error/warning), `npm run build` (23/23 rute), audit statis (`HEX=0`, `DHTML=0`), Chrome CDP Putaran 2 (`skalaJamPresent: true`, `tooltipVisible: true`, `mainCharacters: 0` terisi / `1` kosong, `minFont: 14`, `overflow: 0` di 1440/375/360px, 4× CPU **`61,2 fps`**, `consoleErrors: []`). Brief, review, & media (`1,19 MB`, 6 screenshot + 2 GIF) di `docs/epics/EPIC/history*`.
-- **Next step**: BERHENTI untuk review pemilik atas LANGKAH C sebelum lanjut ke LANGKAH D (`/settings`, `/auth`, `/privacy`, `404`).
-
-### 2026-12-14 (H2) — LANGKAH B: Epic `/recovery` (hitung mundur besar, tokoh terisi pelan, Napas kotak sinkron, vektor `orbit`, selesai `Lega` + `RollingNumber`) — G0–G4 (2 putaran)
-- **Dikerjakan**:
-  - Memperbarui `src/components/recovery/RecoveryClient.tsx`: menghapus nomor indeks `01` dan menyatukan 2 paragraf subjudul jadi satu kalimat padat; menyelaraskan seluruh radius wadah/ikon/video ke `4px` (meter 10 sel `6px`/`3px`); memasang `<AccentVector variant="orbit" />` murni di ruang kosong luar panggung (DESIGN 4.9); menampilkan `Character` yang isinya naik pelan mengikuti progres sesi + hitung mundur besar `RollingNumber` + `"Langkah X dari Y"` di panggung sesi berjalan; menyinkronkan skala & bentuk `Napas kotak` pada semua 4 fase (`Tarik → Tahan → Buang → Tahan`); serta menggulirkan `RollingNumber` energi naik ke `Character` `Lega` + `batteryTerminal` + konfirmasi sensor mati (FR-12) di layar selesai.
-  - Menambah unit test `RecoveryClient` di `src/components/components.test.tsx`.
-- **Verifikasi**: `npx tsc --noEmit` (0 error), `npx vitest run` (**131/131 lulus**), `npm run lint` (0 error/warning), `npm run build` (23/23 rute), audit statis (`HEX=0`, `DHTML=0`), Chrome CDP Putaran 2 (`orbitPresent: true`, `breathPhasesSeen: ["Tarik","Tahan","Buang"]`, `doneReached: true`, `minFont: 14`, `overflow: 0` di 375/360px, 4× CPU **`54,6 fps`**, `consoleErrors: []`). Brief, review, & media (`0,76 MB`, 7 screenshot + 2 GIF) di `docs/epics/EPIC/recovery*`.
-- **Next step**: BERHENTI untuk review pemilik atas LANGKAH B sebelum lanjut ke LANGKAH C (`/history`).
-
-### 2026-12-14 (H2) — LANGKAH A: Feedback uji pengguna (label, penanda, kosong awal, nav atas, `/hari-ini` 3 zona, suara latar manusiawi) — G0–G4 (2 putaran)
-- **Dikerjakan**:
-  - **A1 (Label & bentuk tegas)**: Mengaudit & memperbarui 14 label (`Gimana kalau` → `Coba ubah kebiasaan` + keterangan `lihat bedanya di baterai`, `Buka simulator` → `Coba simulatornya`, `Lihat contoh hari`, `Scan wajah` / `Mulai scan`, `Cek bising` / `Mulai cek`, `Isi ulang energi 30 detik` / `Mulai sesi`, `Contoh hari`, `Kembalikan seperti semula`, serta `title` di semua tombol ikon); menghapus sisa nomor indeks `01`–`05` & radius wadah > 4px di seluruh komponen `/hari-ini`, `BatteryTimeline`, `AmbientPlayer`, dan `AppShell`.
-  - **A2 (Penanda jam & task ticks)**: Memperbaiki bug `.hit` vs `absolute` pada `BatteryTimeline.tsx` (`.hit-abs` + clamp X identik terpusat untuk pil & garis vertikal), menggabungkan `HP off & tidur 00.00` saat di jam sama (tetap bisa ditarik memisah di mode simulasi), meniadakan `"Tanpa kopi"` sebagai penanda, serta memisahkan titik persegi tugas 6px dari tick jam (memperbaiki bug `⊥`).
-  - **A3 & A5 (`/hari-ini` kosong awal & tiga zona)**: Keadaan awal kosong (kerangka 24 sel redup + tokoh `Cukup` + `"Isi hariku"` & `"Pakai contoh hari"` + `"Data contoh"` / `"Kosongkan"`, tanpa data/saran otomatis); `CompactInstrumentBar` sticky `64px` (tanpa tokoh, M3 flash saat input diubah); 2 zona `5+7` (`6+6` di 768px) `KONDISIMU` sticky kiri & `LAKUKAN INI` kanan dengan baris bergaris rambut + pratinjau efek & tanda `"diperbarui"` 1,2 dtk; segmen sticky mobile `Kondisimu | Lakukan ini` dengan geser horizontal & usap; menghapus `TodayGuide.tsx`.
-  - **A4 (Navigasi selalu di atas)**: Menghapus bottom nav mobile; header mobile 2 baris (`56px` menyusut halus saat scroll turun + `48px` sticky 4 tab); `<ViewTransition name="header">` Landing ↔ Aplikasi; memindahkan `ToastHost` ke `bottom-4`.
-  - **A6 & A7 (Landing hero & Suara latar)**: Hero 1 kalimat judul + 1 kalimat subjudul (menyebut scan wajah 10 dtk) + CTA baru; `AmbientPlayer` dengan `Dengung hangat` (`brown noise`) & `Hujan lembut` (`suara hujan`), tombol `Play`/`Pause` (`Mulai`/`Jeda`/`Lanjut`), bar suara hidup GPU CSS, dan ikon volume dinamis + `%`.
-- **Verifikasi**: `npx tsc --noEmit` (0 error), `npx vitest run` (**130/130 lulus**), `npm run lint` (0 error/warning), `npm run build` (23/23 rute), audit statis (`HEX=0`, `DHTML=0`, `SECRET_LEAKS=0`), Chrome CDP Putaran 2 (`mergedMarkerText: "HP off & tidur 00.00"`, `compactBarVisible: true`, `bottomNavCount: 0`, `minFont: 14`, `overflow: 0` di 375/360px, 4× CPU **`60,8 fps`**, `consoleErrors: []`). Brief, review, & media (`5,46 MB`, 10 screenshot + 9 GIF) di `docs/epics/EPIC/feedback*`.
-- **Next step**: BERHENTI dan menunggu review pemilik atas LANGKAH A sebelum lanjut ke LANGKAH B (`/recovery`).
-
-### 2026-12-14 (H2) — Vektor kreatif di ruang sepi (DESIGN 4.9): `AccentVector` 7 varian + pasang di Landing
-- **Dikerjakan**:
-  - Commit dokumen revisi (`de1e915`), lalu membangun komponen tunggal `src/components/ui/AccentVector.tsx` dengan seluruh 7 varian SVG buatan sendiri (`sirkadian`, `skala-jam`, `orbit`, `sel-terurai`, `jejak-bit`, `gelombang-suara`, `rasi-wajah`) memakai garis 1–1,5px token saja (`border`/`stage-line` + maks 2 titik aksen), `aria-hidden`, `pointer-events-none`, animasi tergambar sekali (`pathLength` 1050ms) lalu mengambang sangat pelan (siklus 10 dtk, ≤ 5px) yang otomatis berhenti di luar viewport, tab tersembunyi, dan `prefers-reduced-motion`.
-  - Memasang tepat 2 vektor di ruang sepi Landing: `sirkadian` di ruang kosong kanan bawah Hero (`LandingHero.tsx`) dan `rasi-wajah` di ruang kosong kanan bawah bagian Sensor (`src/app/page.tsx`) — keduanya di luar `Stage`/kartu dan tidak di belakang teks.
-- **Verifikasi**: `npx vitest run` (**128/128**, termasuk tes 7 varian `AccentVector`), `npx tsc --noEmit` (0 error), `npm run lint` (0 error/warning), `npm run build` (23/23 rute), Chrome CDP (`accentVectors: ["sirkadian", "rasi-wajah"]`, `consoleErrors: []`, `minFont: 14`, 4× CPU **`133,4 fps`**, uji picingkan mata lolos, `0px` overflow mobile). Media & `gif-vektor.gif` tersimpan di `docs/epics/EPIC/landing/`.
-- **Next step**: BERHENTI untuk review pemilik sebelum lanjut ke Langkah 2 (`/hari-ini`).
-
-### 2026-12-14 (H2) — Langkah 1 (Global + Landing): bentuk tegas 4px/4.7, tanpa motif/SectionDivider/nomor, gerak tidak kaku (G0–G4, 2 putaran)
-- **Dikerjakan**:
-  - Commit dokumen revisi (`1d1d061`), lalu menerapkan seluruh revisi 14 Des pada fondasi global & Landing (`/`):
-  - **Bentuk tegas (DESIGN 4.2, 4.7, 4.8)**: radius wadah `4px` (`Stage`, `Panel`, `Toast`, `ValueToken`, `TimeInput`, popover, tooltip, FAQ, Neraca, Sensor, PrivacyDiagram) dan `6px` (`Sheet`); sudut kanan atas terpotong `16px`/`12px` pada semua `Stage` (termasuk garis 1px miring utuh di malam); tepat 3 tanda khas 4.7 di Landing (sudut terpotong, blok offset `band` 12px di Hero `Stage`, kutub baterai 8×48px di CTA penutup `Stage` tanpa tokoh); hapus total `SectionDivider.tsx`, semua prop `motif`, dan semua nomor indeks `01`–`04`; pemisah bagian murni lewat pergantian latar lebar penuh `bg ↔ band`.
-  - **Gerak tidak kaku (DESIGN 9.4–9.6)**: `layoutId` + `SPRING_SNAP` di pemilih 8 ekspresi (`CharacterPlayground`) & faktor Neraca (`EnergyBalance`), interpolasi warna bit RGB mulus di `Character.tsx`, `RollingNumber` dengan `max(14px, 0.45em)`, dan `SensorFlowStage` berulang terus (jeda otomatis saat offscreen / tab tersembunyi / reduced motion).
-- **Verifikasi**: `npx vitest run` (127/127), `npx tsc --noEmit` (0 error), `npm run lint` (0 error/warning), `npm run build` (23/23 rute), Chrome CDP Putaran 2 (`consoleErrors: []`, `minFont: 14`, `sub14: []`, tinggi `6167px`, 4× CPU **`141,5 fps`**, overflow `375px` = `0px`). Review di `docs/epics/EPIC-review.md` & media di `docs/epics/EPIC/landing/`.
-- **Next step**: BERHENTI untuk review pemilik atas Langkah 1 sebelum lanjut ke Langkah 2 (`/hari-ini`).
-
-### 2026-12-14 — Revisi aturan bentuk & gerak di dokumen (Claude Code / Opus)
-- Dikerjakan: radius wadah 4px; hapus motif vektor, `SectionDivider`, dan nomor indeks bagian; permainan bentuk
-  (DESIGN 4.7) dan pemisah bagian (4.8); lokasi tokoh (8.4); "tidak ada yang kaku" (9.5); transisi halaman (9.6);
-  animasi peraga landing terus berulang.
-- File: AGENTS.md, DESIGN.md, FRONTEND.md, docs/DECISIONS.md.
-- Masalah: commit `7a53e23` (epic global) dan `4f3d0d4` (epic landing) dibuat sebelum revisi ini, jadi masih memakai
-  radius besar, motif, SectionDivider, dan nomor indeks.
-- Next step: Gemini menyesuaikan global + landing ke aturan baru, lalu lanjut halaman 2 dst.
-
-### 2026-12-14 (H2) — Epic Landing (`/`) selesai G0–G4 dalam 2 putaran (siap review pemilik)
-- **Dikerjakan**:
-  - Menulis brief G0 `docs/epics/EPIC/landing-brief.md` dan membangun ulang `/` dari dasar `7342cfa` menjadi 7 bagian `max-w-[1200px]` tanpa grid kartu slop:
-    1. `LandingHero.tsx`: judul langsung, subjudul 2 kalimat (sebut scan wajah 10 dtk), 3 keterangan singkat, contoh Raka + `Stage` shared (`panggung`/`tokoh`), 1 baris alur anchor `01 Ceritakan harimu → 02 Lihat baterai 24 jam → 03 Lakukan sarannya`.
-    2. `CharacterPlayground.tsx` (Bagian 2 `5+7`): tokoh besar 148px + slider live + 8 ekspresi.
-    3. `AnnotatedBattery.tsx` (Bagian 3 `01`): ditambah penjelasan sumber input.
-    4. `EnergyBalance.tsx` (Bagian 4 `02`, `4+8`): neraca interaktif di atas `Stage` dengan baterai mini live (`simulate()`/`applyWhatIf()`), semua teks rata kiri `≥14px`, mobile sticky battery.
-    5. `WhatIfComparison.tsx` (Bagian 5 `03`): ditambah baris & tautan jadwal tugas AI + sesi pemulihan 30 detik.
-    6. `SensorFlowStage.tsx` (Bagian 6 `04`, `7+5` penuh `1200px`): animasi wajah titik bit LED disapu garis pindai + 12 bar bising + batas merah putus-putus `"Video & suara berhenti di sini"` + `"angka saja ↓"` → `Saran AI` (putar sekali saat masuk viewport + `"Putar ulang"`), plus tombol `"Coba scan wajah"` & `"Coba cek bising"`.
-    7. `LandingFaq.tsx` (Bagian 7 `4+8`, 5 FAQ) + CTA akhir `Stage` lebar penuh tanpa tokoh.
-  - **Putaran 2 (G3 → G1)**: memperbaiki 6 temuan nyata dari screenshot Putaran 1 & console audit (overflow kolom kanan Neraca, tanda `+1` pada Ruangan bising, teks terhimpit di `SensorFlowStage`, React hydration error `#418` di `LandingHero`, panggung Bagian 2 mengintip di lipatan pertama, dan titik akhir judul).
-- **Verifikasi**: `npx vitest run` (127/127), `npx tsc --noEmit` (0 error), `npm run lint` (0 error/warning), `npm run build` (23/23 rute), Chrome CDP 1440 & 375 siang/malam + reduced motion (`consoleErrors: []`, `minFont: 14`, tinggi `5997px`, 4× CPU **`88.9 fps`**, `0px` overflow mobile). Review lengkap di `docs/epics/EPIC/landing-review.md` dan media di `docs/epics/EPIC/landing/`.
-- **Next step**: BERHENTI dan menunggu review pemilik atas screenshot Global + Landing sebelum lanjut ke Halaman 2 (`/hari-ini`).
-
-### 2026-12-14 (H2) — Epic Global: Transisi `<ViewTransition>`, Tema Radial & Tokoh Hemat (G1–G7) selesai
-- **Dikerjakan**:
-  - Memasang skill `vercel-react-view-transitions` ke `.agents/skills/` dan menyimpan WIP landing sebelumnya ke `git stash` (`sonnet-landing-wip`).
-  - **G1**: Memperbaiki `ThemeToggleButton` (koordinat klik radial, aman SSR lewat `useSyncExternalStore`, sentuh 44×44px) dan mengisolasi `data-vt-theme="1"` di `profileStore.ts` + `globals.css`.
-  - **G2**: Menegakkan disiplin tokoh baterai di seluruh rute — menghapus tokoh dari `/auth` & CTA penutup landing, memastikan 1 node DOM tokoh di `LandingHero` & `TodayClient` (terhubung `characterMood` / `isSharpDrop` / `isSharpRise`), `Malu` di `not-found.tsx` & `error.tsx`, logo header 24px statis, dan memperbaiki bug slider + font 14px di `CharacterPlayground.tsx`.
-  - **G6**: Menambahkan jeda `IntersectionObserver` offscreen pada `Character.tsx` dan `Battery24.tsx` (`data-offscreen="true"`).
-  - **G7**: Menerapkan `<ViewTransition>` bawaan React 19.3 (`PageTransition.tsx`, `hari-ini/loading.tsx`, `StageLoadingSkeleton.tsx`), navigasi berarah `maju`/`mundur` di `AppShell.tsx`, shared elements `tokoh`, `panggung`, `nav-aktif`, serta reduced-motion crossfade 120ms.
-- **Verifikasi**: `npx tsc --noEmit` (0 error), `npx vitest run` (127/127 lulus), `npm run lint` (0 error/warning), `npm run build` (23/23 rute hijau).
-- **Next step**: Epic Landing (`/`) — G0 brief, 7 bagian berbasis 7342cfa tanpa slop, G2 screenshot/GIF + 4× CPU FPS, G3 audit 2 putaran, lalu berhenti untuk review pemilik.
-
-### 2026-12-14 (H2) â€” Epic E3b (Landing & alur lebih informatif: kondisi â†’ energi â†’ tindakan) selesai ([CL])
-- **Dikerjakan**:
-  - **Landing `/`**: alur cerita baru KONDISIMU â†’ ENERGIMU â†’ LAKUKAN INI â€” hero baru (judul "Atur jadwal harianmu sesuai energi, bukan sebaliknya", sub-judul 2 kalimat, keterangan "Untuk mahasiswa & pekerja digital Â· Tanpa akun Â· Bukan alat medis", label "Contoh: Raka, mahasiswa"), bagian **Masalahnya** (3 situasi persona README 1.3), **Cara kerja** (3 langkah bernomor + contoh baterai hidup dari mesin), **Sensor di perangkatmu** (scan wajah & cek bising sebagai fitur utama dengan visual bergaya panggung E4 + penjelasan MediaPipe/mikrofon bahasa biasa), **Bisa dipakai untuk** (4 pertanyaan nyata + tautan fitur), bagian 01â€“05 lama dipertahankan dengan jargon diganti bahasa biasa, FAQ 4 pertanyaan di bagian privasi, CTA akhir. Nav top bar diarahkan ke `#cara-pakai` & `#sensor`.
-  - **`/hari-ini`**: panduan 3 langkah `TodayGuide` di atas form kunjungan pertama (bisa ditutup, `localStorage` `circaday:v1:guideDismissed`) + tombol "Pakai contoh hari" (preset "Begadang & Ngopi Sore" via `handleApplyScenario` yang ada); keterangan tombol sensor diganti "10 detik Â· di perangkat" / "5 detik Â· di perangkat"; kartu **"Lakukan sekarang"** (`ActNowCard`) tepat di bawah baterai berisi 1â€“3 tindakan teratas dari insight/fallback yang ada, tiap tindakan punya tombol ke fiturnya â€” tanpa logika baru.
-  - **4 halaman**: satu kalimat "Halaman ini untuk â€¦" di bawah judul `/hari-ini`, `/recovery`, `/history`, `/settings`. Kamera tetap mati otomatis setelah scan (FR-12, tidak diubah).
-  - **Audit**: `web-design-guidelines` (7 temuan, semua ditangani) & `unslop` (8 temuan, 6 ditangani, 2 false-positive/disengaja) tercatat lengkap di `docs/epics/E3b-review.md`.
-- **File utama**: `src/app/page.tsx`, `src/components/landing/{LandingHero,LandingTopBar,LandingStory,LandingSensors,LandingUseCases,LandingFaq}.tsx`, `src/components/today/{TodayClient,TodayGuide,ActNowCard}.tsx`, `src/components/{recovery/RecoveryClient,history/HistoryClient,settings/SettingsClient}.tsx`, `src/components/components.test.tsx`, `docs/epics/{E3b-review.md,E3b/}`.
-- **Hasil uji**: `npx vitest run` **127/127** (1 test diperbarui: judul hero); `npx tsc --noEmit` 0 error; `npm run lint` 0 error/warning; `npm run build` 23/23 rute. Screenshot 1440 & 375 landing + /hari-ini di `docs/epics/E3b/`. Tes 5 detik lulus (detail di E3b-review.md).
-- **Next step**: Lanjut E7 (`/admin`) â€” WIP sudah di-commit sebelum E3b.
-
-### 2026-12-14 (H2) â€” Epic E6 (`/auth`, `/settings`, `/privacy`) selesai G0â€“G4 dalam 2 putaran (Antigravity / Gemini)
-- **Dikerjakan**:
-  - **Putaran 1**: Membangun ulang `/auth` 6/6 split (lanskap bukit + `Character` 160px `Malu` saat fokus kata sandi & mengintip saat `Tampilkan sandi`), `/settings` 3/12 daftar lompat sticky + Kalimat profil interaktif `ValueToken` + pratinjau `Stage` live + GPU Radial Clip-Path theme transition (`applyThemeToDocument` + `flushSync`), hapus `tracking-widest` di `AccountPanel`, serta `/privacy` 3/12 TOC sticky + `PrivacyDiagram` + tabel data.
-  - **Putaran 2 (perbaikan 6/10 kelemahan inspeksi G2)**: Memperbaiki posisi tombol ikon mata kata sandi (`hit` konflik `position: relative` vs `absolute`) di `AuthClient` & `AccountPanel`, menambahkan `relative overflow-hidden` pada sel LED pratinjau `Stage` di `/settings`, membungkus `/auth` dengan `<main id="isi">`, merapikan `SegmentedControl` `Masuk`/`Daftar`, menyelaraskan lebar panel `/settings`, dan melapangkan lebar `PrivacyDiagram` di `/privacy`.
-- **File utama**: `src/components/auth/AuthClient.tsx`, `src/components/settings/{SettingsClient,AccountPanel}.tsx`, `src/app/privacy/page.tsx`, `docs/epics/{E6-brief,E6-review}.md`, `docs/epics/E6/`.
-- **Hasil uji**: `npx vitest run` **127/127**; `npx tsc --noEmit` 0 error; `npm run lint` 0 error/warning; `npm run build` 23/23 rute; Chrome CDP 10 screenshot + 1 GIF (`0,83 MB`), `overflow <= 0`, `minFont: 14`, `consoleErrors: []`.
-- **Next step**: Epic E7 (`/admin` CMS, konstanta, log AI, & pengguna).
-
-### 2026-12-14 (H2) â€” Epic E5 (`/history` Riwayat & Peta Energi 7Ã—24) selesai G0â€“G4 dalam 2 putaran (Antigravity / Gemini)
-- **Dikerjakan**:
-  - **Putaran 1**: Membangun ulang `/history` sesuai `FRONTEND.md` 8.5 + `DESIGN.md` 12: Panggung `Stage` Peta Energi 7Ã—24 di lipatan pertama (`M20` sapuan kolom, ringkasan `"Hari terbaikmu"`, tooltip sel & sorotan tertaut ke baris arsip), `SectionDivider` (`ticks`/`wave`/`notch`), split 8/4 `items-stretch` (`TrendChart` Recharts lazy font 14px + 4 angka ringkas 34px), kolom sempit `04 Pola minggu ini` (`SourceLabel`), `05 Arsip harian` dengan `MiniBattery` + `layoutId` `M19` ke detail sheet, serta keadaan kosong dengan `Character` 112px.
-  - **Putaran 2 (perbaikan 6/10 kelemahan inspeksi G2)**: Memperbaiki penempatan sumbu jam peta 7Ã—24 (`left: %` persis di atas 24 kolom), menambah tekstur LED `.cell-sheen` & pembeda buta warna `â€”`/`â—†`, mengganti `Unduh csv` ke `Unduh CSV`, menyatukan filter + Unduh CSV 1 baris di `360px` sehingga 7 baris peta muat di lipatan pertama, melokalkan angka desimal pola mingguan ke koma Indonesia, dan memverifikasi sheet detail hari secara nyata.
-- **File utama**: `src/components/history/{HistoryClient,TrendChart}.tsx`, `docs/epics/{E5-brief,E5-review}.md`, `docs/epics/E5/`.
-- **Hasil uji**: `npx vitest run` **127/127**; `npx tsc --noEmit` 0 error; `npm run lint` 0 error/warning; `npm run build` 23/23 rute; Chrome CDP 10 screenshot + 1 GIF (`1,88 MB`), `flushDiff: 0`, `overflow <= 0`, `minFont: 14`, `consoleErrors: []`.
-- **Next step**: Epic E6 (`/auth`, `/settings`, `/privacy`).
-
-### 2026-12-14 (H2) â€” Epic E4 (`/recovery` & Dialog Sensor) selesai G0â€“G4 dalam 2 putaran (Antigravity / Gemini)
-- **Dikerjakan**:
-  - **Putaran 1**: Membangun ulang `/recovery` dengan komposisi 5/7 (`Stage` meter bonus 10 sel LED + `Character` 104px di kiri, 3â€“4 baris protokol besar dengan CTA utama di sesi pertama belum selesai + `SectionDivider` `wave` + strip tipis `AmbientPlayer` di kanan), layar sesi berjalan `Stage` 7/5 (bingkai sudut kamera, lingkaran napas 240px `Tarik`/`Tahan`/`Buang`, timer besar), layar selesai `M9` (`+X%` melengkung ke `Character` `Lega` + konfirmasi `Kamera mati`/`Mikrofon mati`), serta dialog `FatigueScanDialog` & `NoiseCheckDialog` bergaya panggung dengan `AnimatePresence mode="popLayout"`.
-  - **Putaran 2 (perbaikan 6/10 kelemahan inspeksi G2)**: Menutup rongga gelap di tengah `Stage` `/recovery` dengan ringkasan sesi hari ini, merapikan strip `AmbientPlayer` jadi 1 baris utuh di desktop, memperbaiki teks durasi `"5 detik"` di `PrivacyModal.tsx`, menyesuaikan tinggi sesi berjalan agar muat utuh di `1440Ã—900`, dan menata ulang baris protokol di `360px`.
-- **File utama**: `src/components/recovery/{RecoveryClient,AmbientPlayer}.tsx`, `src/components/sensors/{FatigueScanDialog,NoiseCheckDialog,PrivacyModal}.tsx`, `docs/epics/{E4-brief,E4-review}.md`, `docs/epics/E4/`.
-- **Hasil uji**: `npx vitest run` **127/127**; `npx tsc --noEmit` 0 error; `npm run lint` 0 error/warning; `npm run build` 23/23 rute; Chrome CDP 11 screenshot + 1 GIF (`0,85 MB`), `overflow <= 0`, `minFont: 14`, `consoleErrors: []`.
-- **Next step**: Epic E5 (`/history` & peta energi 7Ã—24).
-
-### 2026-12-14 (H2) â€” Epic E3 (`/` Landing Page) selesai G0â€“G4 dalam 2 putaran (Antigravity / Gemini)
-- **Dikerjakan**:
-  - **Putaran 1**: Membangun ulang landing page `/` sesuai `FRONTEND.md` 8.0 + `DESIGN.md` v2: `LandingTopBar` di atas `bg` polos, `LandingHero` 5/7 dengan panggung `stage-hero` (baterai 24 sel LED + `Character` 600 bit + seret penanda kopi K9 + tombol `"Tanpa kopi"`), `AnnotatedBattery` di atas panggung `stage-annotated`, `EnergyBalance` 4/8 sticky dengan batang divergen dari `DEFAULT_CONSTANTS`, `WhatIfComparison` 2 baterai penuh `stage-compare` di pita `band`, `PrivacyDiagram` semua label â‰¥ 15px, `SectionDivider` (`ticks`/`wave`/`notch`), dan penutup bukit dengan tokoh 96px `Segar`.
-  - **Putaran 2 (perbaikan 8/10 kelemahan inspeksi G2)**: Memperbaiki overflow mobile `459px` pada `SegmentedControl` `WhatIfComparison` (`innerWidth === scrollWidth === 360`), menambah `hideLegend` pada baris atas perbandingan & penanda kopi `16.00 â†’ 13.00`, merapikan H1 menjadi 4 baris seimbang, menyelaraskan sumbu nol utuh pada `EnergyBalance`, memposisikan tokoh penutup tepat di puncak bukit, memberi ruang lega anotasi `Batas kopi` vs `HP off`, dan merapikan 1 baris footer hero di `1024px`.
-- **File utama**: `src/app/page.tsx`, `src/components/landing/{LandingTopBar,LandingHero,AnnotatedBattery,EnergyBalance,WhatIfComparison,PrivacyDiagram}.tsx`, `src/components/battery/Battery24.tsx`, `docs/epics/{E3-brief,E3-review}.md`, `docs/epics/E3/`.
-- **Hasil uji**: `npx vitest run` **127/127**; `npx tsc --noEmit` 0 error; `npm run lint` 0 error/warning; `npm run build` 23/23 rute; Chrome CDP 8 screenshot + 2 GIF (`2,05 MB`), `fitsFirstFold: true` di seluruh 1440/1024/768/375/360, `overflow: 0`, `minFont: 14`, `consoleErrors: []`.
-- **Next step**: Epic E4 (`/recovery` & dialog sensor).
-
-### 2026-12-14 (H2) â€” Epic E2 (`/hari-ini` Simulator Utama) selesai G0â€“G4 dalam 2 putaran (Antigravity / Gemini)
-- **Dikerjakan**:
-  - **Putaran 1**: Membangun ulang `/hari-ini` sesuai `DESIGN.md` v2 + `FRONTEND.md` 8.1: `Stage` 12 kolom (`stage-full`, `RollingNumber` 104/64px, `Character` 600 bit LED `onStage`, `Kesiapan tidur` utuh, `Gimana kalau` + popover `Pilih skenario` dengan pratinjau `MiniBattery` langsung, garis waktu seret langsung Kopi/HP off/Tidur siang), `SectionDivider` (`ticks`/`wave`/`notch`), `TodaySentencePanel` (`01 Kalimat hari ini` dengan `ValueToken` + popover satu kontrol + micro-journal sebaris), area kerja 7/5 `items-stretch` (`TaskListPanel` K6/K7/M16, `InsightPanel` + `SourceLabel`, `CaffeineSection` tanpa `Zap` + 3 tombol tambah cepat), dan panel `05 Cek kondisimu` 12 kolom 3 segmen.
-  - **Putaran 2 (perbaikan 8/10 kelemahan inspeksi G2)**: Memisahkan warna crimson angka panggung khusus zona `Kehabisan` (`isCritical`), menambah auto-resync DPR pada kanvas `Character.tsx` (menghilangkan buram DPR=2 di mobile `360px`/`375px`), merapikan header panggung mobile tanpa potong `line-clamp-2` (tinggi panggung turun 60px), merapikan judul `03 Saran untukmu` + `SourceLabel` `whitespace-nowrap`, menormalisasi istilah `Kritis` â†’ `Kehabisan` di tampilan saran lokal, menjadikan 3 tombol `Tambah cepat` Kopi simetris `grid-cols-3`, menghapus duplikasi label popover durasi tidur, dan melekatkan koma/titik `ValueToken` (`whitespace-nowrap`).
-- **File utama**: `src/components/today/{TodayClient,TodaySentencePanel,TaskListPanel,CaffeineSection,InsightPanel}.tsx`, `src/components/battery/Character.tsx`, `src/components/ui/SourceLabel.tsx`, `docs/epics/{E2-brief,E2-review}.md`, `docs/epics/E2/`.
-- **Hasil uji**: `npx vitest run` **127/127**; `npx tsc --noEmit` 0 error; `npm run lint` 0 error/warning; `npm run build` 23/23 rute; Chrome CDP 11 screenshot (`1440/1024/768/375/360`, siang/malam/gimana/demo/popover/reduced) + 3 GIF gerak (`2,66 MB`), `flushDiff: 0`, `overflow <= 0`, `minFont: 14`, `consoleErrors: []`.
-- **Masalah / Sisa**: 2 catatan kecil untuk review besok tercatat di `docs/epics/E2-review.md` (#9â€“#10).
-- **Next step**: Epic E3 (`/` landing page).
-
-### 2026-12-14 (H2) â€” Epic E1 v2 (â€œPanggung Instrumenâ€ DESIGN.md v2) selesai G0â€“G4 dalam 2 putaran + 4 GIF gerak (Antigravity / Gemini)
-- **Dikerjakan**:
-  - **Putaran 1 (G1â†’G3)**: Menerapkan `DESIGN.md` v2 menyeluruh di fondasi & baterai: menghapus grid titik (`--dot`, `--color-dot`, `.hero-band-dots` di `globals.css`, `LandingHero.tsx`, `TodayClient.tsx`), menambah token panggung (`stage`, `stage-well`, `stage-line`, `on-stage`, `on-stage-2`, `focus-stage`, `sheen`, `stage-edge`), ramp panggung (`stage-segar/cukup/lelah/tidur`), skala angka `104/64px`, token gerak & versi malam (`globals.css`), pegas `SPRING_SNAP`/`SPRING_BOUNCY`/`SPRING_SOFT` + `useTabVisible()` (`src/lib/motion.ts`), komponen `Stage`, `ValueToken`, `SegmentedControl`, pembaruan 6 keadaan interaksi `DESIGN 10` (`Button`, `Panel`, `Sheet`, `Slider`, `Toast`, `RollingNumber`), anatomi lengkap `Battery24` & `BatteryTimeline` 5 varian (`stage-full`, `stage-hero`, `stage-annotated`, `stage-compare`, `mini`) + momen `M1â€“M7`, `M18`, serta `Character` 8 ekspresi morf 240ms + `M10â€“M13`. Memperbarui `/dev/baterai` dengan pemicu naik/turun energi, mode berpikir, dan galeri 8 ekspresi.
-  - **Putaran 2 (perbaikan 13 kelemahan hasil inspeksi screenshot G2)**: Mengganti `<motion.g scaleY>` menjadi `<motion.rect y/height>` di `Character.tsx` agar isi energi & kilau 2px `sheen` berjangkar pasti di dasar badan (`y=119`) pada semua 8 ekspresi; menambah prop `onStage` agar tutup & garis tokoh kontras di panggung gelap; memperbaiki kesejajaran pil aktif & border malam `SegmentedControl`; memindahkan bilah tombol uji ke L0 di bawah `Stage` sehingga seluruh panggung muat utuh di lipatan pertama `1024Ã—768` (`stageBottom=763px`); memisahkan 3 label `stage-annotated` (`18,75% / 48% / 81%`); menyatukan `Sekarang 11.20` + `â–¼` + garis 2px dalam satu sumbu; meningkatkan algoritma anti-tumpuk `BatteryTimeline` menjadi multi-jalur 3 baris + label `Tidur 20m` di `<sm` agar 4 pil di `375px` terpisah bersih.
-  - **Revisi pasca-review langsung pengguna (dikunci di `AGENTS.md` & `DESIGN.md`)**: mengganti isi `Character` menjadi kanvas 600 bit menyala (`20Ã—30`) penuh *edge-to-edge* + fisika air dangkal 1D + gelombang gradasi naik + diam di tempat saat diklik; memberi baterai 24 sel matriks bit LED 5px hidup + pendar backlit + gelombang gradasi berjalan (GPU CSS `translate3d`); mengubah warna merah aksen ke merah pekat (*crimson* `#D9363E`/`#DC3C44`, `#9E1B24` AAA); menambah `SectionDivider` (`ticks`/`wave`/`notch`), motif vektor 1px di `Panel`/`Stage`, judul editorial dua bobot + indeks `.mono-slashed`, kesejajaran kartu 6+6 (`items-stretch`), transisi `AnimatePresence` (nol pop-in mendadak), ikon `ChevronDown` simetris di `TimeInput`, serta transisi Siang â†” Malam **GPU Radial Clip-Path View Transition (520ms)**.
-- **File utama**: `AGENTS.md`, `DESIGN.md`, `src/app/globals.css`, `src/lib/motion.ts`, `src/lib/stores/profileStore.ts`, `src/components/ui/{Stage,SectionDivider,ValueToken,SegmentedControl,TimeInput,Button,Panel,Sheet,Slider,Toast,RollingNumber}.tsx`, `src/components/battery/{Battery24,BatteryTimeline,Character}.tsx`, `src/components/shell/AppShell.tsx`, `src/components/dev/BatteryDevShowcase.tsx`, `src/components/components.test.tsx`, `src/components/landing/LandingHero.tsx`, `src/components/today/TodayClient.tsx`.
-- **Hasil uji**: `npx vitest run` **127/127 lulus** (11 file, termasuk uji `SectionDivider` 3 varian & `Character` 8 ekspresi); `npx tsc --noEmit` 0 error; `npm run lint` 0 error/warning; `npm run build` 23/23 rute; audit statis 0 hex di JSX/TSX komponen, 0 dot-grid, 0 `dangerouslySetInnerHTML`, 0 secret di `.next/static`. Chrome CDP: 10 screenshot (`1440`, `1440-gimana`, `1440-malam`, `1440-reduced`, `1024`, `768`, `375`, `375-gimana`, `360`, `1440-full`), 4 rekaman GIF gerak 4,6â€“6,8 dtk (`e1v2-motion-{charge-react,drag-markers,character,reduced}.gif`), `scrollWidth === 375` & `360`, `0` runtime JS error, serta uji keyboard nyata (`ArrowRight` sel & `ArrowLeft`/`Shift+ArrowLeft`/`Home` slider kopi â†’ `"Tanpa kopi"`). Tambahan pasca-review pengguna: simulasi cairan air reaktif (`Character.tsx`) dan pembatas antar bagian kreatif (`SectionDivider.tsx`: `ticks`, `wave`, `notch`).
-- **Masalah / Sisa**: Uji sentuh jari fisik di ponsel dilakukan saat uji perangkat; `/dev/baterai` dijadwalkan dihapus di E8.
-- **Next step**: Menunggu balasan `"oke"` pengguna untuk commit lokal `feat(fe): E1 v2 ...`, lalu lanjut ke **Epic E2 (`/hari-ini`)**.
-
-### 2026-12-14 (H2) â€” Epic E1 (Fondasi & baterai) selesai G0â€“G4 dalam 2 putaran (Antigravity / Gemini)
-- **Dikerjakan**:
-  - **Putaran 1 (G1â†’G3)**: Membangun garis waktu 24 jam + penanda seret langsung `BatteryTimeline.tsx` (skala tick 1px sejajar pusat sel, tick tugas, penanda kopi/HP off/tidur siang `role="slider"` snap 15 menit & zona â€œTanpa kopiâ€, tooltip klik mode biasa, anti-tumpuk otomatis 2 baris), menyempurnakan `Battery24.tsx` (tinggi 112/72px, `Sekarang â–¾`, garis simulasi putus-putus, panah tooltip, 1 baris legenda + ringkasan K5, navigasi `â†/â†’` clamp 0..23), `Character.tsx` (`useId()` clipPath unik, prop `eyesClosed`, `useReducedMotion`), `Button.tsx` (lebar tetap saat `loadingText` via `inline-grid`), `Sheet.tsx` (`scale(0.95)` entrance + `overscroll-contain`), `AppShell.tsx` (top bar 56/64px, popover `rounded-[10px]`), dan halaman uji sementara `/dev/baterai` (`BatteryDevShowcase.tsx`, dihapus di E8).
-  - **Putaran 2 (perbaikan 9 dari 10 kelemahan hasil inspeksi screenshot G2)**: Memindahkan `p { text-wrap: pretty; }` ke `@layer base` di `globals.css` agar tidak menimpa `.truncate`, menjangkarkan lingkaran penanda pada jangkar lebar-0 (`w-0`) agar pusat lingkaran dan garis putus-putus lurus di bawah tick tanpa memotong angka jam, menambah clearance tabrakan label desktop (`HP off 22.00` vs `tidur 00.00`), memisahkan `.btn-text-clean` (garis bawah hanya saat hover desktop sesuai DESIGN.md 8) dari `.link-clean`, menghapus duplikasi tombol `Kembalikan`, menampilkan `Kesiapan tidur` di tablet/mobile, dan merapikan legenda mobile maks 2 baris tanpa huruf terpotong.
-- **File utama**: `src/components/battery/BatteryTimeline.tsx`, `src/components/battery/Battery24.tsx`, `src/components/battery/Character.tsx`, `src/components/ui/{Button,Sheet,RollingNumber}.tsx`, `src/components/shell/AppShell.tsx`, `src/app/globals.css`, `src/app/dev/baterai/page.tsx`, `src/components/dev/BatteryDevShowcase.tsx`, `src/components/components.test.tsx`. (`/` dan `/hari-ini` tidak disentuh.)
-- **Hasil uji**: `npx vitest run` **126/126 lulus** (11 file, termasuk uji keyboard `role="slider"` kopi/HP off/tidur siang, clamp `â†/â†’`, dan `Character` `clipPath` unik); `npx tsc --noEmit` 0 error; `npm run lint` 0 error/warning; `npm run build` 23/23 rute; CDP Chrome headless mengonfirmasi `scrollWidth === innerWidth` di `375px` (`375===375`) dan `360px` (`360===360`), keyboard `Home` â†’ `"Tanpa kopi"` memperbarui headline langsung, dan 0 error runtime JS (hanya 500 jaringan dari `GET /api/cms/public` karena `.env.local` Supabase belum diisi).
-- **Masalah / Sisa**: Halaman sementara `/dev/baterai` wajib dihapus pada E8; uji jari fisik di ponsel sungguhan dilakukan saat uji perangkat (di CDP/jsdom sudah diuji lewat `PointerEvents` + `touch-action: none` + target sentuh 48px).
-- **Next step**: Menunggu konfirmasi `"oke"` pengguna untuk commit `feat(fe): E1 ...`, lalu lanjut ke **Epic E2 (`/hari-ini`)**.
-
-### 2026-12-14 (H1) â€” DESIGN.md v2 "panggung instrumen" (Claude)
-- **Dikerjakan**: Menulis ulang `DESIGN.md` menjadi v2: arah B panggung gelap untuk data energi, token panggung + ramp panggung (kontras dihitung), angka panggung 104px, sistem lapisan L0â€“L4, grid 12 kolom + aturan kerapian A1â€“A12, anatomi instrumen baterai, tokoh 8 ekspresi, kepribadian gerak (pegas, momen M1â€“M20, rangkaian pembuka), keadaan interaksi per elemen, daftar "maksimal tiap halaman", 20 polesan desainer, kamus "Kalimat hari ini". `FRONTEND.md` disinkronkan (penunjuk gerak, slop no. 11, hero landing & `/hari-ini` di panggung, Battery24, G2 wajib rekaman gerak, G3 menambah A1â€“A12/M1â€“M20/DESIGN 12â€“13).
-- **File utama**: `DESIGN.md`, `FRONTEND.md`, `docs/DECISIONS.md`.
-- **Masalah**: Kode E1 Gemini masih memakai v1 (pita `band` + grid titik); belum diperbarui.
-- **Next step**: Gemini memperbarui E1 ke v2 (G0 brief dulu), lalu E2 `/hari-ini`.
-### 2026-12-14 (H1/H2) â€” Setup Supabase live, generate `database.types.ts`, & verifikasi tipe/tes (Antigravity / Gemini)
-- **Dikerjakan**:
-  - Setup proyek Supabase live (`schema.sql`, RLS, seed 6 kafein / 4 protokol / 3 skenario / 8 tips / 4 `app_config`), matikan Confirm email, serta konfigurasi peran `admin` (`admin@circaday.com`) dan `demo_admin` (`demo@circaday.com`).
-  - Generate `src/lib/supabase/database.types.ts` dan memasang generic `<Database>` ke `createBrowserClient`, `createServerClient`, `createAnonClient`, dan `createAdminClient`.
-  - Menyesuaikan tipe di `src/lib/server/adminCms.ts` dan `src/lib/server/dailyLogs.ts` agar kompatibel penuh dengan `<Database>`.
-- **File utama**: `src/lib/supabase/{database.types,client,server,admin}.ts`, `src/lib/server/{adminCms,dailyLogs}.ts`, `.gitignore`.
-- **Hasil uji**: Verifikasi REST API live Supabase (seed CMS & blokir RLS anonim `200 []`), `npx tsc --noEmit` (0 error), dan `npx vitest run` (**124/124 lulus**).
-- **Masalah**: â€“
-- **Next step**: Uji manual alur Auth/RBAC/CMS/AI di browser & centang checklist FR yang lulus di atas.
-
-### 2026-12-14 (H1) â€” Review UI versi pertama & spek komposisi diperbaiki (Claude)
-- **Review** (landing `/` dan `/hari-ini`, 1440Ã—900 & 375Ã—812): patuh token, tetapi terasa seperti dokumen/dashboard admin.
-  - Landing: separuh kanan hero kosong; baterai & slider di bawah lipatan pertama; semua bagian bersusunan sama; perbandingan "Gimana kalau" berupa batang tipis.
-  - `/hari-ini`: tumpukan teks kecil di bawah baterai; form tugas selalu terbuka; tombol "Atur jadwal otomatis" nonaktif saat diam; tokoh pasif.
-  - Pelanggaran kecil: `text-[13px]` (`components/landing/PrivacyDiagram.tsx:25,73`, `app/page.tsx:200`), `tracking-widest` (`components/settings/AccountPanel.tsx:556`), ikon hiasan `Zap` (`components/today/CaffeineSection.tsx`), `ArrowRight` (`components/battery/Battery24.tsx:245`).
-  - Proses: FE0â€“FE11 dibangun Â±70 menit; audit FE11 hanya mengubah `globals.css` tetapi checklist dilaporkan lolos.
-- **Dikerjakan**: FRONTEND.md â€” aturan **Komposisi K1â€“K10** + tabel bintang/lipatan pertama/momen khas tiap halaman (bagian 7); landing 8.0 ditulis ulang (hero terbelah 5/7 dengan instrumen, penanda kopi bisa diseret, neraca energi, perbandingan ukuran penuh); `/hari-ini` 8.1 ditulis ulang (garis waktu dengan penanda bisa diseret, kalimat hari ini menggantikan form check-in, area bawah 7/5, tambah cepat kopi, cek kondisi satu panel); blok komposisi untuk 8.2â€“8.10; **bagian 20: alur epic E1â€“E8 dengan gerbang G0â€“G4** + prompt pembuka. AGENTS.md menunjuk ke alur epic.
-- **Next step**: Jalankan E1 (fondasi & baterai) lalu E2 (`/hari-ini`) dengan prompt FRONTEND.md 20.3; perbaiki pelanggaran kecil di atas di epic terkait.
-
-### 2026-12-14 (H2) â€” Penyelesaian FE6â€“FE11: Landing `/`, Edit Akun 8.6.1, Middleware `cd_seen`, OG Image, Audit & Component Tests (Antigravity / Gemini)
-- **Dikerjakan**:
-  - **FE6**: Implementasi penuh panel Edit Akun (`FRONTEND.md` 8.6.1) di `AccountPanel.tsx` & `src/lib/schemas/account.ts` (tamu edit nama lokal, pengguna login edit nama sebaris optimistis + ubah kata sandi di Sheet + aturan live + kunci 5Ã— salah, `demo_admin` read-only tanpa input di DOM); pembaruan backend `POST /api/auth/demo` untuk memulihkan kata sandi & `full_name` (`"Juri CircaDay"`) via `auth.admin.updateUserById` sebelum login (+ unit test di `routes.test.ts`).
-  - **FE7â€“FE8**: Kolom pertama sticky pada tabel mobile `AdminClient.tsx` (`FRONTEND.md` 8.9); shared element transition (`LayoutGroup` + `motion.div layoutId`) dari `MiniBattery` arsip ke `Battery24` detail di `HistoryClient.tsx` (`FRONTEND.md` 2.1).
-  - **FE9**: Halaman Landing Server Component `/` (`FRONTEND.md` 8.0) dengan `LandingTopBar`, `LandingHero` (baterai hidup 24 sel + slider kopi terakhir + tombol `Tanpa kopi` + animasi masuk & odometer 100%â†’4% + cookie `cd_seen=1`), `AnnotatedBattery` (SVG teknis + legenda rentang angka), panel Menguras vs Mengisi dari `DEFAULT_CONSTANTS`, perbandingan `Gimana kalau` dari mesin saat build, `PrivacyDiagram`, penutup `LandscapeBackdrop`, dan footer satu baris. Menambahkan pengalihan `/` â†’ `/hari-ini` (307) berbasis cookie `cd_seen=1` (kecuali `?tentang=1`) di `src/middleware.ts` (+ 2 unit test) dan `src/app/opengraph-image.tsx` (`1200Ã—630`).
-  - **FE10â€“FE11**: Sinkronisasi `<meta name="theme-color">` di `public/theme-init.js`, penambahan 5 tes komponen React `jsdom` (`src/components/components.test.tsx`: `Battery24` roving tabindex, `Button` loading, `AccountPanel` `demo_admin` 0 input & edit nama tamu, `LandingHero` live toggle), audit `web-design-guidelines` + `unslop` (menambah `color-scheme: light/dark`, `touch-action: manipulation`, dan `overscroll-behavior: none` untuk pointer halus di `globals.css`; `metadataBase` di `layout.tsx`), serta uji HTTP live pada server produksi `next start`.
-- **File utama**: `src/app/page.tsx`, `src/app/opengraph-image.tsx`, `src/app/hari-ini/page.tsx`, `src/components/landing/*`, `src/components/settings/AccountPanel.tsx`, `src/lib/schemas/account.ts`, `src/app/api/auth/demo/route.ts`, `src/middleware.ts`, `src/middleware.test.ts`, `src/components/components.test.tsx`, `src/app/globals.css`, `public/theme-init.js`.
-- **Hasil uji**:
-  - `npx vitest run`: **124/124 lulus** (11 file test: 21 engine, 6 middleware, 4 env, 13 utils, 11 schemas, 31 fallback, 8 pipeline, 7 auth/data, 8 API routes, 10 frontend/schemas, 5 React jsdom components).
-  - `npx tsc --noEmit`: lulus (0 error).
-  - `npm run lint`: lulus (0 error, 0 warning).
-  - `npm run build`: lulus (22/22 rute termasuk `/` dan `/opengraph-image`).
-  - Audit statis: 0 hex di `src/components/**`, 0 `dangerouslySetInnerHTML`, 0 pola slop (`animate-pulse`, `backdrop-blur`, gradient, emoji, `!`), 0 secret di `.next/static`.
-  - Uji HTTP live (`next start`): seluruh 9 rute + `/opengraph-image` + `/icon.svg` mengembalikan **200**, `/` dengan `Cookie: cd_seen=1` mengembalikan **307 â†’ `/hari-ini`**, `/?tentang=1` dengan `cd_seen=1` mengembalikan **200**, `/admin` tanpa login mengembalikan **307 â†’ `/auth`**.
-- **Masalah / Tertunda**: Pemeriksaan visual Chrome DevTools & Lighthouse mobile belum dijalankan otomatis karena remote debugging Chrome (`DevToolsActivePort`) belum aktif di mesin lokal; aset MediaPipe (`public/mediapipe/`) menunggu konfirmasi unduh dari pengguna; uji end-to-end Supabase menunggu `.env.local` & `schema.sql`.
-- **Next step**: Jalankan `npm run dev` dan cek visual 360/768/1024/1440px + Lighthouse mobile; konfirmasi unduh aset MediaPipe bila diperlukan; setup Supabase live dan centang FR yang lulus uji manual.
-
-### 2026-12-14 (H2) â€” Implementasi penuh Frontend sesuai DESIGN.md & FRONTEND.md (Antigravity / Gemini)
-- **Dikerjakan**:
-  - **Sistem desain & kerangka**: Token siang/malam + token gerak + grid titik pita hero di `src/app/globals.css`, font Gabarito & Lexend (`next/font/google`) + skrip tema blocking `public/theme-init.js` (tanpa `dangerouslySetInnerHTML`) di `src/app/layout.tsx`, `src/app/icon.svg`, `AppShell` (top bar sticky 64px, bottom nav mobile 4 item, footer status FR-41 & disclaimer FR-43, dialog Mode Demo, panel `?debug=1`), komponen UI berbasis Radix (`Button`, `Panel`, `Sheet`, `Slider`, `TimeInput`, `SourceLabel`, `ToastHost`, `RollingNumber`, `LandscapeBackdrop`).
-  - **State, adapter, AI & sensor**: 6 store Zustand (`dayStore`, `taskStore`, `profileStore`, `cmsStore`, `statusStore`, `uiStore`), `toEngineInput.ts`, `format.ts`, `lib/cms/fallback.ts`, `lib/demo/seed.ts` (deterministik mulberry32), `lib/ai/client.ts` (cache 10 menit + fallback lokal), serta modul sensor `mediaStream.ts`, `noise.ts`, `fatigue.ts`, `recoveryVerify.ts`.
-  - **Seluruh 7 halaman + 404/error**:
-    - `/` (`TodayClient`): pita hero, `Character` SVG (mata mengikuti kursor desktop), `Battery24` (roving tabindex, tooltip instan, penanda, legenda, ringkasan teks + tabel `sr-only`), `WhatIfPanel` (3 slider + headline berganti), dropdown preset 1-klik, `CheckinSheet`, `CaffeineSection` (combobox + isi sendiri), `TaskListPanel` (+ auto-schedule & batal), `InsightPanel`, `DetailSheet`, dialog `FatigueScanDialog` & `NoiseCheckDialog`.
-    - `/recovery`: protokol aktif CMS, modal privasi FR-10, sesi layar penuh 100svh (kamera/mic/lingkaran napas/timer), batas harian 40%, `AmbientPlayer` Web Audio.
-    - `/history`: grafik tren Recharts dimuat lazy, heat map 7Ã—24, pola mingguan AI, arsip `MiniBattery` + detail sheet, ekspor CSV.
-    - `/settings`: profil biologis, sakelar jurnal AI, tema siang/malam/otomatis, notifikasi, sinkronisasi akun, hapus permanen (`HAPUS`).
-    - `/privacy`: halaman bacaan 680px disclaimer & tabel aliran data.
-    - `/auth`: masuk/daftar + sync data tamu + â€œMasuk sebagai juriâ€ + `LandscapeBackdrop`.
-    - `/admin`: 4 tab (Konten CMS non-optimistis, Konstanta mesin + pratinjau `MiniBattery`, Log AI berfilter, Pengguna & statistik anonim), pita mode juri.
-    - `not-found.tsx` & `error.tsx`.
-- **File utama**: `src/app/{layout,globals.css,page,not-found,error,icon.svg}`, `src/app/{recovery,history,settings,privacy,auth,admin}/page.tsx`, `src/components/{ui,shell,battery,today,sensors,recovery,history,settings,auth,admin}/*`, `src/lib/{format,adapters,cms,demo,stores,sensors,hooks,ai/client}.ts`, `src/lib/frontend.test.ts`, `public/theme-init.js`.
-- **Hasil uji**: `npx vitest run` lulus **115/115** (10 file test); `npx tsc --noEmit` lulus (0 error); `npm run lint` lulus (0 error, 0 warning); `npm run build` sukses (seluruh 7 halaman + 10 API route + middleware); audit 0 hex di `src/components/**`, 0 `dangerouslySetInnerHTML`, 0 secret di `.next/static`.
-- **Masalah**: Aset file model MediaPipe (`/public/mediapipe/wasm` & `face_landmarker.task`) belum diletakkan (saat ini otomatis jatuh ke mode manual mulus bila belum ada); perlu uji visual langsung di browser 360â€“1440px.
-- **Next step**: Uji visual di browser (`npm run dev`), tambah aset MediaPipe bila dipakai, setup Supabase live, dan jalankan uji manual untuk mencentang checklist FR.
-
-### 2026-12-14 (H2) â€” Arah desain dikunci; DESIGN.md & FRONTEND.md ditulis (Claude)
-- **Dikerjakan**: Eksplorasi desain lewat 3 putaran Stitch, lalu dikunci. Ditulis `DESIGN.md` (token warna siang/malam + kontras WCAG, tipografi Gabarito/Lexend, bentuk, pembatas pita hero + panel, tokoh baterai, komponen, bahasa & kamus istilah) dan `FRONTEND.md` (20 aturan animasi, 20 indikator slop, 10 aturan UI, 20 tips, prinsip psikologi pakai/larang, desain semua halaman, Battery24, keadaan, store & adapter, AI, sensor, demo, tema malam, a11y, performa, test, urutan kerja). `AGENTS.md` ditambah daftar skill desain + aturan pasang.
-- **File utama**: `DESIGN.md`, `FRONTEND.md`, `AGENTS.md`, `README.md`, `docs/DECISIONS.md`.
-- **Masalah**: â€“
-- **Next step**: Mulai frontend sesuai FRONTEND.md bagian 18 (token + AppShell â†’ Battery24 â†’ check-in/kopi/tugas â†’ Gimana kalau + preset + demo). Setup Supabase tetap perlu dilakukan.
-
-### 2026-12-14 (H2) â€” Penguatan integration test seluruh 10 API route & middleware RBAC (Antigravity / Gemini)
-- **Dikerjakan**: Menambahkan integration test untuk seluruh 10 route handler (`src/app/api/routes.test.ts`: 3 route `/api/ai/*`, `/api/cms/public` cache header, `/api/auth/demo` rate limit & cek role `demo_admin`, `/api/admin/cms/[resource]`, `/api/admin/logs` paginasi & filter, `/api/admin/users` penyamaran email & blokir self-demote, `/api/logs/daily` validasi 31 hari & `user_id` sesi, `/api/user/data` konfirmasi `"HAPUS"`) serta unit test `src/middleware.test.ts` (redirect `/admin` untuk publik/`user`, izinkan `demo_admin`/`admin`). Memperbarui catatan status per FR di checklist.
-- **File utama**: `src/app/api/routes.test.ts`, `src/middleware.test.ts`, `docs/PROGRESS.md`.
-- **Hasil uji**: `npx vitest run` lulus **107/107** (9 file test); `npx tsc --noEmit` lulus (0 error); `npm run lint` lulus (0 warning/error).
-- **Masalah**: â€“
-- **Next step**: Setup Supabase live & `.env.local`, generate `database.types.ts` (BACKEND.md 4.3), dan uji manual tabel 15 BACKEND.md.
-
-### 2026-12-14 (H1) â€” F5 s/d F11 Implementasi penuh backend & keamanan (Antigravity / Gemini)
-- **Dikerjakan**:
-  - **F5**: Pipeline Hybrid AI (`src/lib/ai/pipeline.ts`) + 3 route `/api/ai/{schedule,insight,weekly-pattern}` dengan rate limit 429 (`Retry-After: 60`), validasi Zod 400, fallback lokal tanpa 5xx, dan logging `system_logs` tanpa teks bebas.
-  - **F6**: `GET /api/cms/public` memakai `createAnonClient()` (RLS anon) dengan header `Cache-Control: public, s-maxage=60, stale-while-revalidate=300`.
-  - **F7**: Instal `@google/genai`, implementasi `src/lib/ai/prompts.ts` (instruksi sistem terpisah dari blok JSON `DATA_PENGGUNA`) & `src/lib/ai/gemini.ts` (structured output, suhu 0.4, timeout `ai_timeout_ms` via `AbortController`, deteksi `TIMEOUT`/`QUOTA`/`UPSTREAM_ERROR`), dihubungkan ke ketiga route AI + unit test mock.
-  - **F8**: `src/lib/server/auth.ts` (`getSessionUser`, `requireRole`, `maskEmailForDemo`), `src/middleware.ts` (refresh sesi & proteksi `/admin`), `POST /api/auth/demo` (login juri di server + rate limit + audit).
-  - **F9**: Endpoint admin `/api/admin/cms/[resource]` (whitelist 5 resource, validasi rentang `engine_constants`, invalidate cache, audit nama field saja), `/api/admin/logs` (filter & paginasi), `/api/admin/users` (samarkan email untuk `demo_admin`, blokir penurunan peran diri sendiri).
-  - **F10**: `GET/POST /api/logs/daily` (last-write-wins berdasarkan `updated_at`, `user_id` selalu dari sesi) dan `DELETE /api/user/data` (konfirmasi `"HAPUS"`, tolak `demo_admin` dengan 403 `READ_ONLY`, hapus `tasks` â†’ `daily_logs` â†’ `profiles` â†’ `auth.admin.deleteUser` â†’ audit â†’ sign-out).
-  - **F11**: Header keamanan (`Permissions-Policy`, `Content-Security-Policy`, `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options`) di `next.config.ts`, audit bundle produksi `.next/static` (0 temuan secret).
-- **File utama**: `src/lib/ai/{pipeline,gemini,prompts}.ts`, `src/lib/ai/pipeline.test.ts`, `src/lib/server/{cms,auth,adminCms,dailyLogs,userData}.ts`, `src/lib/server/authAndData.test.ts`, `src/middleware.ts`, `src/app/api/**`, `next.config.ts`, `docs/DECISIONS.md`.
-- **Hasil uji**: `npx vitest run` lulus **95/95** (7 file test); `npx tsc --noEmit` lulus (0 error); `npm run lint` lulus (0 warning/error); `npm run build` sukses (seluruh 10 route API + middleware terkompilasi); pemindaian `.next/static` menemukan **0** secret.
-- **Catatan FR**: Belum ada FR yang dicentang di checklist karena kriteria penerimaan README bagian 7 memerlukan uji manual dengan Supabase live dan/atau integrasi UI frontend.
-- **Masalah**: Next.js 16.5.1 menampilkan peringatan deprecate `middleware.ts` â†’ `proxy.ts` saat build (tetap berfungsi normal; dicatat di `docs/DECISIONS.md`).
-- **Next step**: Jalankan `supabase/schema.sql`, isi `.env.local`, lakukan uji manual BACKEND.md 15, lalu integrasikan Frontend.
-
-### 2026-12-14 (H1) â€” F4 Fallback lokal & `validateLogic` (Antigravity / Gemini)
-- **Dikerjakan**: Implementasi `validateScheduleOutput` & `isAwakeWallHour` (`validate.ts`), serta 3 fungsi fallback lokal murni & deterministik (`fallback/schedule.ts`, `fallback/insight.ts` dengan salinan lokal 8 seed tips & proteksi placeholder `{x}`, `fallback/weeklyPattern.ts`). Mencatat keputusan `engineInput` opsional di `docs/DECISIONS.md`.
-- **File utama**: `src/lib/ai/validate.ts`, `src/lib/ai/fallback/schedule.ts`, `src/lib/ai/fallback/insight.ts`, `src/lib/ai/fallback/weeklyPattern.ts`, `src/lib/ai/fallback.test.ts`, `docs/DECISIONS.md`.
-- **Hasil uji**: `npx vitest run` lulus **80/80** (21 engine + 4 env + 13 utils + 11 schemas + 31 fallback/validate, termasuk seluruh 8 kasus `engine.fixture.json` dengan dan tanpa `engineInput`); `npx tsc --noEmit` lulus tanpa error.
-- **Masalah**: â€“
-- **Next step**: F5 â€” Pipeline AI tanpa Gemini (`src/lib/ai/pipeline.ts` + 3 route `/api/ai/*`).
-
-### 2026-12-14 (H1) â€” F3 Skema Zod bersama klien/server & AI (Antigravity / Gemini)
-- **Dikerjakan**: Membuat skema Zod dua sisi tanpa `server-only` untuk `daily_logs` (termasuk query rentang â‰¤ 31 hari, payload sync, dan konfirmasi `"HAPUS"`), `tasks`, 4 tabel CMS + `app_config` (termasuk validasi rentang `engine_constants` FR-38), query admin logs & patch role user, serta skema input/output + `responseSchema` JSON untuk ketiga endpoint AI (`/api/ai/schedule`, `/api/ai/insight`, `/api/ai/weekly-pattern`) lengkap dengan penolakan tag HTML pada teks output AI.
-- **File utama**: `src/lib/schemas/dailyLog.ts`, `src/lib/schemas/task.ts`, `src/lib/schemas/cms.ts`, `src/lib/ai/schemas.ts`, `src/lib/schemas/schemas.test.ts`.
-- **Hasil uji**: `npx vitest run` lulus **49/49** (21 engine + 4 env + 13 utils + 11 schemas); `npx tsc --noEmit` lulus tanpa error.
-- **Masalah**: â€“
-- **Next step**: F4 â€” Fallback lokal + `validateLogic` (`src/lib/ai/fallback/*`, `src/lib/ai/validate.ts`).
-
-### 2026-12-14 (H1) â€” F2 Utilitas server (Antigravity / Gemini)
-- **Dikerjakan**: Implementasi utilitas server dengan `import "server-only"`: format error seragam & batas body 100 KB (`errors.ts`), ekstraksi & hash IP SHA-256 deterministik (`ip.ts`), logging `system_logs` via service role dengan sanitasi kunci metadata terlarang dan `try/catch` anti-gagal (`log.ts`), pembacaan `app_config` dengan cache 60 detik + fallback bawaan (`config.ts`), serta rate limit per menit/IP & batas harian global WIB (`rateLimit.ts`).
-- **File utama**: `src/lib/server/errors.ts`, `src/lib/server/ip.ts`, `src/lib/server/log.ts`, `src/lib/server/config.ts`, `src/lib/server/rateLimit.ts`, `src/lib/server/utils.test.ts`.
-- **Hasil uji**: `npx vitest run` lulus **38/38** (21 engine + 4 env + 13 utils); `npx tsc --noEmit` lulus tanpa error.
-- **Masalah**: â€“
-- **Next step**: F3 â€” Skema Zod (`src/lib/schemas/{dailyLog,task,cms}.ts` dan `src/lib/ai/schemas.ts` + unit test).
-
-### 2026-12-14 (H1) â€” F1 Fondasi Supabase & validasi env (Antigravity / Gemini)
-- **Dikerjakan**: Instal `@supabase/supabase-js`, `@supabase/ssr`, `zod`, `server-only`; implementasi validasi env server lazy berbasis Zod (`getServerEnv`, `hasGeminiConfig`) dengan `GEMINI_API_KEY` & `GEMINI_MODEL` opsional; pembuatan tiga Supabase client (`client.ts`, `server.ts` dengan `await cookies()`, `admin.ts` dengan `server-only`); alias `server-only` â†’ `empty.js` di `vitest.config.ts` agar unit test modul server berjalan di Vitest.
-- **File utama**: `src/lib/server/env.ts`, `src/lib/server/env.test.ts`, `src/lib/supabase/client.ts`, `src/lib/supabase/server.ts`, `src/lib/supabase/admin.ts`, `vitest.config.ts`, `package.json`.
-- **Hasil uji**: `npx vitest run` lulus **25/25** (21 engine + 4 env); `npx tsc --noEmit` lulus tanpa error.
-- **Masalah**: â€“
-- **Next step**: F2 â€” Utilitas server (`src/lib/server/{errors,ip,log,config,rateLimit}.ts`).
-
-### 2026-12-14 (H1) â€” F0 Inisialisasi Next.js & konfigurasi Vitest (Antigravity / Gemini)
-- **Dikerjakan**: Inisialisasi Next.js 16.5.1 (App Router, TypeScript, Tailwind CSS v4, ESLint, `src/`, alias `@/*`) melalui folder sementara lalu digabung tanpa menimpa file proyek yang sudah ada.
-- **File utama**: `package.json`, `tsconfig.json`, `vitest.config.ts`, `next.config.ts`, `eslint.config.mjs`, `.gitignore`, `src/app/*`, `public/*`, `docs/DECISIONS.md`.
-- **Hasil uji**: `npx vitest run` lulus **21/21** (`src/lib/engine/engine.test.ts`); `npm run build` sukses (kompilasi Turbopack + cek TypeScript + static pages bersih).
-- **Masalah**: Tidak ada (hanya catatan: `next build` mengambil font Google `Geist` saat build sehingga butuh akses jaringan).
-- **Next step**: F1 â€” instal `@supabase/supabase-js`, `@supabase/ssr`, `zod`, `server-only`, lalu buat `src/lib/server/env.ts` dan `src/lib/supabase/{client,server,admin}.ts`.
-
-### 2026-12-14 (H1) â€” Panduan backend & aturan AI netral tool
-- Ditambah `BACKEND.md`: struktur folder, env, 3 jenis client Supabase, RBAC, kontrak semua endpoint, pipeline Hybrid AI, fallback, rate limit, logging, sync, hapus akun, keamanan, pengujian, urutan kerja H1â€“H5.
-- Aturan AI dipindah ke `AGENTS.md`; `CLAUDE.md`, `GEMINI.md`, Copilot, dan Cursor rules hanya penunjuk.
-- `.env.example` ditambah `GEMINI_MODEL`, `DEMO_JUDGE_EMAIL`, `DEMO_JUDGE_PASSWORD`.
-- Keputusan baru dicatat di `docs/DECISIONS.md`.
-- Next: tetap seperti "Status ringkas".
-
-### 2026-12-14 (H1) â€” Scaffolding
-- Dibuat struktur repo CircaDay berisi berkas pendamping Hari 1: `src/lib/engine/*`, `supabase/schema*.sql`, `tools/*`.
-- PRD v2.1 ditulis ulang ke `README.md` (rumus direkonstruksi dari `engine_reference.py` karena di PDF berupa gambar).
-- Diverifikasi: `python tools/engine_reference.py` cocok Tabel 8 (begadang bed 4,3 / S 70; What-If 17,6 / 85; ideal 60,9 / 95).
-- Belum: Next.js, Supabase, deploy.
-- Next: lihat "Status ringkas".
-
+
+### 2026-12-15 (H3) � PAKET B: FR-47 Dasar ilmiah terlihat (`/cara-kerja` + landing + tombol "Kenapa?")
+
+- **Dikerjakan**:
+
+  - Rute publik baru `src/app/cara-kerja/page.tsx` (FRONTEND 8.11): panggung `CaraKerjaStage` dengan 6 sakelar faktor yang **menolkan masukan** (`sleepHours=target`, `caffeine:[]`, `screenHours:0`, `noise/fatigue:null`, konstanta `P_sirk/P_larut=0`) � rumus `simulate()` **tidak diubah**; rumus bahasa biasa satu baris per faktor dengan anchor `#kurang-tidur` dst.; bagian "Yang belum kami klaim"; daftar pustaka 11 entri teks biasa (README 4.0). Tanpa tokoh & vektor.
+
+  - Data sumber baru `src/lib/howItWorks.ts` (faktor, popover, pustaka; sitasi dicek ulang tim).
+
+  - Bagian landing "Kenapa bisa dipercaya" (`LandingTrust.tsx`, 7/5 tanpa kartu): 6 baris faktor+sumber bergaris rambut, kalimat jujur "bobot masih perkiraan", **kurva dua proses SVG terus bergerak pelan** (titik sekarang berjalan; berhenti offscreen/tab tersembunyi/reduced), tautan "Lihat cara kerjanya".
+
+  - Tombol "Kenapa?" (`WhyButton.tsx`, HelpCircle 16px, popover 2 kalimat+sumber+"Selengkapnya" radius 4px): di kalimat hari ini (bangun?kurang-tidur, layar?layar, ritme?ritme) & "Lihat detail" (kolom Kafein + penguras terbesar per jam).
+
+  - Tautan "Cara kerja" di footer AppShell (semua halaman aplikasi).
+
+- **Verifikasi**: `tsc` 0, `vitest` **141/141**, `lint` 0, `build` 23/23 (rute baru `/cara-kerja`); CDP 1440 & 375 (6 sakelar, `sumber: true` saat Kafein dimatikan, `pustaka: 11`, `tokoh: 0`, `vectors: 0`, `minFont: 14`, overflow 0, `footer: true`). Bukti: `docs/epics/EPIC/fr47*`.
+
+- **Next step**: PAKET C (FR-48 energi live + FR-36 pengingat).
+
+### 2026-12-15 (H3) — Spesifikasi Modul 9 ditulis (Claude Code / Opus 5.5)
+
+- **Dikerjakan (dokumen saja, tanpa kode):** README 4.0 Dasar ilmiah (tabel faktor → sumber), 5.5 Cek berkala Mode kerja,
+
+  Modul 9 (FR-46 Onboarding 30 detik, FR-47 Dasar ilmiah, FR-48 Energi sekarang, FR-49 Mode kerja), FR-36 naik ke P1,
+
+  kriteria lulus baru di bagian 7. FRONTEND 8.0 (bagian "Kenapa bisa dipercaya"), 8.1 (onboarding, live, pengingat, Mode
+
+  kerja), 8.6 (pengingat P1), 8.11 `/cara-kerja` baru. DECISIONS dicatat.
+
+- **Masalah:** sitasi ditulis dari ingatan; tim wajib mengecek judul/tahun/jurnal sebelum pengumpulan.
+
+- **Next step:** agen kode mengerjakan A (FR-46) → B (FR-47) → C (FR-48 + FR-36) → D (FR-49, opsional, batas 17 Des 12.00).
+
+### 2026-12-15 (H3) — LANGKAH E: Epic `/admin` (rail tegas 4px, angka bergulir, sub-tab layoutId, tanpa nomor indeks) — G0–G4 (2 putaran)
+
+- **Dikerjakan** (semua di `AdminClient.tsx`, logika PRD tidak tersentuh):
+
+  - Menghapus seluruh nomor indeks `01`–`04a` di rail desktop, judul tab, dan ringkasan; label kepala "demo_admin · hanya lihat" diganti "Akun juri · hanya lihat".
+
+  - Menyelaraskan radius ke **4px** menyeluruh: pita Mode Juri (`12px`), rail & tombol aktif (`16px`/`10px`), kotak ringkasan & pratinjau konstanta (`12px`/`14px`), semua input/select/sub-tab (`10px`), skeleton (`6px`).
+
+  - Ringkasan Log AI (SUCCESS / FALLBACK_LOCAL / rata-rata latensi 22px) dibungkus **`RollingNumber`** dengan satuan `ms` 45%.
+
+  - Sub-tab CMS mendapat indikator meluncur **`layoutId="admin-cms-sub-active"`** + `SPRING_SNAP` (outline 2px, tidak mengubah perilaku tab/filter).
+
+  - Seluruh fungsi PRD dipertahankan: CMS 4 resource + toggle **non-optimistis** (FR-37), Konstanta + pratinjau `MiniBattery` live (FR-38), Log AI berfilter & paginasi (FR-39), Pengguna (FR-40), pita Mode Juri, `<select>` `appearance-none` + `ChevronDown` `right-3.5`, tabel scroll sendiri + kolom pertama sticky.
+
+- **Verifikasi**: `npx tsc --noEmit` (0 error), `npx vitest run` (**141/141 lulus**), `npm run lint` (0 error/warning), `npm run build` (23/23 rute), Chrome CDP dengan login juri live (`h1: "Panel admin"`, `SUCCESS 6 · FALLBACK_LOCAL 19 · 1.637 ms`, `selects: ["none","none"]`, `indexes: []`, `vectors: 0`, `minFont: 14`, `HEX=0`, overflow `0` di 1440/375, `consoleErrors: []`). Brief, review, & media (5 screenshot) di `docs/epics/EPIC/langkah-e*`.
+
+- **Next step**: Epic poles lintas halaman (E8) / demo juri — menunggu arahan pemilik.
+
+### 2026-12-15 (H3) — LANGKAH D: Epic `/settings`, `/auth`, `/privacy`, `404` (bentuk tegas 4px, vektor ruang sepi, live preview) — G0–G4 (2 putaran)
+
+- **Dikerjakan**:
+
+  - **`/settings`** (`SettingsClient.tsx`): komposisi baru **8+4** — seluruh form di kiri, pratinjau panggung `Stage` **sticky kanan** dengan sel `transition-colors` 200ms + angka `RollingNumber` (energi saat tidur & kesiapan tidur) yang menghitung ulang `simulate()` asli saat kronotipe/sensitivitas/target tidur berubah (terverifikasi CDP: 20% → 22% saat token diubah); popover & tombol tema ke `4px`; nomor indeks `01–04` dihapus; toast mikro penggantian token dihapus; catatan profil berubah memakai `AnimatePresence`.
+
+  - **`/auth`** (`AuthClient.tsx`): nomor indeks `01–03` dihapus; `<AccentVector variant="sel-terurai" />` di ruang sepi kanan atas lanskap; semua input & ikon mata `4px`; error validasi dibungkus `AnimatePresence` (height auto) tepat di bawah kolom input; tab `Masuk | Daftar` tetap meluncur (`layoutId` + `SPRING_SNAP`); tombol "Masuk sebagai juri" (FR-04) utuh.
+
+  - **`/privacy`** (`page.tsx`): `max-w-[1200px]` dengan `SensorFlowStage` dipakai ulang dari landing (satu versi, terus bergerak, jeda offscreen/reduced); vektor `jejak-bit` di ruang sepi samping judul; tabel data dibungkus wadah `4px`; eyebrow "Transparansi data" dihapus.
+
+  - **`404`** (`not-found.tsx`): tokoh `Malu` dinaikkan ke **112px** (DESIGN 8.3) + `AccentVector sel-terurai` + tombol sekunder "Ke halaman awal".
+
+  - **`AccountPanel.tsx`**: radius sisa `10px`/`8px` → `4px`, checkbox `3px`; seluruh fungsi 8.6.1 (edit nama optimistis, ubah sandi, `demo_admin` 0 input, sinkron, keluar) tak tersentuh logikanya.
+
+- **Verifikasi**: `npx tsc --noEmit` (0 error), `npx vitest run` (**141/141 lulus**), `npm run lint` (0 error/warning), `npm run build` (23/23 rute), audit statis (`HEX=0`, `DHTML=0`), Chrome CDP Putaran 2 (8 kombinasi halaman×viewport×tema: `consoleErrors: []`, `minFont: 14`, overflow `0` di 1440/375, vektor `sel-terurai`/`jejak-bit` sesuai peta 4.9, tokoh `0` kecuali 404 `1`, interaksi live pratinjau 20%→22%). Brief, review, & media (~0,7 MB, 9 screenshot) di `docs/epics/EPIC/langkah-d*`.
+
+- **Next step**: BERHENTI untuk review pemilik atas LANGKAH D sebelum lanjut ke LANGKAH E (`/admin`).
+
+### 2026-12-14 (H2) — Merge `origin/mediapipe` (`6adfd88`) ke `fe/auto-malam`: aset MediaPipe lokal, kalibrasi kamera, guard non-medis AI, & rencana kafein harian
+
+- **Dikerjakan**: Menggabungkan commit rekan tim `origin/mediapipe` (`6adfd88`) ke `fe/auto-malam` tanpa kehilangan hasil LANGKAH A/B/C:
+
+  - Aset MediaPipe lokal (`public/mediapipe/face_landmarker.task` + 4 WASM) & `tools/setup-mediapipe.mjs`, loader GPU→CPU `faceLandmarker.ts`, kalibrasi `fatigue.ts` & lirik horizontal `recoveryVerify.ts`, serta CSP WASM di `next.config.ts`.
+
+  - Integrasi `createFaceLandmarker`, `waitForVideoElement`, fase `"loading"`, overlay `<canvas>` landmark FR-12, dan `setDebug` ke `FatigueScanDialog.tsx` & `RecoveryClient.tsx` (tetap mempertahankan UI LANGKAH B: `orbit`, tokoh terisi pelan, Napas kotak sinkron, `Lega` + `RollingNumber`, `AmbientPlayer`).
+
+  - Integrasi `recommendCaffeinePlan` (`src/lib/caffeinePlan.ts`) ke `TodayClient.tsx` → `CaffeineSection.tsx` (tampil saat hari sudah terisi agar kunjungan pertama tetap kosong sesuai A3) dengan gaya bentuk tegas 4px/pil tanpa `Zap`.
+
+  - Guard non-medis AI (`MEDICAL_CLAIM_DETECTED`) di `prompts.ts`, `validate.ts`, `pipeline.ts` + polyfill `vitest.setup.ts`.
+
+- **Log asal dari `origin/mediapipe` (Salman)**:
+
+  - Rekomendasi takaran & jam minum kafein harian (`caffeinePlan.ts`, 4 unit test).
+
+  - Perbaikan kamera `/recovery` (`phaseRef`, fase `"loading"`, overlay `<canvas>`), filter log TFLite dev overlay, & kalibrasi sensor wajah (`fatigue.ts`, sampling 45 ms).
+
+  - Pengaturan aset lokal MediaPipe (`setup:mediapipe`), fallback GPU→CPU, perbaikan lirik horizontal (`recoveryVerify.ts`), CSP `blob:`/`data:`/`worker-src`, `eslint.config.mjs` ignore `public/mediapipe/**`.
+
+  - Penguatan guard non-medis pada prompt & pipeline AI (`MEDICAL_CLAIM_DETECTED`).
+
+### 2026-12-14 (H2) — LANGKAH C: Epic `/history` (peta 7×24 stagger + tooltip, `skala-jam`, arsip `MiniBattery`, kosong `Malu`) — G0–G4 (2 putaran)
+
+- **Dikerjakan**:
+
+  - Memperbarui `src/components/history/HistoryClient.tsx` & `TrendChart.tsx`: memasang `<AccentVector variant="skala-jam" />` di samping judul; menghapus seluruh nomor indeks `01`–`05` & menyelaraskan radius ke `4px`/`2px`; menata ulang bagian bawah dari kotak sempit `780px` menjadi `5+7` (`Pola minggu ini` sticky kiri + `Arsip harian` dengan `MiniBattery` lebar tetap di kanan); memakai `RollingNumber` pada 4 angka ringkas; memicu stagger 168 sel lewat 1 `IntersectionObserver` tunggal + sel matte (CPU 4× naik `22,8 → 61,2 fps`); menempatkan tooltip `4px` di slot kanan atas panggung (nol tumpang tindih judul); 0 tokoh saat terisi & 1 tokoh `Malu` (`112px`) saat kosong.
+
+  - Menambah 2 unit test `HistoryClient` (kosong & terisi) di `src/components/components.test.tsx`.
+
+- **Verifikasi**: `npx tsc --noEmit` (0 error), `npx vitest run` (**133/133 lulus**), `npm run lint` (0 error/warning), `npm run build` (23/23 rute), audit statis (`HEX=0`, `DHTML=0`), Chrome CDP Putaran 2 (`skalaJamPresent: true`, `tooltipVisible: true`, `mainCharacters: 0` terisi / `1` kosong, `minFont: 14`, `overflow: 0` di 1440/375/360px, 4× CPU **`61,2 fps`**, `consoleErrors: []`). Brief, review, & media (`1,19 MB`, 6 screenshot + 2 GIF) di `docs/epics/EPIC/history*`.
+
+- **Next step**: BERHENTI untuk review pemilik atas LANGKAH C sebelum lanjut ke LANGKAH D (`/settings`, `/auth`, `/privacy`, `404`).
+
+### 2026-12-14 (H2) — LANGKAH B: Epic `/recovery` (hitung mundur besar, tokoh terisi pelan, Napas kotak sinkron, vektor `orbit`, selesai `Lega` + `RollingNumber`) — G0–G4 (2 putaran)
+
+- **Dikerjakan**:
+
+  - Memperbarui `src/components/recovery/RecoveryClient.tsx`: menghapus nomor indeks `01` dan menyatukan 2 paragraf subjudul jadi satu kalimat padat; menyelaraskan seluruh radius wadah/ikon/video ke `4px` (meter 10 sel `6px`/`3px`); memasang `<AccentVector variant="orbit" />` murni di ruang kosong luar panggung (DESIGN 4.9); menampilkan `Character` yang isinya naik pelan mengikuti progres sesi + hitung mundur besar `RollingNumber` + `"Langkah X dari Y"` di panggung sesi berjalan; menyinkronkan skala & bentuk `Napas kotak` pada semua 4 fase (`Tarik → Tahan → Buang → Tahan`); serta menggulirkan `RollingNumber` energi naik ke `Character` `Lega` + `batteryTerminal` + konfirmasi sensor mati (FR-12) di layar selesai.
+
+  - Menambah unit test `RecoveryClient` di `src/components/components.test.tsx`.
+
+- **Verifikasi**: `npx tsc --noEmit` (0 error), `npx vitest run` (**131/131 lulus**), `npm run lint` (0 error/warning), `npm run build` (23/23 rute), audit statis (`HEX=0`, `DHTML=0`), Chrome CDP Putaran 2 (`orbitPresent: true`, `breathPhasesSeen: ["Tarik","Tahan","Buang"]`, `doneReached: true`, `minFont: 14`, `overflow: 0` di 375/360px, 4× CPU **`54,6 fps`**, `consoleErrors: []`). Brief, review, & media (`0,76 MB`, 7 screenshot + 2 GIF) di `docs/epics/EPIC/recovery*`.
+
+- **Next step**: BERHENTI untuk review pemilik atas LANGKAH B sebelum lanjut ke LANGKAH C (`/history`).
+
+### 2026-12-14 (H2) — LANGKAH A: Feedback uji pengguna (label, penanda, kosong awal, nav atas, `/hari-ini` 3 zona, suara latar manusiawi) — G0–G4 (2 putaran)
+
+- **Dikerjakan**:
+
+  - **A1 (Label & bentuk tegas)**: Mengaudit & memperbarui 14 label (`Gimana kalau` → `Coba ubah kebiasaan` + keterangan `lihat bedanya di baterai`, `Buka simulator` → `Coba simulatornya`, `Lihat contoh hari`, `Scan wajah` / `Mulai scan`, `Cek bising` / `Mulai cek`, `Isi ulang energi 30 detik` / `Mulai sesi`, `Contoh hari`, `Kembalikan seperti semula`, serta `title` di semua tombol ikon); menghapus sisa nomor indeks `01`–`05` & radius wadah > 4px di seluruh komponen `/hari-ini`, `BatteryTimeline`, `AmbientPlayer`, dan `AppShell`.
+
+  - **A2 (Penanda jam & task ticks)**: Memperbaiki bug `.hit` vs `absolute` pada `BatteryTimeline.tsx` (`.hit-abs` + clamp X identik terpusat untuk pil & garis vertikal), menggabungkan `HP off & tidur 00.00` saat di jam sama (tetap bisa ditarik memisah di mode simulasi), meniadakan `"Tanpa kopi"` sebagai penanda, serta memisahkan titik persegi tugas 6px dari tick jam (memperbaiki bug `⊥`).
+
+  - **A3 & A5 (`/hari-ini` kosong awal & tiga zona)**: Keadaan awal kosong (kerangka 24 sel redup + tokoh `Cukup` + `"Isi hariku"` & `"Pakai contoh hari"` + `"Data contoh"` / `"Kosongkan"`, tanpa data/saran otomatis); `CompactInstrumentBar` sticky `64px` (tanpa tokoh, M3 flash saat input diubah); 2 zona `5+7` (`6+6` di 768px) `KONDISIMU` sticky kiri & `LAKUKAN INI` kanan dengan baris bergaris rambut + pratinjau efek & tanda `"diperbarui"` 1,2 dtk; segmen sticky mobile `Kondisimu | Lakukan ini` dengan geser horizontal & usap; menghapus `TodayGuide.tsx`.
+
+  - **A4 (Navigasi selalu di atas)**: Menghapus bottom nav mobile; header mobile 2 baris (`56px` menyusut halus saat scroll turun + `48px` sticky 4 tab); `<ViewTransition name="header">` Landing ↔ Aplikasi; memindahkan `ToastHost` ke `bottom-4`.
+
+  - **A6 & A7 (Landing hero & Suara latar)**: Hero 1 kalimat judul + 1 kalimat subjudul (menyebut scan wajah 10 dtk) + CTA baru; `AmbientPlayer` dengan `Dengung hangat` (`brown noise`) & `Hujan lembut` (`suara hujan`), tombol `Play`/`Pause` (`Mulai`/`Jeda`/`Lanjut`), bar suara hidup GPU CSS, dan ikon volume dinamis + `%`.
+
+- **Verifikasi**: `npx tsc --noEmit` (0 error), `npx vitest run` (**130/130 lulus**), `npm run lint` (0 error/warning), `npm run build` (23/23 rute), audit statis (`HEX=0`, `DHTML=0`, `SECRET_LEAKS=0`), Chrome CDP Putaran 2 (`mergedMarkerText: "HP off & tidur 00.00"`, `compactBarVisible: true`, `bottomNavCount: 0`, `minFont: 14`, `overflow: 0` di 375/360px, 4× CPU **`60,8 fps`**, `consoleErrors: []`). Brief, review, & media (`5,46 MB`, 10 screenshot + 9 GIF) di `docs/epics/EPIC/feedback*`.
+
+- **Next step**: BERHENTI dan menunggu review pemilik atas LANGKAH A sebelum lanjut ke LANGKAH B (`/recovery`).
+
+### 2026-12-14 (H2) — Vektor kreatif di ruang sepi (DESIGN 4.9): `AccentVector` 7 varian + pasang di Landing
+
+- **Dikerjakan**:
+
+  - Commit dokumen revisi (`de1e915`), lalu membangun komponen tunggal `src/components/ui/AccentVector.tsx` dengan seluruh 7 varian SVG buatan sendiri (`sirkadian`, `skala-jam`, `orbit`, `sel-terurai`, `jejak-bit`, `gelombang-suara`, `rasi-wajah`) memakai garis 1–1,5px token saja (`border`/`stage-line` + maks 2 titik aksen), `aria-hidden`, `pointer-events-none`, animasi tergambar sekali (`pathLength` 1050ms) lalu mengambang sangat pelan (siklus 10 dtk, ≤ 5px) yang otomatis berhenti di luar viewport, tab tersembunyi, dan `prefers-reduced-motion`.
+
+  - Memasang tepat 2 vektor di ruang sepi Landing: `sirkadian` di ruang kosong kanan bawah Hero (`LandingHero.tsx`) dan `rasi-wajah` di ruang kosong kanan bawah bagian Sensor (`src/app/page.tsx`) — keduanya di luar `Stage`/kartu dan tidak di belakang teks.
+
+- **Verifikasi**: `npx vitest run` (**128/128**, termasuk tes 7 varian `AccentVector`), `npx tsc --noEmit` (0 error), `npm run lint` (0 error/warning), `npm run build` (23/23 rute), Chrome CDP (`accentVectors: ["sirkadian", "rasi-wajah"]`, `consoleErrors: []`, `minFont: 14`, 4× CPU **`133,4 fps`**, uji picingkan mata lolos, `0px` overflow mobile). Media & `gif-vektor.gif` tersimpan di `docs/epics/EPIC/landing/`.
+
+- **Next step**: BERHENTI untuk review pemilik sebelum lanjut ke Langkah 2 (`/hari-ini`).
+
+### 2026-12-14 (H2) — Langkah 1 (Global + Landing): bentuk tegas 4px/4.7, tanpa motif/SectionDivider/nomor, gerak tidak kaku (G0–G4, 2 putaran)
+
+- **Dikerjakan**:
+
+  - Commit dokumen revisi (`1d1d061`), lalu menerapkan seluruh revisi 14 Des pada fondasi global & Landing (`/`):
+
+  - **Bentuk tegas (DESIGN 4.2, 4.7, 4.8)**: radius wadah `4px` (`Stage`, `Panel`, `Toast`, `ValueToken`, `TimeInput`, popover, tooltip, FAQ, Neraca, Sensor, PrivacyDiagram) dan `6px` (`Sheet`); sudut kanan atas terpotong `16px`/`12px` pada semua `Stage` (termasuk garis 1px miring utuh di malam); tepat 3 tanda khas 4.7 di Landing (sudut terpotong, blok offset `band` 12px di Hero `Stage`, kutub baterai 8×48px di CTA penutup `Stage` tanpa tokoh); hapus total `SectionDivider.tsx`, semua prop `motif`, dan semua nomor indeks `01`–`04`; pemisah bagian murni lewat pergantian latar lebar penuh `bg ↔ band`.
+
+  - **Gerak tidak kaku (DESIGN 9.4–9.6)**: `layoutId` + `SPRING_SNAP` di pemilih 8 ekspresi (`CharacterPlayground`) & faktor Neraca (`EnergyBalance`), interpolasi warna bit RGB mulus di `Character.tsx`, `RollingNumber` dengan `max(14px, 0.45em)`, dan `SensorFlowStage` berulang terus (jeda otomatis saat offscreen / tab tersembunyi / reduced motion).
+
+- **Verifikasi**: `npx vitest run` (127/127), `npx tsc --noEmit` (0 error), `npm run lint` (0 error/warning), `npm run build` (23/23 rute), Chrome CDP Putaran 2 (`consoleErrors: []`, `minFont: 14`, `sub14: []`, tinggi `6167px`, 4× CPU **`141,5 fps`**, overflow `375px` = `0px`). Review di `docs/epics/EPIC-review.md` & media di `docs/epics/EPIC/landing/`.
+
+- **Next step**: BERHENTI untuk review pemilik atas Langkah 1 sebelum lanjut ke Langkah 2 (`/hari-ini`).
+
+### 2026-12-14 — Revisi aturan bentuk & gerak di dokumen (Claude Code / Opus)
+
+- Dikerjakan: radius wadah 4px; hapus motif vektor, `SectionDivider`, dan nomor indeks bagian; permainan bentuk
+
+  (DESIGN 4.7) dan pemisah bagian (4.8); lokasi tokoh (8.4); "tidak ada yang kaku" (9.5); transisi halaman (9.6);
+
+  animasi peraga landing terus berulang.
+
+- File: AGENTS.md, DESIGN.md, FRONTEND.md, docs/DECISIONS.md.
+
+- Masalah: commit `7a53e23` (epic global) dan `4f3d0d4` (epic landing) dibuat sebelum revisi ini, jadi masih memakai
+
+  radius besar, motif, SectionDivider, dan nomor indeks.
+
+- Next step: Gemini menyesuaikan global + landing ke aturan baru, lalu lanjut halaman 2 dst.
+
+### 2026-12-14 (H2) — Epic Landing (`/`) selesai G0–G4 dalam 2 putaran (siap review pemilik)
+
+- **Dikerjakan**:
+
+  - Menulis brief G0 `docs/epics/EPIC/landing-brief.md` dan membangun ulang `/` dari dasar `7342cfa` menjadi 7 bagian `max-w-[1200px]` tanpa grid kartu slop:
+
+    1. `LandingHero.tsx`: judul langsung, subjudul 2 kalimat (sebut scan wajah 10 dtk), 3 keterangan singkat, contoh Raka + `Stage` shared (`panggung`/`tokoh`), 1 baris alur anchor `01 Ceritakan harimu → 02 Lihat baterai 24 jam → 03 Lakukan sarannya`.
+
+    2. `CharacterPlayground.tsx` (Bagian 2 `5+7`): tokoh besar 148px + slider live + 8 ekspresi.
+
+    3. `AnnotatedBattery.tsx` (Bagian 3 `01`): ditambah penjelasan sumber input.
+
+    4. `EnergyBalance.tsx` (Bagian 4 `02`, `4+8`): neraca interaktif di atas `Stage` dengan baterai mini live (`simulate()`/`applyWhatIf()`), semua teks rata kiri `≥14px`, mobile sticky battery.
+
+    5. `WhatIfComparison.tsx` (Bagian 5 `03`): ditambah baris & tautan jadwal tugas AI + sesi pemulihan 30 detik.
+
+    6. `SensorFlowStage.tsx` (Bagian 6 `04`, `7+5` penuh `1200px`): animasi wajah titik bit LED disapu garis pindai + 12 bar bising + batas merah putus-putus `"Video & suara berhenti di sini"` + `"angka saja ↓"` → `Saran AI` (putar sekali saat masuk viewport + `"Putar ulang"`), plus tombol `"Coba scan wajah"` & `"Coba cek bising"`.
+
+    7. `LandingFaq.tsx` (Bagian 7 `4+8`, 5 FAQ) + CTA akhir `Stage` lebar penuh tanpa tokoh.
+
+  - **Putaran 2 (G3 → G1)**: memperbaiki 6 temuan nyata dari screenshot Putaran 1 & console audit (overflow kolom kanan Neraca, tanda `+1` pada Ruangan bising, teks terhimpit di `SensorFlowStage`, React hydration error `#418` di `LandingHero`, panggung Bagian 2 mengintip di lipatan pertama, dan titik akhir judul).
+
+- **Verifikasi**: `npx vitest run` (127/127), `npx tsc --noEmit` (0 error), `npm run lint` (0 error/warning), `npm run build` (23/23 rute), Chrome CDP 1440 & 375 siang/malam + reduced motion (`consoleErrors: []`, `minFont: 14`, tinggi `5997px`, 4× CPU **`88.9 fps`**, `0px` overflow mobile). Review lengkap di `docs/epics/EPIC/landing-review.md` dan media di `docs/epics/EPIC/landing/`.
+
+- **Next step**: BERHENTI dan menunggu review pemilik atas screenshot Global + Landing sebelum lanjut ke Halaman 2 (`/hari-ini`).
+
+### 2026-12-14 (H2) — Epic Global: Transisi `<ViewTransition>`, Tema Radial & Tokoh Hemat (G1–G7) selesai
+
+- **Dikerjakan**:
+
+  - Memasang skill `vercel-react-view-transitions` ke `.agents/skills/` dan menyimpan WIP landing sebelumnya ke `git stash` (`sonnet-landing-wip`).
+
+  - **G1**: Memperbaiki `ThemeToggleButton` (koordinat klik radial, aman SSR lewat `useSyncExternalStore`, sentuh 44×44px) dan mengisolasi `data-vt-theme="1"` di `profileStore.ts` + `globals.css`.
+
+  - **G2**: Menegakkan disiplin tokoh baterai di seluruh rute — menghapus tokoh dari `/auth` & CTA penutup landing, memastikan 1 node DOM tokoh di `LandingHero` & `TodayClient` (terhubung `characterMood` / `isSharpDrop` / `isSharpRise`), `Malu` di `not-found.tsx` & `error.tsx`, logo header 24px statis, dan memperbaiki bug slider + font 14px di `CharacterPlayground.tsx`.
+
+  - **G6**: Menambahkan jeda `IntersectionObserver` offscreen pada `Character.tsx` dan `Battery24.tsx` (`data-offscreen="true"`).
+
+  - **G7**: Menerapkan `<ViewTransition>` bawaan React 19.3 (`PageTransition.tsx`, `hari-ini/loading.tsx`, `StageLoadingSkeleton.tsx`), navigasi berarah `maju`/`mundur` di `AppShell.tsx`, shared elements `tokoh`, `panggung`, `nav-aktif`, serta reduced-motion crossfade 120ms.
+
+- **Verifikasi**: `npx tsc --noEmit` (0 error), `npx vitest run` (127/127 lulus), `npm run lint` (0 error/warning), `npm run build` (23/23 rute hijau).
+
+- **Next step**: Epic Landing (`/`) — G0 brief, 7 bagian berbasis 7342cfa tanpa slop, G2 screenshot/GIF + 4× CPU FPS, G3 audit 2 putaran, lalu berhenti untuk review pemilik.
+
+### 2026-12-14 (H2) â€” Epic E3b (Landing & alur lebih informatif: kondisi â†’ energi â†’ tindakan) selesai ([CL])
+
+- **Dikerjakan**:
+
+  - **Landing `/`**: alur cerita baru KONDISIMU â†’ ENERGIMU â†’ LAKUKAN INI â€” hero baru (judul "Atur jadwal harianmu sesuai energi, bukan sebaliknya", sub-judul 2 kalimat, keterangan "Untuk mahasiswa & pekerja digital Â· Tanpa akun Â· Bukan alat medis", label "Contoh: Raka, mahasiswa"), bagian **Masalahnya** (3 situasi persona README 1.3), **Cara kerja** (3 langkah bernomor + contoh baterai hidup dari mesin), **Sensor di perangkatmu** (scan wajah & cek bising sebagai fitur utama dengan visual bergaya panggung E4 + penjelasan MediaPipe/mikrofon bahasa biasa), **Bisa dipakai untuk** (4 pertanyaan nyata + tautan fitur), bagian 01â€“05 lama dipertahankan dengan jargon diganti bahasa biasa, FAQ 4 pertanyaan di bagian privasi, CTA akhir. Nav top bar diarahkan ke `#cara-pakai` & `#sensor`.
+
+  - **`/hari-ini`**: panduan 3 langkah `TodayGuide` di atas form kunjungan pertama (bisa ditutup, `localStorage` `circaday:v1:guideDismissed`) + tombol "Pakai contoh hari" (preset "Begadang & Ngopi Sore" via `handleApplyScenario` yang ada); keterangan tombol sensor diganti "10 detik Â· di perangkat" / "5 detik Â· di perangkat"; kartu **"Lakukan sekarang"** (`ActNowCard`) tepat di bawah baterai berisi 1â€“3 tindakan teratas dari insight/fallback yang ada, tiap tindakan punya tombol ke fiturnya â€” tanpa logika baru.
+
+  - **4 halaman**: satu kalimat "Halaman ini untuk â€¦" di bawah judul `/hari-ini`, `/recovery`, `/history`, `/settings`. Kamera tetap mati otomatis setelah scan (FR-12, tidak diubah).
+
+  - **Audit**: `web-design-guidelines` (7 temuan, semua ditangani) & `unslop` (8 temuan, 6 ditangani, 2 false-positive/disengaja) tercatat lengkap di `docs/epics/E3b-review.md`.
+
+- **File utama**: `src/app/page.tsx`, `src/components/landing/{LandingHero,LandingTopBar,LandingStory,LandingSensors,LandingUseCases,LandingFaq}.tsx`, `src/components/today/{TodayClient,TodayGuide,ActNowCard}.tsx`, `src/components/{recovery/RecoveryClient,history/HistoryClient,settings/SettingsClient}.tsx`, `src/components/components.test.tsx`, `docs/epics/{E3b-review.md,E3b/}`.
+
+- **Hasil uji**: `npx vitest run` **127/127** (1 test diperbarui: judul hero); `npx tsc --noEmit` 0 error; `npm run lint` 0 error/warning; `npm run build` 23/23 rute. Screenshot 1440 & 375 landing + /hari-ini di `docs/epics/E3b/`. Tes 5 detik lulus (detail di E3b-review.md).
+
+- **Next step**: Lanjut E7 (`/admin`) â€” WIP sudah di-commit sebelum E3b.
+
+### 2026-12-14 (H2) â€” Epic E6 (`/auth`, `/settings`, `/privacy`) selesai G0â€“G4 dalam 2 putaran (Antigravity / Gemini)
+
+- **Dikerjakan**:
+
+  - **Putaran 1**: Membangun ulang `/auth` 6/6 split (lanskap bukit + `Character` 160px `Malu` saat fokus kata sandi & mengintip saat `Tampilkan sandi`), `/settings` 3/12 daftar lompat sticky + Kalimat profil interaktif `ValueToken` + pratinjau `Stage` live + GPU Radial Clip-Path theme transition (`applyThemeToDocument` + `flushSync`), hapus `tracking-widest` di `AccountPanel`, serta `/privacy` 3/12 TOC sticky + `PrivacyDiagram` + tabel data.
+
+  - **Putaran 2 (perbaikan 6/10 kelemahan inspeksi G2)**: Memperbaiki posisi tombol ikon mata kata sandi (`hit` konflik `position: relative` vs `absolute`) di `AuthClient` & `AccountPanel`, menambahkan `relative overflow-hidden` pada sel LED pratinjau `Stage` di `/settings`, membungkus `/auth` dengan `<main id="isi">`, merapikan `SegmentedControl` `Masuk`/`Daftar`, menyelaraskan lebar panel `/settings`, dan melapangkan lebar `PrivacyDiagram` di `/privacy`.
+
+- **File utama**: `src/components/auth/AuthClient.tsx`, `src/components/settings/{SettingsClient,AccountPanel}.tsx`, `src/app/privacy/page.tsx`, `docs/epics/{E6-brief,E6-review}.md`, `docs/epics/E6/`.
+
+- **Hasil uji**: `npx vitest run` **127/127**; `npx tsc --noEmit` 0 error; `npm run lint` 0 error/warning; `npm run build` 23/23 rute; Chrome CDP 10 screenshot + 1 GIF (`0,83 MB`), `overflow <= 0`, `minFont: 14`, `consoleErrors: []`.
+
+- **Next step**: Epic E7 (`/admin` CMS, konstanta, log AI, & pengguna).
+
+### 2026-12-14 (H2) â€” Epic E5 (`/history` Riwayat & Peta Energi 7Ã—24) selesai G0â€“G4 dalam 2 putaran (Antigravity / Gemini)
+
+- **Dikerjakan**:
+
+  - **Putaran 1**: Membangun ulang `/history` sesuai `FRONTEND.md` 8.5 + `DESIGN.md` 12: Panggung `Stage` Peta Energi 7Ã—24 di lipatan pertama (`M20` sapuan kolom, ringkasan `"Hari terbaikmu"`, tooltip sel & sorotan tertaut ke baris arsip), `SectionDivider` (`ticks`/`wave`/`notch`), split 8/4 `items-stretch` (`TrendChart` Recharts lazy font 14px + 4 angka ringkas 34px), kolom sempit `04 Pola minggu ini` (`SourceLabel`), `05 Arsip harian` dengan `MiniBattery` + `layoutId` `M19` ke detail sheet, serta keadaan kosong dengan `Character` 112px.
+
+  - **Putaran 2 (perbaikan 6/10 kelemahan inspeksi G2)**: Memperbaiki penempatan sumbu jam peta 7Ã—24 (`left: %` persis di atas 24 kolom), menambah tekstur LED `.cell-sheen` & pembeda buta warna `â€”`/`â—†`, mengganti `Unduh csv` ke `Unduh CSV`, menyatukan filter + Unduh CSV 1 baris di `360px` sehingga 7 baris peta muat di lipatan pertama, melokalkan angka desimal pola mingguan ke koma Indonesia, dan memverifikasi sheet detail hari secara nyata.
+
+- **File utama**: `src/components/history/{HistoryClient,TrendChart}.tsx`, `docs/epics/{E5-brief,E5-review}.md`, `docs/epics/E5/`.
+
+- **Hasil uji**: `npx vitest run` **127/127**; `npx tsc --noEmit` 0 error; `npm run lint` 0 error/warning; `npm run build` 23/23 rute; Chrome CDP 10 screenshot + 1 GIF (`1,88 MB`), `flushDiff: 0`, `overflow <= 0`, `minFont: 14`, `consoleErrors: []`.
+
+- **Next step**: Epic E6 (`/auth`, `/settings`, `/privacy`).
+
+### 2026-12-14 (H2) â€” Epic E4 (`/recovery` & Dialog Sensor) selesai G0â€“G4 dalam 2 putaran (Antigravity / Gemini)
+
+- **Dikerjakan**:
+
+  - **Putaran 1**: Membangun ulang `/recovery` dengan komposisi 5/7 (`Stage` meter bonus 10 sel LED + `Character` 104px di kiri, 3â€“4 baris protokol besar dengan CTA utama di sesi pertama belum selesai + `SectionDivider` `wave` + strip tipis `AmbientPlayer` di kanan), layar sesi berjalan `Stage` 7/5 (bingkai sudut kamera, lingkaran napas 240px `Tarik`/`Tahan`/`Buang`, timer besar), layar selesai `M9` (`+X%` melengkung ke `Character` `Lega` + konfirmasi `Kamera mati`/`Mikrofon mati`), serta dialog `FatigueScanDialog` & `NoiseCheckDialog` bergaya panggung dengan `AnimatePresence mode="popLayout"`.
+
+  - **Putaran 2 (perbaikan 6/10 kelemahan inspeksi G2)**: Menutup rongga gelap di tengah `Stage` `/recovery` dengan ringkasan sesi hari ini, merapikan strip `AmbientPlayer` jadi 1 baris utuh di desktop, memperbaiki teks durasi `"5 detik"` di `PrivacyModal.tsx`, menyesuaikan tinggi sesi berjalan agar muat utuh di `1440Ã—900`, dan menata ulang baris protokol di `360px`.
+
+- **File utama**: `src/components/recovery/{RecoveryClient,AmbientPlayer}.tsx`, `src/components/sensors/{FatigueScanDialog,NoiseCheckDialog,PrivacyModal}.tsx`, `docs/epics/{E4-brief,E4-review}.md`, `docs/epics/E4/`.
+
+- **Hasil uji**: `npx vitest run` **127/127**; `npx tsc --noEmit` 0 error; `npm run lint` 0 error/warning; `npm run build` 23/23 rute; Chrome CDP 11 screenshot + 1 GIF (`0,85 MB`), `overflow <= 0`, `minFont: 14`, `consoleErrors: []`.
+
+- **Next step**: Epic E5 (`/history` & peta energi 7Ã—24).
+
+### 2026-12-14 (H2) â€” Epic E3 (`/` Landing Page) selesai G0â€“G4 dalam 2 putaran (Antigravity / Gemini)
+
+- **Dikerjakan**:
+
+  - **Putaran 1**: Membangun ulang landing page `/` sesuai `FRONTEND.md` 8.0 + `DESIGN.md` v2: `LandingTopBar` di atas `bg` polos, `LandingHero` 5/7 dengan panggung `stage-hero` (baterai 24 sel LED + `Character` 600 bit + seret penanda kopi K9 + tombol `"Tanpa kopi"`), `AnnotatedBattery` di atas panggung `stage-annotated`, `EnergyBalance` 4/8 sticky dengan batang divergen dari `DEFAULT_CONSTANTS`, `WhatIfComparison` 2 baterai penuh `stage-compare` di pita `band`, `PrivacyDiagram` semua label â‰¥ 15px, `SectionDivider` (`ticks`/`wave`/`notch`), dan penutup bukit dengan tokoh 96px `Segar`.
+
+  - **Putaran 2 (perbaikan 8/10 kelemahan inspeksi G2)**: Memperbaiki overflow mobile `459px` pada `SegmentedControl` `WhatIfComparison` (`innerWidth === scrollWidth === 360`), menambah `hideLegend` pada baris atas perbandingan & penanda kopi `16.00 â†’ 13.00`, merapikan H1 menjadi 4 baris seimbang, menyelaraskan sumbu nol utuh pada `EnergyBalance`, memposisikan tokoh penutup tepat di puncak bukit, memberi ruang lega anotasi `Batas kopi` vs `HP off`, dan merapikan 1 baris footer hero di `1024px`.
+
+- **File utama**: `src/app/page.tsx`, `src/components/landing/{LandingTopBar,LandingHero,AnnotatedBattery,EnergyBalance,WhatIfComparison,PrivacyDiagram}.tsx`, `src/components/battery/Battery24.tsx`, `docs/epics/{E3-brief,E3-review}.md`, `docs/epics/E3/`.
+
+- **Hasil uji**: `npx vitest run` **127/127**; `npx tsc --noEmit` 0 error; `npm run lint` 0 error/warning; `npm run build` 23/23 rute; Chrome CDP 8 screenshot + 2 GIF (`2,05 MB`), `fitsFirstFold: true` di seluruh 1440/1024/768/375/360, `overflow: 0`, `minFont: 14`, `consoleErrors: []`.
+
+- **Next step**: Epic E4 (`/recovery` & dialog sensor).
+
+### 2026-12-14 (H2) â€” Epic E2 (`/hari-ini` Simulator Utama) selesai G0â€“G4 dalam 2 putaran (Antigravity / Gemini)
+
+- **Dikerjakan**:
+
+  - **Putaran 1**: Membangun ulang `/hari-ini` sesuai `DESIGN.md` v2 + `FRONTEND.md` 8.1: `Stage` 12 kolom (`stage-full`, `RollingNumber` 104/64px, `Character` 600 bit LED `onStage`, `Kesiapan tidur` utuh, `Gimana kalau` + popover `Pilih skenario` dengan pratinjau `MiniBattery` langsung, garis waktu seret langsung Kopi/HP off/Tidur siang), `SectionDivider` (`ticks`/`wave`/`notch`), `TodaySentencePanel` (`01 Kalimat hari ini` dengan `ValueToken` + popover satu kontrol + micro-journal sebaris), area kerja 7/5 `items-stretch` (`TaskListPanel` K6/K7/M16, `InsightPanel` + `SourceLabel`, `CaffeineSection` tanpa `Zap` + 3 tombol tambah cepat), dan panel `05 Cek kondisimu` 12 kolom 3 segmen.
+
+  - **Putaran 2 (perbaikan 8/10 kelemahan inspeksi G2)**: Memisahkan warna crimson angka panggung khusus zona `Kehabisan` (`isCritical`), menambah auto-resync DPR pada kanvas `Character.tsx` (menghilangkan buram DPR=2 di mobile `360px`/`375px`), merapikan header panggung mobile tanpa potong `line-clamp-2` (tinggi panggung turun 60px), merapikan judul `03 Saran untukmu` + `SourceLabel` `whitespace-nowrap`, menormalisasi istilah `Kritis` â†’ `Kehabisan` di tampilan saran lokal, menjadikan 3 tombol `Tambah cepat` Kopi simetris `grid-cols-3`, menghapus duplikasi label popover durasi tidur, dan melekatkan koma/titik `ValueToken` (`whitespace-nowrap`).
+
+- **File utama**: `src/components/today/{TodayClient,TodaySentencePanel,TaskListPanel,CaffeineSection,InsightPanel}.tsx`, `src/components/battery/Character.tsx`, `src/components/ui/SourceLabel.tsx`, `docs/epics/{E2-brief,E2-review}.md`, `docs/epics/E2/`.
+
+- **Hasil uji**: `npx vitest run` **127/127**; `npx tsc --noEmit` 0 error; `npm run lint` 0 error/warning; `npm run build` 23/23 rute; Chrome CDP 11 screenshot (`1440/1024/768/375/360`, siang/malam/gimana/demo/popover/reduced) + 3 GIF gerak (`2,66 MB`), `flushDiff: 0`, `overflow <= 0`, `minFont: 14`, `consoleErrors: []`.
+
+- **Masalah / Sisa**: 2 catatan kecil untuk review besok tercatat di `docs/epics/E2-review.md` (#9â€“#10).
+
+- **Next step**: Epic E3 (`/` landing page).
+
+### 2026-12-14 (H2) â€” Epic E1 v2 (â€œPanggung Instrumenâ€ DESIGN.md v2) selesai G0â€“G4 dalam 2 putaran + 4 GIF gerak (Antigravity / Gemini)
+
+- **Dikerjakan**:
+
+  - **Putaran 1 (G1â†’G3)**: Menerapkan `DESIGN.md` v2 menyeluruh di fondasi & baterai: menghapus grid titik (`--dot`, `--color-dot`, `.hero-band-dots` di `globals.css`, `LandingHero.tsx`, `TodayClient.tsx`), menambah token panggung (`stage`, `stage-well`, `stage-line`, `on-stage`, `on-stage-2`, `focus-stage`, `sheen`, `stage-edge`), ramp panggung (`stage-segar/cukup/lelah/tidur`), skala angka `104/64px`, token gerak & versi malam (`globals.css`), pegas `SPRING_SNAP`/`SPRING_BOUNCY`/`SPRING_SOFT` + `useTabVisible()` (`src/lib/motion.ts`), komponen `Stage`, `ValueToken`, `SegmentedControl`, pembaruan 6 keadaan interaksi `DESIGN 10` (`Button`, `Panel`, `Sheet`, `Slider`, `Toast`, `RollingNumber`), anatomi lengkap `Battery24` & `BatteryTimeline` 5 varian (`stage-full`, `stage-hero`, `stage-annotated`, `stage-compare`, `mini`) + momen `M1â€“M7`, `M18`, serta `Character` 8 ekspresi morf 240ms + `M10â€“M13`. Memperbarui `/dev/baterai` dengan pemicu naik/turun energi, mode berpikir, dan galeri 8 ekspresi.
+
+  - **Putaran 2 (perbaikan 13 kelemahan hasil inspeksi screenshot G2)**: Mengganti `<motion.g scaleY>` menjadi `<motion.rect y/height>` di `Character.tsx` agar isi energi & kilau 2px `sheen` berjangkar pasti di dasar badan (`y=119`) pada semua 8 ekspresi; menambah prop `onStage` agar tutup & garis tokoh kontras di panggung gelap; memperbaiki kesejajaran pil aktif & border malam `SegmentedControl`; memindahkan bilah tombol uji ke L0 di bawah `Stage` sehingga seluruh panggung muat utuh di lipatan pertama `1024Ã—768` (`stageBottom=763px`); memisahkan 3 label `stage-annotated` (`18,75% / 48% / 81%`); menyatukan `Sekarang 11.20` + `â–¼` + garis 2px dalam satu sumbu; meningkatkan algoritma anti-tumpuk `BatteryTimeline` menjadi multi-jalur 3 baris + label `Tidur 20m` di `<sm` agar 4 pil di `375px` terpisah bersih.
+
+  - **Revisi pasca-review langsung pengguna (dikunci di `AGENTS.md` & `DESIGN.md`)**: mengganti isi `Character` menjadi kanvas 600 bit menyala (`20Ã—30`) penuh *edge-to-edge* + fisika air dangkal 1D + gelombang gradasi naik + diam di tempat saat diklik; memberi baterai 24 sel matriks bit LED 5px hidup + pendar backlit + gelombang gradasi berjalan (GPU CSS `translate3d`); mengubah warna merah aksen ke merah pekat (*crimson* `#D9363E`/`#DC3C44`, `#9E1B24` AAA); menambah `SectionDivider` (`ticks`/`wave`/`notch`), motif vektor 1px di `Panel`/`Stage`, judul editorial dua bobot + indeks `.mono-slashed`, kesejajaran kartu 6+6 (`items-stretch`), transisi `AnimatePresence` (nol pop-in mendadak), ikon `ChevronDown` simetris di `TimeInput`, serta transisi Siang â†” Malam **GPU Radial Clip-Path View Transition (520ms)**.
+
+- **File utama**: `AGENTS.md`, `DESIGN.md`, `src/app/globals.css`, `src/lib/motion.ts`, `src/lib/stores/profileStore.ts`, `src/components/ui/{Stage,SectionDivider,ValueToken,SegmentedControl,TimeInput,Button,Panel,Sheet,Slider,Toast,RollingNumber}.tsx`, `src/components/battery/{Battery24,BatteryTimeline,Character}.tsx`, `src/components/shell/AppShell.tsx`, `src/components/dev/BatteryDevShowcase.tsx`, `src/components/components.test.tsx`, `src/components/landing/LandingHero.tsx`, `src/components/today/TodayClient.tsx`.
+
+- **Hasil uji**: `npx vitest run` **127/127 lulus** (11 file, termasuk uji `SectionDivider` 3 varian & `Character` 8 ekspresi); `npx tsc --noEmit` 0 error; `npm run lint` 0 error/warning; `npm run build` 23/23 rute; audit statis 0 hex di JSX/TSX komponen, 0 dot-grid, 0 `dangerouslySetInnerHTML`, 0 secret di `.next/static`. Chrome CDP: 10 screenshot (`1440`, `1440-gimana`, `1440-malam`, `1440-reduced`, `1024`, `768`, `375`, `375-gimana`, `360`, `1440-full`), 4 rekaman GIF gerak 4,6â€“6,8 dtk (`e1v2-motion-{charge-react,drag-markers,character,reduced}.gif`), `scrollWidth === 375` & `360`, `0` runtime JS error, serta uji keyboard nyata (`ArrowRight` sel & `ArrowLeft`/`Shift+ArrowLeft`/`Home` slider kopi â†’ `"Tanpa kopi"`). Tambahan pasca-review pengguna: simulasi cairan air reaktif (`Character.tsx`) dan pembatas antar bagian kreatif (`SectionDivider.tsx`: `ticks`, `wave`, `notch`).
+
+- **Masalah / Sisa**: Uji sentuh jari fisik di ponsel dilakukan saat uji perangkat; `/dev/baterai` dijadwalkan dihapus di E8.
+
+- **Next step**: Menunggu balasan `"oke"` pengguna untuk commit lokal `feat(fe): E1 v2 ...`, lalu lanjut ke **Epic E2 (`/hari-ini`)**.
+
+### 2026-12-14 (H2) â€” Epic E1 (Fondasi & baterai) selesai G0â€“G4 dalam 2 putaran (Antigravity / Gemini)
+
+- **Dikerjakan**:
+
+  - **Putaran 1 (G1â†’G3)**: Membangun garis waktu 24 jam + penanda seret langsung `BatteryTimeline.tsx` (skala tick 1px sejajar pusat sel, tick tugas, penanda kopi/HP off/tidur siang `role="slider"` snap 15 menit & zona â€œTanpa kopiâ€, tooltip klik mode biasa, anti-tumpuk otomatis 2 baris), menyempurnakan `Battery24.tsx` (tinggi 112/72px, `Sekarang â–¾`, garis simulasi putus-putus, panah tooltip, 1 baris legenda + ringkasan K5, navigasi `â†/â†’` clamp 0..23), `Character.tsx` (`useId()` clipPath unik, prop `eyesClosed`, `useReducedMotion`), `Button.tsx` (lebar tetap saat `loadingText` via `inline-grid`), `Sheet.tsx` (`scale(0.95)` entrance + `overscroll-contain`), `AppShell.tsx` (top bar 56/64px, popover `rounded-[10px]`), dan halaman uji sementara `/dev/baterai` (`BatteryDevShowcase.tsx`, dihapus di E8).
+
+  - **Putaran 2 (perbaikan 9 dari 10 kelemahan hasil inspeksi screenshot G2)**: Memindahkan `p { text-wrap: pretty; }` ke `@layer base` di `globals.css` agar tidak menimpa `.truncate`, menjangkarkan lingkaran penanda pada jangkar lebar-0 (`w-0`) agar pusat lingkaran dan garis putus-putus lurus di bawah tick tanpa memotong angka jam, menambah clearance tabrakan label desktop (`HP off 22.00` vs `tidur 00.00`), memisahkan `.btn-text-clean` (garis bawah hanya saat hover desktop sesuai DESIGN.md 8) dari `.link-clean`, menghapus duplikasi tombol `Kembalikan`, menampilkan `Kesiapan tidur` di tablet/mobile, dan merapikan legenda mobile maks 2 baris tanpa huruf terpotong.
+
+- **File utama**: `src/components/battery/BatteryTimeline.tsx`, `src/components/battery/Battery24.tsx`, `src/components/battery/Character.tsx`, `src/components/ui/{Button,Sheet,RollingNumber}.tsx`, `src/components/shell/AppShell.tsx`, `src/app/globals.css`, `src/app/dev/baterai/page.tsx`, `src/components/dev/BatteryDevShowcase.tsx`, `src/components/components.test.tsx`. (`/` dan `/hari-ini` tidak disentuh.)
+
+- **Hasil uji**: `npx vitest run` **126/126 lulus** (11 file, termasuk uji keyboard `role="slider"` kopi/HP off/tidur siang, clamp `â†/â†’`, dan `Character` `clipPath` unik); `npx tsc --noEmit` 0 error; `npm run lint` 0 error/warning; `npm run build` 23/23 rute; CDP Chrome headless mengonfirmasi `scrollWidth === innerWidth` di `375px` (`375===375`) dan `360px` (`360===360`), keyboard `Home` â†’ `"Tanpa kopi"` memperbarui headline langsung, dan 0 error runtime JS (hanya 500 jaringan dari `GET /api/cms/public` karena `.env.local` Supabase belum diisi).
+
+- **Masalah / Sisa**: Halaman sementara `/dev/baterai` wajib dihapus pada E8; uji jari fisik di ponsel sungguhan dilakukan saat uji perangkat (di CDP/jsdom sudah diuji lewat `PointerEvents` + `touch-action: none` + target sentuh 48px).
+
+- **Next step**: Menunggu konfirmasi `"oke"` pengguna untuk commit `feat(fe): E1 ...`, lalu lanjut ke **Epic E2 (`/hari-ini`)**.
+
+### 2026-12-14 (H1) â€” DESIGN.md v2 "panggung instrumen" (Claude)
+
+- **Dikerjakan**: Menulis ulang `DESIGN.md` menjadi v2: arah B panggung gelap untuk data energi, token panggung + ramp panggung (kontras dihitung), angka panggung 104px, sistem lapisan L0â€“L4, grid 12 kolom + aturan kerapian A1â€“A12, anatomi instrumen baterai, tokoh 8 ekspresi, kepribadian gerak (pegas, momen M1â€“M20, rangkaian pembuka), keadaan interaksi per elemen, daftar "maksimal tiap halaman", 20 polesan desainer, kamus "Kalimat hari ini". `FRONTEND.md` disinkronkan (penunjuk gerak, slop no. 11, hero landing & `/hari-ini` di panggung, Battery24, G2 wajib rekaman gerak, G3 menambah A1â€“A12/M1â€“M20/DESIGN 12â€“13).
+
+- **File utama**: `DESIGN.md`, `FRONTEND.md`, `docs/DECISIONS.md`.
+
+- **Masalah**: Kode E1 Gemini masih memakai v1 (pita `band` + grid titik); belum diperbarui.
+
+- **Next step**: Gemini memperbarui E1 ke v2 (G0 brief dulu), lalu E2 `/hari-ini`.
+
+### 2026-12-14 (H1/H2) â€” Setup Supabase live, generate `database.types.ts`, & verifikasi tipe/tes (Antigravity / Gemini)
+
+- **Dikerjakan**:
+
+  - Setup proyek Supabase live (`schema.sql`, RLS, seed 6 kafein / 4 protokol / 3 skenario / 8 tips / 4 `app_config`), matikan Confirm email, serta konfigurasi peran `admin` (`admin@circaday.com`) dan `demo_admin` (`demo@circaday.com`).
+
+  - Generate `src/lib/supabase/database.types.ts` dan memasang generic `<Database>` ke `createBrowserClient`, `createServerClient`, `createAnonClient`, dan `createAdminClient`.
+
+  - Menyesuaikan tipe di `src/lib/server/adminCms.ts` dan `src/lib/server/dailyLogs.ts` agar kompatibel penuh dengan `<Database>`.
+
+- **File utama**: `src/lib/supabase/{database.types,client,server,admin}.ts`, `src/lib/server/{adminCms,dailyLogs}.ts`, `.gitignore`.
+
+- **Hasil uji**: Verifikasi REST API live Supabase (seed CMS & blokir RLS anonim `200 []`), `npx tsc --noEmit` (0 error), dan `npx vitest run` (**124/124 lulus**).
+
+- **Masalah**: â€“
+
+- **Next step**: Uji manual alur Auth/RBAC/CMS/AI di browser & centang checklist FR yang lulus di atas.
+
+### 2026-12-14 (H1) â€” Review UI versi pertama & spek komposisi diperbaiki (Claude)
+
+- **Review** (landing `/` dan `/hari-ini`, 1440Ã—900 & 375Ã—812): patuh token, tetapi terasa seperti dokumen/dashboard admin.
+
+  - Landing: separuh kanan hero kosong; baterai & slider di bawah lipatan pertama; semua bagian bersusunan sama; perbandingan "Gimana kalau" berupa batang tipis.
+
+  - `/hari-ini`: tumpukan teks kecil di bawah baterai; form tugas selalu terbuka; tombol "Atur jadwal otomatis" nonaktif saat diam; tokoh pasif.
+
+  - Pelanggaran kecil: `text-[13px]` (`components/landing/PrivacyDiagram.tsx:25,73`, `app/page.tsx:200`), `tracking-widest` (`components/settings/AccountPanel.tsx:556`), ikon hiasan `Zap` (`components/today/CaffeineSection.tsx`), `ArrowRight` (`components/battery/Battery24.tsx:245`).
+
+  - Proses: FE0â€“FE11 dibangun Â±70 menit; audit FE11 hanya mengubah `globals.css` tetapi checklist dilaporkan lolos.
+
+- **Dikerjakan**: FRONTEND.md â€” aturan **Komposisi K1â€“K10** + tabel bintang/lipatan pertama/momen khas tiap halaman (bagian 7); landing 8.0 ditulis ulang (hero terbelah 5/7 dengan instrumen, penanda kopi bisa diseret, neraca energi, perbandingan ukuran penuh); `/hari-ini` 8.1 ditulis ulang (garis waktu dengan penanda bisa diseret, kalimat hari ini menggantikan form check-in, area bawah 7/5, tambah cepat kopi, cek kondisi satu panel); blok komposisi untuk 8.2â€“8.10; **bagian 20: alur epic E1â€“E8 dengan gerbang G0â€“G4** + prompt pembuka. AGENTS.md menunjuk ke alur epic.
+
+- **Next step**: Jalankan E1 (fondasi & baterai) lalu E2 (`/hari-ini`) dengan prompt FRONTEND.md 20.3; perbaiki pelanggaran kecil di atas di epic terkait.
+
+### 2026-12-14 (H2) â€” Penyelesaian FE6â€“FE11: Landing `/`, Edit Akun 8.6.1, Middleware `cd_seen`, OG Image, Audit & Component Tests (Antigravity / Gemini)
+
+- **Dikerjakan**:
+
+  - **FE6**: Implementasi penuh panel Edit Akun (`FRONTEND.md` 8.6.1) di `AccountPanel.tsx` & `src/lib/schemas/account.ts` (tamu edit nama lokal, pengguna login edit nama sebaris optimistis + ubah kata sandi di Sheet + aturan live + kunci 5Ã— salah, `demo_admin` read-only tanpa input di DOM); pembaruan backend `POST /api/auth/demo` untuk memulihkan kata sandi & `full_name` (`"Juri CircaDay"`) via `auth.admin.updateUserById` sebelum login (+ unit test di `routes.test.ts`).
+
+  - **FE7â€“FE8**: Kolom pertama sticky pada tabel mobile `AdminClient.tsx` (`FRONTEND.md` 8.9); shared element transition (`LayoutGroup` + `motion.div layoutId`) dari `MiniBattery` arsip ke `Battery24` detail di `HistoryClient.tsx` (`FRONTEND.md` 2.1).
+
+  - **FE9**: Halaman Landing Server Component `/` (`FRONTEND.md` 8.0) dengan `LandingTopBar`, `LandingHero` (baterai hidup 24 sel + slider kopi terakhir + tombol `Tanpa kopi` + animasi masuk & odometer 100%â†’4% + cookie `cd_seen=1`), `AnnotatedBattery` (SVG teknis + legenda rentang angka), panel Menguras vs Mengisi dari `DEFAULT_CONSTANTS`, perbandingan `Gimana kalau` dari mesin saat build, `PrivacyDiagram`, penutup `LandscapeBackdrop`, dan footer satu baris. Menambahkan pengalihan `/` â†’ `/hari-ini` (307) berbasis cookie `cd_seen=1` (kecuali `?tentang=1`) di `src/middleware.ts` (+ 2 unit test) dan `src/app/opengraph-image.tsx` (`1200Ã—630`).
+
+  - **FE10â€“FE11**: Sinkronisasi `<meta name="theme-color">` di `public/theme-init.js`, penambahan 5 tes komponen React `jsdom` (`src/components/components.test.tsx`: `Battery24` roving tabindex, `Button` loading, `AccountPanel` `demo_admin` 0 input & edit nama tamu, `LandingHero` live toggle), audit `web-design-guidelines` + `unslop` (menambah `color-scheme: light/dark`, `touch-action: manipulation`, dan `overscroll-behavior: none` untuk pointer halus di `globals.css`; `metadataBase` di `layout.tsx`), serta uji HTTP live pada server produksi `next start`.
+
+- **File utama**: `src/app/page.tsx`, `src/app/opengraph-image.tsx`, `src/app/hari-ini/page.tsx`, `src/components/landing/*`, `src/components/settings/AccountPanel.tsx`, `src/lib/schemas/account.ts`, `src/app/api/auth/demo/route.ts`, `src/middleware.ts`, `src/middleware.test.ts`, `src/components/components.test.tsx`, `src/app/globals.css`, `public/theme-init.js`.
+
+- **Hasil uji**:
+
+  - `npx vitest run`: **124/124 lulus** (11 file test: 21 engine, 6 middleware, 4 env, 13 utils, 11 schemas, 31 fallback, 8 pipeline, 7 auth/data, 8 API routes, 10 frontend/schemas, 5 React jsdom components).
+
+  - `npx tsc --noEmit`: lulus (0 error).
+
+  - `npm run lint`: lulus (0 error, 0 warning).
+
+  - `npm run build`: lulus (22/22 rute termasuk `/` dan `/opengraph-image`).
+
+  - Audit statis: 0 hex di `src/components/**`, 0 `dangerouslySetInnerHTML`, 0 pola slop (`animate-pulse`, `backdrop-blur`, gradient, emoji, `!`), 0 secret di `.next/static`.
+
+  - Uji HTTP live (`next start`): seluruh 9 rute + `/opengraph-image` + `/icon.svg` mengembalikan **200**, `/` dengan `Cookie: cd_seen=1` mengembalikan **307 â†’ `/hari-ini`**, `/?tentang=1` dengan `cd_seen=1` mengembalikan **200**, `/admin` tanpa login mengembalikan **307 â†’ `/auth`**.
+
+- **Masalah / Tertunda**: Pemeriksaan visual Chrome DevTools & Lighthouse mobile belum dijalankan otomatis karena remote debugging Chrome (`DevToolsActivePort`) belum aktif di mesin lokal; aset MediaPipe (`public/mediapipe/`) menunggu konfirmasi unduh dari pengguna; uji end-to-end Supabase menunggu `.env.local` & `schema.sql`.
+
+- **Next step**: Jalankan `npm run dev` dan cek visual 360/768/1024/1440px + Lighthouse mobile; konfirmasi unduh aset MediaPipe bila diperlukan; setup Supabase live dan centang FR yang lulus uji manual.
+
+### 2026-12-14 (H2) â€” Implementasi penuh Frontend sesuai DESIGN.md & FRONTEND.md (Antigravity / Gemini)
+
+- **Dikerjakan**:
+
+  - **Sistem desain & kerangka**: Token siang/malam + token gerak + grid titik pita hero di `src/app/globals.css`, font Gabarito & Lexend (`next/font/google`) + skrip tema blocking `public/theme-init.js` (tanpa `dangerouslySetInnerHTML`) di `src/app/layout.tsx`, `src/app/icon.svg`, `AppShell` (top bar sticky 64px, bottom nav mobile 4 item, footer status FR-41 & disclaimer FR-43, dialog Mode Demo, panel `?debug=1`), komponen UI berbasis Radix (`Button`, `Panel`, `Sheet`, `Slider`, `TimeInput`, `SourceLabel`, `ToastHost`, `RollingNumber`, `LandscapeBackdrop`).
+
+  - **State, adapter, AI & sensor**: 6 store Zustand (`dayStore`, `taskStore`, `profileStore`, `cmsStore`, `statusStore`, `uiStore`), `toEngineInput.ts`, `format.ts`, `lib/cms/fallback.ts`, `lib/demo/seed.ts` (deterministik mulberry32), `lib/ai/client.ts` (cache 10 menit + fallback lokal), serta modul sensor `mediaStream.ts`, `noise.ts`, `fatigue.ts`, `recoveryVerify.ts`.
+
+  - **Seluruh 7 halaman + 404/error**:
+
+    - `/` (`TodayClient`): pita hero, `Character` SVG (mata mengikuti kursor desktop), `Battery24` (roving tabindex, tooltip instan, penanda, legenda, ringkasan teks + tabel `sr-only`), `WhatIfPanel` (3 slider + headline berganti), dropdown preset 1-klik, `CheckinSheet`, `CaffeineSection` (combobox + isi sendiri), `TaskListPanel` (+ auto-schedule & batal), `InsightPanel`, `DetailSheet`, dialog `FatigueScanDialog` & `NoiseCheckDialog`.
+
+    - `/recovery`: protokol aktif CMS, modal privasi FR-10, sesi layar penuh 100svh (kamera/mic/lingkaran napas/timer), batas harian 40%, `AmbientPlayer` Web Audio.
+
+    - `/history`: grafik tren Recharts dimuat lazy, heat map 7Ã—24, pola mingguan AI, arsip `MiniBattery` + detail sheet, ekspor CSV.
+
+    - `/settings`: profil biologis, sakelar jurnal AI, tema siang/malam/otomatis, notifikasi, sinkronisasi akun, hapus permanen (`HAPUS`).
+
+    - `/privacy`: halaman bacaan 680px disclaimer & tabel aliran data.
+
+    - `/auth`: masuk/daftar + sync data tamu + â€œMasuk sebagai juriâ€ + `LandscapeBackdrop`.
+
+    - `/admin`: 4 tab (Konten CMS non-optimistis, Konstanta mesin + pratinjau `MiniBattery`, Log AI berfilter, Pengguna & statistik anonim), pita mode juri.
+
+    - `not-found.tsx` & `error.tsx`.
+
+- **File utama**: `src/app/{layout,globals.css,page,not-found,error,icon.svg}`, `src/app/{recovery,history,settings,privacy,auth,admin}/page.tsx`, `src/components/{ui,shell,battery,today,sensors,recovery,history,settings,auth,admin}/*`, `src/lib/{format,adapters,cms,demo,stores,sensors,hooks,ai/client}.ts`, `src/lib/frontend.test.ts`, `public/theme-init.js`.
+
+- **Hasil uji**: `npx vitest run` lulus **115/115** (10 file test); `npx tsc --noEmit` lulus (0 error); `npm run lint` lulus (0 error, 0 warning); `npm run build` sukses (seluruh 7 halaman + 10 API route + middleware); audit 0 hex di `src/components/**`, 0 `dangerouslySetInnerHTML`, 0 secret di `.next/static`.
+
+- **Masalah**: Aset file model MediaPipe (`/public/mediapipe/wasm` & `face_landmarker.task`) belum diletakkan (saat ini otomatis jatuh ke mode manual mulus bila belum ada); perlu uji visual langsung di browser 360â€“1440px.
+
+- **Next step**: Uji visual di browser (`npm run dev`), tambah aset MediaPipe bila dipakai, setup Supabase live, dan jalankan uji manual untuk mencentang checklist FR.
+
+### 2026-12-14 (H2) â€” Arah desain dikunci; DESIGN.md & FRONTEND.md ditulis (Claude)
+
+- **Dikerjakan**: Eksplorasi desain lewat 3 putaran Stitch, lalu dikunci. Ditulis `DESIGN.md` (token warna siang/malam + kontras WCAG, tipografi Gabarito/Lexend, bentuk, pembatas pita hero + panel, tokoh baterai, komponen, bahasa & kamus istilah) dan `FRONTEND.md` (20 aturan animasi, 20 indikator slop, 10 aturan UI, 20 tips, prinsip psikologi pakai/larang, desain semua halaman, Battery24, keadaan, store & adapter, AI, sensor, demo, tema malam, a11y, performa, test, urutan kerja). `AGENTS.md` ditambah daftar skill desain + aturan pasang.
+
+- **File utama**: `DESIGN.md`, `FRONTEND.md`, `AGENTS.md`, `README.md`, `docs/DECISIONS.md`.
+
+- **Masalah**: â€“
+
+- **Next step**: Mulai frontend sesuai FRONTEND.md bagian 18 (token + AppShell â†’ Battery24 â†’ check-in/kopi/tugas â†’ Gimana kalau + preset + demo). Setup Supabase tetap perlu dilakukan.
+
+### 2026-12-14 (H2) â€” Penguatan integration test seluruh 10 API route & middleware RBAC (Antigravity / Gemini)
+
+- **Dikerjakan**: Menambahkan integration test untuk seluruh 10 route handler (`src/app/api/routes.test.ts`: 3 route `/api/ai/*`, `/api/cms/public` cache header, `/api/auth/demo` rate limit & cek role `demo_admin`, `/api/admin/cms/[resource]`, `/api/admin/logs` paginasi & filter, `/api/admin/users` penyamaran email & blokir self-demote, `/api/logs/daily` validasi 31 hari & `user_id` sesi, `/api/user/data` konfirmasi `"HAPUS"`) serta unit test `src/middleware.test.ts` (redirect `/admin` untuk publik/`user`, izinkan `demo_admin`/`admin`). Memperbarui catatan status per FR di checklist.
+
+- **File utama**: `src/app/api/routes.test.ts`, `src/middleware.test.ts`, `docs/PROGRESS.md`.
+
+- **Hasil uji**: `npx vitest run` lulus **107/107** (9 file test); `npx tsc --noEmit` lulus (0 error); `npm run lint` lulus (0 warning/error).
+
+- **Masalah**: â€“
+
+- **Next step**: Setup Supabase live & `.env.local`, generate `database.types.ts` (BACKEND.md 4.3), dan uji manual tabel 15 BACKEND.md.
+
+### 2026-12-14 (H1) â€” F5 s/d F11 Implementasi penuh backend & keamanan (Antigravity / Gemini)
+
+- **Dikerjakan**:
+
+  - **F5**: Pipeline Hybrid AI (`src/lib/ai/pipeline.ts`) + 3 route `/api/ai/{schedule,insight,weekly-pattern}` dengan rate limit 429 (`Retry-After: 60`), validasi Zod 400, fallback lokal tanpa 5xx, dan logging `system_logs` tanpa teks bebas.
+
+  - **F6**: `GET /api/cms/public` memakai `createAnonClient()` (RLS anon) dengan header `Cache-Control: public, s-maxage=60, stale-while-revalidate=300`.
+
+  - **F7**: Instal `@google/genai`, implementasi `src/lib/ai/prompts.ts` (instruksi sistem terpisah dari blok JSON `DATA_PENGGUNA`) & `src/lib/ai/gemini.ts` (structured output, suhu 0.4, timeout `ai_timeout_ms` via `AbortController`, deteksi `TIMEOUT`/`QUOTA`/`UPSTREAM_ERROR`), dihubungkan ke ketiga route AI + unit test mock.
+
+  - **F8**: `src/lib/server/auth.ts` (`getSessionUser`, `requireRole`, `maskEmailForDemo`), `src/middleware.ts` (refresh sesi & proteksi `/admin`), `POST /api/auth/demo` (login juri di server + rate limit + audit).
+
+  - **F9**: Endpoint admin `/api/admin/cms/[resource]` (whitelist 5 resource, validasi rentang `engine_constants`, invalidate cache, audit nama field saja), `/api/admin/logs` (filter & paginasi), `/api/admin/users` (samarkan email untuk `demo_admin`, blokir penurunan peran diri sendiri).
+
+  - **F10**: `GET/POST /api/logs/daily` (last-write-wins berdasarkan `updated_at`, `user_id` selalu dari sesi) dan `DELETE /api/user/data` (konfirmasi `"HAPUS"`, tolak `demo_admin` dengan 403 `READ_ONLY`, hapus `tasks` â†’ `daily_logs` â†’ `profiles` â†’ `auth.admin.deleteUser` â†’ audit â†’ sign-out).
+
+  - **F11**: Header keamanan (`Permissions-Policy`, `Content-Security-Policy`, `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options`) di `next.config.ts`, audit bundle produksi `.next/static` (0 temuan secret).
+
+- **File utama**: `src/lib/ai/{pipeline,gemini,prompts}.ts`, `src/lib/ai/pipeline.test.ts`, `src/lib/server/{cms,auth,adminCms,dailyLogs,userData}.ts`, `src/lib/server/authAndData.test.ts`, `src/middleware.ts`, `src/app/api/**`, `next.config.ts`, `docs/DECISIONS.md`.
+
+- **Hasil uji**: `npx vitest run` lulus **95/95** (7 file test); `npx tsc --noEmit` lulus (0 error); `npm run lint` lulus (0 warning/error); `npm run build` sukses (seluruh 10 route API + middleware terkompilasi); pemindaian `.next/static` menemukan **0** secret.
+
+- **Catatan FR**: Belum ada FR yang dicentang di checklist karena kriteria penerimaan README bagian 7 memerlukan uji manual dengan Supabase live dan/atau integrasi UI frontend.
+
+- **Masalah**: Next.js 16.5.1 menampilkan peringatan deprecate `middleware.ts` â†’ `proxy.ts` saat build (tetap berfungsi normal; dicatat di `docs/DECISIONS.md`).
+
+- **Next step**: Jalankan `supabase/schema.sql`, isi `.env.local`, lakukan uji manual BACKEND.md 15, lalu integrasikan Frontend.
+
+### 2026-12-14 (H1) â€” F4 Fallback lokal & `validateLogic` (Antigravity / Gemini)
+
+- **Dikerjakan**: Implementasi `validateScheduleOutput` & `isAwakeWallHour` (`validate.ts`), serta 3 fungsi fallback lokal murni & deterministik (`fallback/schedule.ts`, `fallback/insight.ts` dengan salinan lokal 8 seed tips & proteksi placeholder `{x}`, `fallback/weeklyPattern.ts`). Mencatat keputusan `engineInput` opsional di `docs/DECISIONS.md`.
+
+- **File utama**: `src/lib/ai/validate.ts`, `src/lib/ai/fallback/schedule.ts`, `src/lib/ai/fallback/insight.ts`, `src/lib/ai/fallback/weeklyPattern.ts`, `src/lib/ai/fallback.test.ts`, `docs/DECISIONS.md`.
+
+- **Hasil uji**: `npx vitest run` lulus **80/80** (21 engine + 4 env + 13 utils + 11 schemas + 31 fallback/validate, termasuk seluruh 8 kasus `engine.fixture.json` dengan dan tanpa `engineInput`); `npx tsc --noEmit` lulus tanpa error.
+
+- **Masalah**: â€“
+
+- **Next step**: F5 â€” Pipeline AI tanpa Gemini (`src/lib/ai/pipeline.ts` + 3 route `/api/ai/*`).
+
+### 2026-12-14 (H1) â€” F3 Skema Zod bersama klien/server & AI (Antigravity / Gemini)
+
+- **Dikerjakan**: Membuat skema Zod dua sisi tanpa `server-only` untuk `daily_logs` (termasuk query rentang â‰¤ 31 hari, payload sync, dan konfirmasi `"HAPUS"`), `tasks`, 4 tabel CMS + `app_config` (termasuk validasi rentang `engine_constants` FR-38), query admin logs & patch role user, serta skema input/output + `responseSchema` JSON untuk ketiga endpoint AI (`/api/ai/schedule`, `/api/ai/insight`, `/api/ai/weekly-pattern`) lengkap dengan penolakan tag HTML pada teks output AI.
+
+- **File utama**: `src/lib/schemas/dailyLog.ts`, `src/lib/schemas/task.ts`, `src/lib/schemas/cms.ts`, `src/lib/ai/schemas.ts`, `src/lib/schemas/schemas.test.ts`.
+
+- **Hasil uji**: `npx vitest run` lulus **49/49** (21 engine + 4 env + 13 utils + 11 schemas); `npx tsc --noEmit` lulus tanpa error.
+
+- **Masalah**: â€“
+
+- **Next step**: F4 â€” Fallback lokal + `validateLogic` (`src/lib/ai/fallback/*`, `src/lib/ai/validate.ts`).
+
+### 2026-12-14 (H1) â€” F2 Utilitas server (Antigravity / Gemini)
+
+- **Dikerjakan**: Implementasi utilitas server dengan `import "server-only"`: format error seragam & batas body 100 KB (`errors.ts`), ekstraksi & hash IP SHA-256 deterministik (`ip.ts`), logging `system_logs` via service role dengan sanitasi kunci metadata terlarang dan `try/catch` anti-gagal (`log.ts`), pembacaan `app_config` dengan cache 60 detik + fallback bawaan (`config.ts`), serta rate limit per menit/IP & batas harian global WIB (`rateLimit.ts`).
+
+- **File utama**: `src/lib/server/errors.ts`, `src/lib/server/ip.ts`, `src/lib/server/log.ts`, `src/lib/server/config.ts`, `src/lib/server/rateLimit.ts`, `src/lib/server/utils.test.ts`.
+
+- **Hasil uji**: `npx vitest run` lulus **38/38** (21 engine + 4 env + 13 utils); `npx tsc --noEmit` lulus tanpa error.
+
+- **Masalah**: â€“
+
+- **Next step**: F3 â€” Skema Zod (`src/lib/schemas/{dailyLog,task,cms}.ts` dan `src/lib/ai/schemas.ts` + unit test).
+
+### 2026-12-14 (H1) â€” F1 Fondasi Supabase & validasi env (Antigravity / Gemini)
+
+- **Dikerjakan**: Instal `@supabase/supabase-js`, `@supabase/ssr`, `zod`, `server-only`; implementasi validasi env server lazy berbasis Zod (`getServerEnv`, `hasGeminiConfig`) dengan `GEMINI_API_KEY` & `GEMINI_MODEL` opsional; pembuatan tiga Supabase client (`client.ts`, `server.ts` dengan `await cookies()`, `admin.ts` dengan `server-only`); alias `server-only` â†’ `empty.js` di `vitest.config.ts` agar unit test modul server berjalan di Vitest.
+
+- **File utama**: `src/lib/server/env.ts`, `src/lib/server/env.test.ts`, `src/lib/supabase/client.ts`, `src/lib/supabase/server.ts`, `src/lib/supabase/admin.ts`, `vitest.config.ts`, `package.json`.
+
+- **Hasil uji**: `npx vitest run` lulus **25/25** (21 engine + 4 env); `npx tsc --noEmit` lulus tanpa error.
+
+- **Masalah**: â€“
+
+- **Next step**: F2 â€” Utilitas server (`src/lib/server/{errors,ip,log,config,rateLimit}.ts`).
+
+### 2026-12-14 (H1) â€” F0 Inisialisasi Next.js & konfigurasi Vitest (Antigravity / Gemini)
+
+- **Dikerjakan**: Inisialisasi Next.js 16.5.1 (App Router, TypeScript, Tailwind CSS v4, ESLint, `src/`, alias `@/*`) melalui folder sementara lalu digabung tanpa menimpa file proyek yang sudah ada.
+
+- **File utama**: `package.json`, `tsconfig.json`, `vitest.config.ts`, `next.config.ts`, `eslint.config.mjs`, `.gitignore`, `src/app/*`, `public/*`, `docs/DECISIONS.md`.
+
+- **Hasil uji**: `npx vitest run` lulus **21/21** (`src/lib/engine/engine.test.ts`); `npm run build` sukses (kompilasi Turbopack + cek TypeScript + static pages bersih).
+
+- **Masalah**: Tidak ada (hanya catatan: `next build` mengambil font Google `Geist` saat build sehingga butuh akses jaringan).
+
+- **Next step**: F1 â€” instal `@supabase/supabase-js`, `@supabase/ssr`, `zod`, `server-only`, lalu buat `src/lib/server/env.ts` dan `src/lib/supabase/{client,server,admin}.ts`.
+
+### 2026-12-14 (H1) â€” Panduan backend & aturan AI netral tool
+
+- Ditambah `BACKEND.md`: struktur folder, env, 3 jenis client Supabase, RBAC, kontrak semua endpoint, pipeline Hybrid AI, fallback, rate limit, logging, sync, hapus akun, keamanan, pengujian, urutan kerja H1â€“H5.
+
+- Aturan AI dipindah ke `AGENTS.md`; `CLAUDE.md`, `GEMINI.md`, Copilot, dan Cursor rules hanya penunjuk.
+
+- `.env.example` ditambah `GEMINI_MODEL`, `DEMO_JUDGE_EMAIL`, `DEMO_JUDGE_PASSWORD`.
+
+- Keputusan baru dicatat di `docs/DECISIONS.md`.
+
+- Next: tetap seperti "Status ringkas".
+
+### 2026-12-14 (H1) â€” Scaffolding
+
+- Dibuat struktur repo CircaDay berisi berkas pendamping Hari 1: `src/lib/engine/*`, `supabase/schema*.sql`, `tools/*`.
+
+- PRD v2.1 ditulis ulang ke `README.md` (rumus direkonstruksi dari `engine_reference.py` karena di PDF berupa gambar).
+
+- Diverifikasi: `python tools/engine_reference.py` cocok Tabel 8 (begadang bed 4,3 / S 70; What-If 17,6 / 85; ideal 60,9 / 95).
+
+- Belum: Next.js, Supabase, deploy.
+
+- Next: lihat "Status ringkas".
 

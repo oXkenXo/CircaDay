@@ -707,12 +707,10 @@ Masalah: pengguna baru langsung melihat baterai penuh + tugas yang tidak pernah 
 #### Mode kerja (FR-49, README 5.5)
 - Tombol di zona KONDISIMU, di bawah Cek kondisimu: `Mode kerja` + teks kecil `Cek kondisi tiap 25 menit, kamera mati di antaranya`.
 - Mulai → modal privasi yang sama dengan scan (FR-12) + pilihan sesi `25 / 50 menit` dan interval `15 / 25` (segmented).
-- Saat aktif: **pita tipis sticky** di bawah header: titik `accent` berdenyut pelan + `Mode kerja · cek berikutnya 12.40 ·
-  sisa 38 menit` + ikon pause/stop (bukan teks "Hentikan"). Pita meluncur masuk/keluar.
-- Saat cek: pratinjau kecil 160×120 di pojok kanan bawah (sheet mungil, radius 6px) dengan cincin hitung mundur 10 detik,
-  lalu menutup sendiri dan menampilkan hasil satu baris di pita (`Mata lelah ringan · kepala tegak`).
+- Saat aktif: **pita tipis menempel di bawah layar** (`fixed bottom-0`, tidak bertabrakan dengan instrumen ringkas & segmen mobile di atas; toast otomatis naik di atas pita via `--workmode-offset`): titik `accent` berdenyut pelan + `Mode kerja · Cek berikutnya 12.40 · sisa 38 menit` (ringkas `Cek 12.40 · 38 menit` di `<sm`) + ikon pause/stop 44×44px (bukan teks "Hentikan"). Pita meluncur masuk/keluar dari bawah.
+- Saat cek: pratinjau kecil 160×120 muncul di pojok kanan tepat di atas pita (sheet mungil, radius 6px) dengan cincin hitung mundur 10 detik, lalu menutup sendiri, mematikan semua track kamera, dan menampilkan hasil satu baris di pita (`Mata lelah ringan · kepala tegak`).
 - Pemicu jeda → notifikasi + toast `Kepalamu menunduk 10 menit terakhir. Jeda 30 detik?` [Isi ulang energi].
-- Setelah sesi: ringkasan di toast (`3 cek · 1 jeda diambil`) dan Indeks Kelelahan terakhir masuk ke kalimat hari ini.
+- Setelah sesi: ringkasan di toast (`Sesi Mode kerja selesai · 3 cek · 1 saran jeda.`) dan Indeks Kelelahan terakhir masuk ke kalimat hari ini.
 
 #### Pilih skenario (FR-23)
 Popover berisi preset dari CMS (`Begadang & Ngopi Sore`, `Hari Kerja Padat`, `Ritme Ideal`); tiap pilihan menampilkan **mini baterai** preset itu + satu kalimat, sehingga pilihannya terlihat sebelum diklik. Memilih = mengisi check-in, kopi, dan tugas dalam satu klik, lalu toast `Skenario “Begadang & Ngopi Sore” dipakai. [Batalkan]`. CMS gagal → `lib/cms/fallback.ts` tanpa pesan.

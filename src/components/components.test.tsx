@@ -9,6 +9,7 @@ import { LandingHero } from "@/components/landing/LandingHero";
 import { AmbientPlayer } from "@/components/recovery/AmbientPlayer";
 import { RecoveryClient } from "@/components/recovery/RecoveryClient";
 import { AccountPanel } from "@/components/settings/AccountPanel";
+import { WorkModeBar, WorkModeTrigger } from "@/components/today/WorkModeBar";
 import {
   AccentVector,
   type AccentVectorVariant,
@@ -25,6 +26,7 @@ import { useDayStore } from "@/lib/stores/dayStore";
 import { useProfileStore } from "@/lib/stores/profileStore";
 import { useStatusStore } from "@/lib/stores/statusStore";
 import { useTaskStore } from "@/lib/stores/taskStore";
+import { useWorkModeStore } from "@/lib/stores/workModeStore";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({
@@ -410,5 +412,60 @@ describe("Komponen UI: LandingHero (FRONTEND.md 8.0)", () => {
     // Label "Coba geser" hilang setelah interaksi pertama
     expect(screen.queryByText("Coba geser")).toBeNull();
     expect(noCoffeeBtn.getAttribute("aria-pressed")).toBe("true");
+  });
+});
+
+describe("Komponen UI: Mode kerja FR-49 (WorkModeTrigger & WorkModeBar)", () => {
+  it("melewati modal privasi lalu menampilkan pita bawah dengan jeda & hentikan", () => {
+    useWorkModeStore.setState({
+      running: false,
+      intervalMin: 25,
+      setupOpen: false,
+    });
+
+    render(
+      <div>
+        <WorkModeTrigger />
+        <WorkModeBar />
+      </div>,
+    );
+
+    // Pemicu awal ada & pita belum muncul
+    const startBtn = screen.getByRole("button", { name: "Mulai" });
+    expect(screen.queryByRole("region", { name: "Mode kerja" })).toBeNull();
+
+    // Klik Mulai → tampil modal privasi FR-12 terlebih dahulu
+    fireEvent.click(startBtn);
+    expect(screen.getByText("Izin kamera")).toBeTruthy();
+
+    // Izinkan → lanjut ke pengaturan sesi 25/50 menit & interval 15/25 menit
+    fireEvent.click(screen.getByRole("button", { name: "Izinkan kamera" }));
+    expect(screen.getByText("Atur Mode kerja")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Mulai sesi" })).toBeTruthy();
+
+    // Mulai sesi → pita menempel di bawah layar + offset toast disetel
+    fireEvent.click(screen.getByRole("button", { name: "Mulai sesi" }));
+    const bar = screen.getByRole("region", { name: "Mode kerja" });
+    expect(bar.className).toContain("bottom-0");
+    expect(
+      document.documentElement.style.getPropertyValue("--workmode-offset"),
+    ).toBe("56px");
+
+    // Jeda & lanjutkan
+    fireEvent.click(screen.getByRole("button", { name: "Jeda Mode kerja" }));
+    expect(bar.textContent).toContain("Dijeda");
+    fireEvent.click(
+      screen.getByRole("button", { name: "Lanjutkan Mode kerja" }),
+    );
+    expect(bar.textContent).not.toContain("Dijeda");
+
+    // Hentikan → pita hilang & offset dibersihkan
+    fireEvent.click(
+      screen.getByRole("button", { name: "Hentikan Mode kerja" }),
+    );
+    expect(screen.queryByRole("region", { name: "Mode kerja" })).toBeNull();
+    expect(
+      document.documentElement.style.getPropertyValue("--workmode-offset"),
+    ).toBe("");
   });
 });

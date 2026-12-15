@@ -5,6 +5,14 @@ Format: tanggal · keputusan · alasan · dampak.
 
 ---
 
+### 2026-12-15 · Paket D (FR-49 Mode kerja): pita di bawah layar, jadwal cek penutup, & status ringkas mobile
+- **Keputusan**:
+  1. **Pita Mode kerja menempel di bawah layar (`fixed bottom-0`)**, bukan sticky di bawah header seperti draf awal FRONTEND 8.1. Halaman mendapat `padding-bottom: calc(56px + env(safe-area-inset-bottom))` saat sesi berjalan, dan `ToastHost` membaca `--workmode-offset` (`56px`) agar toast naik tepat di atas pita. Pratinjau kamera `160×120` (`rounded-[6px]`) muncul di pojok kanan tepat di atas pita selama 10 detik cek.
+  2. **Jadwal cek penutup (`workMode.ts`)**: cek pertama/terakhir dijadwalkan maksimal 1 menit sebelum sesi berakhir (`CLOSING_CHECK_LEAD_MS`), dengan jeda minimal 5 menit dari cek sebelumnya, sehingga sesi `25 menit` + interval `25 menit` tetap menjalankan 1 cek di menit ke-24 tanpa bertabrakan dengan akhir sesi.
+  3. **Keterbacaan mobile `375px` & area sentuh 44×44px (`WorkModeBar.tsx`)**: status `< sm` memakai format singkat (`Cek 13.22 · 25 menit`) agar jam cek berikutnya tidak terpotong elipsis, dan tombol ikon Jeda/Hentikan memakai `w-11 h-11` (`44×44px`).
+- **Alasan**: Bagian atas `/hari-ini` sudah ditempati header 2 baris, `CompactInstrumentBar`, dan segmen sticky mobile `Kondisimu | Lakukan ini`; menempatkan pita Mode kerja di bawah layar mencegah tumpukan bar di atas sambil menjaga kontrol jeda/stop tetap mudah dijangkau.
+- **Dampak**: `FRONTEND.md` 8.1 disinkronkan; 165/165 Vitest, `tsc`, `eslint`, `next build` (24/24 rute), dan uji Chrome CDP (termasuk `getUserMedia` + MediaPipe + `track.stop()` `liveTracks: 0`) hijau. Review & media di `docs/epics/EPIC/fr49-review.md` & `docs/epics/EPIC/fr49/`.
+
 ### 2026-12-15 · Modul 9: onboarding tanpa data karangan, dasar ilmiah, energi live, Mode kerja (FR-46–FR-49)
 - **Keputusan (hasil uji pengguna):** menambah empat FR di luar PRD v2.1 (README Modul 9) dan menaikkan FR-36 ke P1.
   1. **FR-46** kunjungan pertama tanpa nilai bawaan karangan; baterai dibangun dari 3 jawaban. Data contoh selalu berlabel.

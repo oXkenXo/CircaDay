@@ -1,0 +1,80 @@
+{
+  "openedDesktop": {
+    "r1": {
+      "ok": true,
+      "btnText": "Mulai"
+    },
+    "r2": {
+      "ok": true,
+      "text": "Izinkan kamera"
+    }
+  },
+  "desktopActive": {
+    "started": true,
+    "barText": "Mode kerjaCek 13.21 · 25 menitCek berikutnya 13.21 · sisa 25 menit",
+    "barTop": 843,
+    "barBottom": 900,
+    "barHeight": 57,
+    "viewportHeight": 900,
+    "toastBottom": 820,
+    "toastAboveBar": true,
+    "workmodeOffset": "56px",
+    "bodyPadBottom": "calc(56px + env(safe-area-inset-bottom))",
+    "overflow": -15
+  },
+  "startedDesktop": {
+    "ok": true,
+    "text": "Mulai sesi"
+  },
+  "pauseToggle": {
+    "pausedText": "Mode kerjaDijeda · 25 menitDijeda · sisa 25 menit"
+  },
+  "afterStopDesktop": {
+    "barStillPresent": false,
+    "toastText": "Mode kerja dihentikan · 0 cek · kamera mati.",
+    "workmodeOffset": ""
+  },
+  "cameraDuringCheck": {
+    "barText": "Mode kerjaCek · 10d · 25 menitSedang cek · 10 detik · sisa 25 menit",
+    "hasVideo": true,
+    "videoReady": 4,
+    "videoW": 640,
+    "videoH": 480,
+    "previewW": 158,
+    "previewH": 118,
+    "gumCalls": 1,
+    "liveTracks": 1,
+    "totalTracks": 1
+  },
+  "cameraAfterCheck": {
+    "barText": "Mode kerjaCek 13.21 · 25 menitCek berikutnya 13.21 · sisa 25 menit· Wajah tidak terbaca",
+    "hasVideo": false,
+    "liveTracks": 0,
+    "endedTracks": 1,
+    "totalTracks": 1,
+    "gumCalls": 1
+  },
+  "stopAfterCameraCheck": "Mode kerja dihentikan · 1 cek · kamera mati.",
+  "mobileActive": {
+    "barText": "Mode kerjaCek 13.22 · 25 menitCek berikutnya 13.22 · sisa 25 menit",
+    "barTop": 755,
+    "barBottom": 812,
+    "viewportHeight": 812,
+    "toastAboveBar": true,
+    "overflow": 0,
+    "btns": [
+      {
+        "label": "Jeda Mode kerja",
+        "w": 44,
+        "h": 44
+      },
+      {
+        "label": "Hentikan Mode kerja",
+        "w": 44,
+        "h": 44
+      }
+    ],
+    "minFont": 14
+  },
+  "consoleErrors": []
+}
