@@ -37,6 +37,7 @@ import {
 import { useStatusStore } from "@/lib/stores/statusStore";
 import { useReminderStore } from "@/lib/stores/reminderStore";
 import { useTaskStore } from "@/lib/stores/taskStore";
+import { useTourStore } from "@/lib/stores/tourStore";
 import { createClient } from "@/lib/supabase/client";
 
 const subscribeNoop = () => () => {};
@@ -516,6 +517,25 @@ export function SettingsClient() {
                 </div>
               </Panel>
             ) : null}
+
+            {/* Tur Betra: bisa diulang kapan saja */}
+            <div className="flex items-center justify-between gap-4 py-1">
+              <div className="min-w-0">
+                <p className="text-[16px] font-medium text-ink">Tur Betra</p>
+                <p className="text-[14px] text-ink-2">Kenalan lagi dengan fitur utama (±30 detik).</p>
+              </div>
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  useTourStore.getState().finish();
+                  router.push("/hari-ini");
+                  setTimeout(() => useTourStore.getState().start(), 900);
+                }}
+                className="shrink-0"
+              >
+                Ulangi tur
+              </Button>
+            </div>
 
             {/* 5. Akun & Edit Akun (FRONTEND.md 8.6.1) */}
             <div className="scroll-mt-24">

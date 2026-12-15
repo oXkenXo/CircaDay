@@ -89,6 +89,8 @@ import {
   OnboardingQuestions,
 } from "@/components/today/OnboardingQuestions";
 import { OnboardingPreviewBattery } from "@/components/today/OnboardingPreviewBattery";
+import { BetraTour } from "@/components/tour/BetraTour";
+import { useTourStore } from "@/lib/stores/tourStore";
 import { ReminderRow } from "@/components/today/ReminderRow";
 import { WorkModeBar, WorkModeTrigger } from "@/components/today/WorkModeBar";
 import { useLiveEnergy } from "@/lib/hooks/useLiveEnergy";
@@ -1342,8 +1344,18 @@ export function TodayClient() {
     </Panel>
   );
 
+  // Tur Betra: sekali otomatis setelah onboarding selesai (ada data, bukan kunjungan kosong).
+  const tourSeen = useTourStore((s) => s.seen);
+  const startTour = useTourStore((s) => s.start);
+  useEffect(() => {
+    if (!hydratedDays || isFirstVisitEmpty || tourSeen) return;
+    const t = setTimeout(startTour, 1200);
+    return () => clearTimeout(t);
+  }, [hydratedDays, isFirstVisitEmpty, tourSeen, startTour]);
+
   return (
     <>
+      <BetraTour />
       {/* Mode kerja (FR-49): satu instans pemegang kamera; pemicunya ada di zona Kondisimu */}
       <WorkModeBar />
 
@@ -1481,6 +1493,7 @@ export function TodayClient() {
                   <div className="col-span-4 md:col-span-5 lg:col-span-8 flex flex-col justify-between gap-3 min-w-0">
                     <div className="flex items-start justify-between gap-3">
                       <div
+                        data-tour="angka"
                         className="min-w-0 flex-1 flex flex-col gap-2.5"
                         aria-live="polite"
                       >
@@ -1819,7 +1832,7 @@ export function TodayClient() {
                   </div>
 
                   {/* Kolom 1–12: Baterai 24 sel penuh + garis waktu seret langsung */}
-                  <div className="col-span-4 md:col-span-8 lg:col-span-12">
+                  <div data-tour="baterai" className="col-span-4 md:col-span-8 lg:col-span-12">
                     {!hydratedDays ? (
                       <div
                         aria-hidden="true"
