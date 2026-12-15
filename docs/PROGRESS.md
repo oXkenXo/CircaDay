@@ -7,7 +7,7 @@ Diperbarui di akhir setiap sesi kerja (manusia atau AI). Urutan: status ringkas 
 - **Fase**: Backend (F0–F11 + penguatan guard non-medis AI), aset & kalibrasi MediaPipe (`origin/mediapipe` digabung ke `fe/auto-malam`), rencana kafein harian (`caffeinePlan.ts`), serta Frontend `DESIGN.md` v2 + revisi bentuk tegas 4px (LANGKAH A `e61089f`, LANGKAH B `27551ce`, LANGKAH C `4aa64d1`) selesai dan terverifikasi.
 - **Next step**: (1) Lanjut LANGKAH D (`/settings`, `/auth`, `/privacy`, `404`) lalu LANGKAH E (`/admin`) setelah konfirmasi pemilik; (2) uji kamera & mikrofon live (aset MediaPipe di `public/mediapipe/` sudah tersedia) beserta kalibrasi `?debug=1`; (3) jalankan uji manual BACKEND.md 15 & demo juri README 12.2 untuk mencentang checklist FR.
 - **Tugas BE kecil yang tertunda**: Selesai (`POST /api/auth/demo` mereset sandi & `full_name` juri via `auth.admin.updateUserById`; `middleware.ts` mengalihkan `/` → `/hari-ini` 307 jika cookie `cd_seen=1` tanpa `?tentang=1`; guard non-medis `MEDICAL_CLAIM_DETECTED` aktif di semua endpoint AI).
-- **UI**: Branch `fe/auto-malam`: **LANGKAH A** (`e61089f`), **LANGKAH B (`/recovery`)** (`27551ce`), **LANGKAH C (`/history`)** (`4aa64d1`), dan **LANGKAH D (`/settings`, `/auth`, `/privacy`, `404`)** selesai G0–G4 dalam 2 putaran; `origin/mediapipe` (`6adfd88`) sudah digabung bersih. Tersisa LANGKAH E (`/admin`).
+- **UI**: Branch `fe/auto-malam`: **LANGKAH A** (`e61089f`), **LANGKAH B (`/recovery`)** (`27551ce`), **LANGKAH C (`/history`)** (`4aa64d1`), **LANGKAH D (`/settings`, `/auth`, `/privacy`, `404`)**, dan **LANGKAH E (`/admin`)** selesai G0–G4 dalam 2 putaran; `origin/mediapipe` (`6adfd88`) sudah digabung bersih. Seluruh epic frontend LANGKAH A–E selesai; tersisa poles lintas halaman (E8).
 - **UI kode (dari review 14 Des)**: selesai — grid titik (`--dot`, `--color-dot`, `.hero-band-dots`) dihapus bersih di seluruh `src/**` (`0` referensi tersisa); pita hero memakai `band` polos.
 - **Blocker**: –
 
@@ -51,6 +51,16 @@ Diperbarui di akhir setiap sesi kerja (manusia atau AI). Urutan: status ringkas 
 - [ ] FR-18 Dikte Suara Â· [ ] FR-34 Ekspor PDF Â· [ ] FR-35 Tema Adaptif (token gelap + `theme-init.js` + `/settings` siap) Â· [ ] FR-36 Notifikasi (sakelar `/settings` bila didukung) Â· [ ] FR-40 Audit Log & Users (API + `/admin` siap) Â· [ ] FR-44 PWA
 
 ## Log harian
+
+### 2026-12-15 (H3) — LANGKAH E: Epic `/admin` (rail tegas 4px, angka bergulir, sub-tab layoutId, tanpa nomor indeks) — G0–G4 (2 putaran)
+- **Dikerjakan** (semua di `AdminClient.tsx`, logika PRD tidak tersentuh):
+  - Menghapus seluruh nomor indeks `01`–`04a` di rail desktop, judul tab, dan ringkasan; label kepala "demo_admin · hanya lihat" diganti "Akun juri · hanya lihat".
+  - Menyelaraskan radius ke **4px** menyeluruh: pita Mode Juri (`12px`), rail & tombol aktif (`16px`/`10px`), kotak ringkasan & pratinjau konstanta (`12px`/`14px`), semua input/select/sub-tab (`10px`), skeleton (`6px`).
+  - Ringkasan Log AI (SUCCESS / FALLBACK_LOCAL / rata-rata latensi 22px) dibungkus **`RollingNumber`** dengan satuan `ms` 45%.
+  - Sub-tab CMS mendapat indikator meluncur **`layoutId="admin-cms-sub-active"`** + `SPRING_SNAP` (outline 2px, tidak mengubah perilaku tab/filter).
+  - Seluruh fungsi PRD dipertahankan: CMS 4 resource + toggle **non-optimistis** (FR-37), Konstanta + pratinjau `MiniBattery` live (FR-38), Log AI berfilter & paginasi (FR-39), Pengguna (FR-40), pita Mode Juri, `<select>` `appearance-none` + `ChevronDown` `right-3.5`, tabel scroll sendiri + kolom pertama sticky.
+- **Verifikasi**: `npx tsc --noEmit` (0 error), `npx vitest run` (**141/141 lulus**), `npm run lint` (0 error/warning), `npm run build` (23/23 rute), Chrome CDP dengan login juri live (`h1: "Panel admin"`, `SUCCESS 6 · FALLBACK_LOCAL 19 · 1.637 ms`, `selects: ["none","none"]`, `indexes: []`, `vectors: 0`, `minFont: 14`, `HEX=0`, overflow `0` di 1440/375, `consoleErrors: []`). Brief, review, & media (5 screenshot) di `docs/epics/EPIC/langkah-e*`.
+- **Next step**: Epic poles lintas halaman (E8) / demo juri — menunggu arahan pemilik.
 
 ### 2026-12-15 (H3) — LANGKAH D: Epic `/settings`, `/auth`, `/privacy`, `404` (bentuk tegas 4px, vektor ruang sepi, live preview) — G0–G4 (2 putaran)
 - **Dikerjakan**:

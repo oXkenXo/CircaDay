@@ -5,6 +5,15 @@ Format: tanggal · keputusan · alasan · dampak.
 
 ---
 
+### 2026-12-15 · LANGKAH E (`/admin`): alat kerja padat tanpa nomor indeks, radius 4px, angka `RollingNumber`
+- **Keputusan**:
+  1. Seluruh nomor indeks `01`–`04a` dihapus dari rail, judul tab, dan ringkasan; label kepala memakai bahasa UI ("Akun juri · hanya lihat"), bukan jargon peran (`demo_admin`).
+  2. Radius semua wadah diselaraskan ke 4px — rail aktif memakai blok `band` bersudut tegas, bukan pil (bukan kontrol bersegmen); sub-tab CMS memakai indikator outline 2px `layoutId` yang meluncur.
+  3. Angka ringkasan Log AI (SUCCESS / FALLBACK_LOCAL / rata-rata latensi) memakai `RollingNumber` 22px agar perubahan filter terasa hidup (M5), bukan berganti seketika.
+  4. Logika PRD tidak diubah: toggle CMS tetap **non-optimistis** (juri harus melihat penolakan 403), pratinjau konstanta tetap `simulate(payload, constants)` live.
+- **Alasan**: menyamakan standar bentuk & gerak dengan LANGKAH A–D; `/admin` adalah halaman kerja padat (tanpa panggung, tokoh, atau vektor) sesuai DESIGN 12.
+- **Dampak**: 141/141 test, `tsc`, `eslint`, `build` 23/23 rute, CDP login juri hijau. Review & media di `docs/epics/EPIC/langkah-e*`.
+
 ### 2026-12-15 · LANGKAH D (`/settings`, `/auth`, `/privacy`, `404`): pratinjau sticky 8+4, vektor ruang sepi, radius 4px menyeluruh
 - **Keputusan**:
   1. **Pratinjau `/settings` pindah ke kolom kanan sticky (8+4)**: seluruh form di kiri, panggung pratinjau `Stage` kecil sticky di kanan (`lg:sticky top-24`) dengan `simulate()` asli, sel `transition-colors` 200ms, angka `RollingNumber`, dan catatan `AnimatePresence` setelah profil pertama kali diubah — sesuai spek prompt LANGKAH D (menyimpang dari FRONTEND 8.6 "daftar loncat 3/12"; daftar lompat tetap ada sebagai tab horizontal di mobile).

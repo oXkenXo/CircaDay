@@ -66,14 +66,13 @@ interface DailyStatRow {
 
 const NAV_TABS: {
   id: MainTab;
-  index: string;
   label: string;
   icon: typeof FileText;
 }[] = [
-  { id: "cms", index: "01", label: "Konten", icon: FileText },
-  { id: "constants", index: "02", label: "Konstanta", icon: SlidersHorizontal },
-  { id: "logs", index: "03", label: "Log AI", icon: Activity },
-  { id: "users", index: "04", label: "Pengguna", icon: Users },
+  { id: "cms", label: "Konten", icon: FileText },
+  { id: "constants", label: "Konstanta", icon: SlidersHorizontal },
+  { id: "logs", label: "Log AI", icon: Activity },
+  { id: "users", label: "Pengguna", icon: Users },
 ];
 
 const CONSTANT_FIELDS: {
@@ -419,15 +418,15 @@ export function AdminClient() {
           <h1 className="text-page-title text-ink">
             Panel <span className="font-normal text-ink-2">admin</span>
           </h1>
-          <span className="mono-slashed text-[14px] text-ink-2">
-            {isDemoAdmin ? "demo_admin · hanya lihat" : "admin"}
+          <span className="text-[14px] text-ink-2">
+            {isDemoAdmin ? "Akun juri · hanya lihat" : "Admin"}
           </span>
         </div>
 
         {isDemoAdmin ? (
           <div
             role="status"
-            className="rounded-[12px] bg-band border border-border px-4 py-3 text-[15px] text-ink"
+            className="rounded-[4px] bg-band border border-border px-4 py-3 text-[15px] text-ink"
           >
             Mode juri: kamu bisa melihat semua, perubahan tidak disimpan.
           </div>
@@ -478,7 +477,7 @@ export function AdminClient() {
             role="tablist"
             aria-orientation="vertical"
             aria-label="Bagian panel admin desktop"
-            className="flex flex-col gap-1 rounded-[16px] bg-surface border border-border p-2"
+            className="flex flex-col gap-1 rounded-[4px] bg-surface border border-border p-2"
           >
             {NAV_TABS.map((item) => {
               const active = tab === item.id;
@@ -490,7 +489,7 @@ export function AdminClient() {
                   role="tab"
                   aria-selected={active}
                   onClick={() => setTab(item.id)}
-                  className={`relative h-11 px-3.5 rounded-[10px] text-[15px] flex items-center justify-between gap-2 cursor-pointer transition-colors ${
+                  className={`relative h-11 px-3.5 rounded-[4px] text-[15px] flex items-center gap-2.5 cursor-pointer transition-colors ${
                     active
                       ? "text-ink font-medium"
                       : "text-ink-2 hover:text-ink"
@@ -501,7 +500,7 @@ export function AdminClient() {
                       layoutId={reduced ? undefined : "admin-rail-active"}
                       transition={reduced ? { duration: 0.01 } : SPRING_SNAP}
                       aria-hidden="true"
-                      className="absolute inset-0 rounded-[10px] bg-band border border-border"
+                      className="absolute inset-0 rounded-[4px] bg-band border border-border"
                     />
                   ) : null}
                   <span className="relative z-10 inline-flex items-center gap-2.5">
@@ -512,9 +511,6 @@ export function AdminClient() {
                       aria-hidden="true"
                     />
                     <span>{item.label}</span>
-                  </span>
-                  <span className="relative z-10 mono-slashed text-[14px] text-ink-2">
-                    {item.index}
                   </span>
                 </button>
               );
@@ -540,17 +536,12 @@ export function AdminClient() {
                 <Panel>
                   <div className="flex flex-col gap-5">
                     <div className="flex flex-wrap items-center justify-between gap-3">
-                      <div className="flex items-baseline gap-2.5">
-                        <span className="mono-slashed text-[14px] text-ink-2">
-                          01
+                      <h2 className="text-section-title text-ink">
+                        Konten{" "}
+                        <span className="font-normal text-ink-2">
+                          aplikasi
                         </span>
-                        <h2 className="text-section-title text-ink">
-                          Konten{" "}
-                          <span className="font-normal text-ink-2">
-                            aplikasi
-                          </span>
-                        </h2>
-                      </div>
+                      </h2>
                       <Button variant="primary" onClick={() => setAddOpen(true)}>
                         <Plus
                           size={16}
@@ -573,22 +564,39 @@ export function AdminClient() {
                           { id: "scenarios", label: "Skenario" },
                           { id: "energy-tips", label: "Kartu saran" },
                         ] as const
-                      ).map((sub) => (
-                        <button
-                          key={sub.id}
-                          type="button"
-                          aria-pressed={cmsSub === sub.id}
-                          data-text={sub.label}
-                          onClick={() => setCmsSub(sub.id)}
-                          className={`tab-stable h-10 px-3.5 rounded-[10px] text-[14px] cursor-pointer border transition-colors ${
-                            cmsSub === sub.id
-                              ? "bg-band text-ink border-ink font-medium"
-                              : "bg-surface text-ink-2 border-border hover:border-ink-2"
-                          }`}
-                        >
-                          <span>{sub.label}</span>
-                        </button>
-                      ))}
+                      ).map((sub) => {
+                        const active = cmsSub === sub.id;
+                        return (
+                          <button
+                            key={sub.id}
+                            type="button"
+                            aria-pressed={active}
+                            data-text={sub.label}
+                            onClick={() => setCmsSub(sub.id)}
+                            className={`tab-stable relative h-10 px-3.5 rounded-[4px] text-[14px] cursor-pointer border transition-colors ${
+                              active
+                                ? "bg-band text-ink border-ink font-medium"
+                                : "bg-surface text-ink-2 border-border hover:border-ink-2"
+                            }`}
+                          >
+                            {active ? (
+                              <motion.span
+                                layoutId={
+                                  reduced ? undefined : "admin-cms-sub-active"
+                                }
+                                transition={
+                                  reduced
+                                    ? { duration: 0.01 }
+                                    : SPRING_SNAP
+                                }
+                                aria-hidden="true"
+                                className="absolute -inset-px rounded-[4px] border-2 border-ink pointer-events-none"
+                              />
+                            ) : null}
+                            <span className="relative z-10">{sub.label}</span>
+                          </button>
+                        );
+                      })}
                     </div>
 
                     {cmsError ? (
@@ -605,9 +613,9 @@ export function AdminClient() {
                       </div>
                     ) : cmsLoading ? (
                       <div className="flex flex-col gap-3 py-4" aria-busy="true">
-                        <div className="h-10 w-full rounded-[6px] bg-band" />
-                        <div className="h-10 w-full rounded-[6px] bg-band" />
-                        <div className="h-10 w-full rounded-[6px] bg-band" />
+                        <div className="h-10 w-full rounded-[4px] bg-band" />
+                        <div className="h-10 w-full rounded-[4px] bg-band" />
+                        <div className="h-10 w-full rounded-[4px] bg-band" />
                       </div>
                     ) : (
                       <div className="overflow-x-auto scroll-quiet">
@@ -690,19 +698,14 @@ export function AdminClient() {
               >
                 <Panel>
                   <div className="flex flex-col gap-5">
-                    <div className="flex items-baseline gap-2.5">
-                      <span className="mono-slashed text-[14px] text-ink-2">
-                        02
+                    <h2 className="text-section-title text-ink">
+                      Konstanta{" "}
+                      <span className="font-normal text-ink-2">
+                        mesin energi
                       </span>
-                      <h2 className="text-section-title text-ink">
-                        Konstanta{" "}
-                        <span className="font-normal text-ink-2">
-                          mesin energi
-                        </span>
-                      </h2>
-                    </div>
+                    </h2>
 
-                    <div className="rounded-[14px] bg-bg border border-border p-4 flex flex-wrap items-center justify-between gap-4">
+                    <div className="rounded-[4px] bg-bg border border-border p-4 flex flex-wrap items-center justify-between gap-4">
                       <div>
                         <p className="text-[15px] font-medium text-ink">
                           Pratinjau skenario “Begadang &amp; Ngopi Sore”
@@ -769,7 +772,7 @@ export function AdminClient() {
                                         }));
                                       }
                                     }}
-                                    className="h-10 w-24 rounded-[10px] border border-border bg-surface px-2.5 text-right text-[15px] text-ink tabular"
+                                    className="h-10 w-24 rounded-[4px] border border-border bg-surface px-2.5 text-right text-[15px] text-ink tabular"
                                   />
                                 </td>
                               </tr>
@@ -821,37 +824,30 @@ export function AdminClient() {
               >
                 <Panel>
                   <div className="flex flex-col gap-5">
-                    <div className="flex items-baseline gap-2.5">
-                      <span className="mono-slashed text-[14px] text-ink-2">
-                        03
+                    <h2 className="text-section-title text-ink">
+                      Log telemetri{" "}
+                      <span className="font-normal text-ink-2">
+                        AI &amp; sistem
                       </span>
-                      <h2 className="text-section-title text-ink">
-                        Log telemetri{" "}
-                        <span className="font-normal text-ink-2">
-                          AI &amp; sistem
-                        </span>
-                      </h2>
-                    </div>
+                    </h2>
 
-                    {/* Baris ringkasan angka Gabarito 22px (FRONTEND 8.9 & DESIGN 12) */}
+                    {/* Baris ringkasan angka Gabarito 22px bergulir (FRONTEND 8.9 & DESIGN 12) */}
                     <div
                       aria-label="Ringkasan log halaman ini"
-                      className="rounded-[12px] bg-bg border border-border px-4 py-3 flex flex-wrap items-baseline gap-x-6 gap-y-2 tabular"
+                      className="rounded-[4px] bg-bg border border-border px-4 py-3 flex flex-wrap items-baseline gap-x-6 gap-y-2 tabular"
                     >
                       <span className="inline-flex items-baseline gap-2">
-                        <span className="mono-slashed text-[14px] text-ink-2">
-                          SUCCESS
-                        </span>
+                        <span className="text-[14px] text-ink-2">SUCCESS</span>
                         <strong className="font-display font-bold text-[22px] leading-none text-ink">
-                          {logSummary.success}
+                          <RollingNumber value={String(logSummary.success)} />
                         </strong>
                       </span>
                       <span className="inline-flex items-baseline gap-2">
-                        <span className="mono-slashed text-[14px] text-ink-2">
+                        <span className="text-[14px] text-ink-2">
                           FALLBACK_LOCAL
                         </span>
                         <strong className="font-display font-bold text-[22px] leading-none text-ink">
-                          {logSummary.fallback}
+                          <RollingNumber value={String(logSummary.fallback)} />
                         </strong>
                       </span>
                       <span className="inline-flex items-baseline gap-2">
@@ -859,7 +855,12 @@ export function AdminClient() {
                           Rata-rata
                         </span>
                         <strong className="font-display font-bold text-[22px] leading-none text-ink">
-                          {logSummary.avgLatency.toLocaleString("id-ID")} ms
+                          <RollingNumber
+                            value={logSummary.avgLatency.toLocaleString(
+                              "id-ID",
+                            )}
+                            unit="ms"
+                          />
                         </strong>
                       </span>
                     </div>
@@ -880,7 +881,7 @@ export function AdminClient() {
                               setLogCategory(e.target.value);
                               setLogPage(1);
                             }}
-                            className="appearance-none h-11 w-full rounded-[10px] border border-border bg-surface pl-3.5 pr-10 text-[14px] text-ink cursor-pointer"
+                            className="appearance-none h-11 w-full rounded-[4px] border border-border bg-surface pl-3.5 pr-10 text-[14px] text-ink cursor-pointer"
                           >
                             <option value="">Semua</option>
                             <option value="ai">AI</option>
@@ -912,7 +913,7 @@ export function AdminClient() {
                               setLogStatus(e.target.value);
                               setLogPage(1);
                             }}
-                            className="appearance-none h-11 w-full rounded-[10px] border border-border bg-surface pl-3.5 pr-10 text-[14px] text-ink cursor-pointer"
+                            className="appearance-none h-11 w-full rounded-[4px] border border-border bg-surface pl-3.5 pr-10 text-[14px] text-ink cursor-pointer"
                           >
                             <option value="">Semua</option>
                             <option value="SUCCESS">SUCCESS</option>
@@ -949,15 +950,15 @@ export function AdminClient() {
                             setLogPage(1);
                           }}
                           placeholder="Contoh: ai.schedule"
-                          className="h-11 rounded-[10px] border border-border bg-surface px-3.5 text-[14px] text-ink"
+                          className="h-11 rounded-[4px] border border-border bg-surface px-3.5 text-[14px] text-ink"
                         />
                       </div>
                     </div>
 
                     {logsLoading ? (
                       <div className="flex flex-col gap-3 py-4" aria-busy="true">
-                        <div className="h-10 w-full rounded-[6px] bg-band" />
-                        <div className="h-10 w-full rounded-[6px] bg-band" />
+                        <div className="h-10 w-full rounded-[4px] bg-band" />
+                        <div className="h-10 w-full rounded-[4px] bg-band" />
                       </div>
                     ) : logs.length === 0 ? (
                       <p className="text-[15px] text-ink-2 py-4">
@@ -1087,17 +1088,12 @@ export function AdminClient() {
                 {dailyStats.length > 0 ? (
                   <Panel>
                     <div className="flex flex-col gap-4">
-                      <div className="flex items-baseline gap-2.5">
-                        <span className="mono-slashed text-[14px] text-ink-2">
-                          04a
+                      <h2 className="text-section-title text-ink">
+                        Statistik harian{" "}
+                        <span className="font-normal text-ink-2">
+                          anonim 7 hari
                         </span>
-                        <h2 className="text-section-title text-ink">
-                          Statistik harian{" "}
-                          <span className="font-normal text-ink-2">
-                            anonim 7 hari
-                          </span>
-                        </h2>
-                      </div>
+                      </h2>
                       <div className="overflow-x-auto scroll-quiet">
                         <table className="w-full text-left border-collapse text-[14px] tabular">
                           <thead>
@@ -1148,18 +1144,13 @@ export function AdminClient() {
 
                 <Panel>
                   <div className="flex flex-col gap-4">
-                    <div className="flex items-baseline gap-2.5">
-                      <span className="mono-slashed text-[14px] text-ink-2">
-                        04
-                      </span>
-                      <h2 className="text-section-title text-ink">
-                        Daftar{" "}
-                        <span className="font-normal text-ink-2">akun</span>
-                      </h2>
-                    </div>
+                    <h2 className="text-section-title text-ink">
+                      Daftar{" "}
+                      <span className="font-normal text-ink-2">akun</span>
+                    </h2>
 
                     {usersLoading ? (
-                      <div className="h-24 rounded-[6px] bg-band" aria-busy="true" />
+                      <div className="h-24 rounded-[4px] bg-band" aria-busy="true" />
                     ) : users.length === 0 ? (
                       <p className="text-[15px] text-ink-2">
                         Belum ada akun terdaftar.
@@ -1198,7 +1189,7 @@ export function AdminClient() {
                                           e.target.value as AdminUserRow["role"],
                                         )
                                       }
-                                      className="appearance-none h-10 rounded-[10px] border border-border bg-surface pl-3.5 pr-10 text-[14px] text-ink cursor-pointer"
+                                      className="appearance-none h-10 rounded-[4px] border border-border bg-surface pl-3.5 pr-10 text-[14px] text-ink cursor-pointer"
                                     >
                                       <option value="user">user</option>
                                       <option value="demo_admin">
@@ -1251,7 +1242,7 @@ export function AdminClient() {
                       id="tip-zone"
                       value={newTipZone}
                       onChange={(e) => setNewTipZone(e.target.value)}
-                      className="appearance-none h-11 w-full rounded-[10px] border border-border bg-surface pl-3.5 pr-10 text-[14px] text-ink cursor-pointer"
+                      className="appearance-none h-11 w-full rounded-[4px] border border-border bg-surface pl-3.5 pr-10 text-[14px] text-ink cursor-pointer"
                     >
                       <option value="Semua">Semua</option>
                       <option value="Puncak">Puncak</option>
@@ -1280,7 +1271,7 @@ export function AdminClient() {
                       id="tip-factor"
                       value={newTipFactor}
                       onChange={(e) => setNewTipFactor(e.target.value)}
-                      className="appearance-none h-11 w-full rounded-[10px] border border-border bg-surface pl-3.5 pr-10 text-[14px] text-ink cursor-pointer"
+                      className="appearance-none h-11 w-full rounded-[4px] border border-border bg-surface pl-3.5 pr-10 text-[14px] text-ink cursor-pointer"
                     >
                       <option value="umum">umum</option>
                       <option value="kurang_tidur">kurang_tidur</option>
@@ -1314,7 +1305,7 @@ export function AdminClient() {
                   rows={3}
                   value={newTipTemplate}
                   onChange={(e) => setNewTipTemplate(e.target.value)}
-                  className="rounded-[10px] border border-border bg-surface px-3.5 py-2 text-[15px] text-ink"
+                  className="rounded-[4px] border border-border bg-surface px-3.5 py-2 text-[15px] text-ink"
                 />
               </div>
             </>
@@ -1333,7 +1324,7 @@ export function AdminClient() {
                   required
                   value={newName}
                   onChange={(e) => setNewName(e.target.value)}
-                  className="h-12 rounded-[10px] border border-border bg-surface px-3.5 text-[15px] text-ink"
+                  className="h-12 rounded-[4px] border border-border bg-surface px-3.5 text-[15px] text-ink"
                 />
               </div>
               {cmsSub === "caffeine-presets" ? (
@@ -1352,7 +1343,7 @@ export function AdminClient() {
                     required
                     value={newMg}
                     onChange={(e) => setNewMg(Number(e.target.value))}
-                    className="h-12 rounded-[10px] border border-border bg-surface px-3.5 text-[15px] text-ink tabular"
+                    className="h-12 rounded-[4px] border border-border bg-surface px-3.5 text-[15px] text-ink tabular"
                   />
                 </div>
               ) : null}
