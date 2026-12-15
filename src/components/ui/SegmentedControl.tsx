@@ -4,12 +4,12 @@ import { motion, useReducedMotion } from "motion/react";
 import { useId } from "react";
 import { SPRING_SNAP } from "@/lib/motion";
 
-export interface SegmentedOption<T extends string> {
+export interface SegmentedOption<T extends string | number> {
   value: T;
   label: string;
 }
 
-interface SegmentedControlProps<T extends string> {
+interface SegmentedControlProps<T extends string | number> {
   ariaLabel: string;
   options: readonly SegmentedOption<T>[];
   value: T;
@@ -23,7 +23,7 @@ interface SegmentedControlProps<T extends string> {
  * Kontrol bersegmen dengan indikator meluncur `layoutId` + pegas `snap` (DESIGN.md v2 bagian 10 & 11).
  * Indikator memakai `absolute inset-0` pada tombol `inline-flex` sehingga selalu sejajar sempurna dengan label.
  */
-export function SegmentedControl<T extends string>({
+export function SegmentedControl<T extends string | number>({
   ariaLabel,
   options,
   value,

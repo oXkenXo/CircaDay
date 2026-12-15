@@ -89,6 +89,7 @@ import {
 } from "@/components/today/OnboardingQuestions";
 import { OnboardingPreviewBattery } from "@/components/today/OnboardingPreviewBattery";
 import { ReminderRow } from "@/components/today/ReminderRow";
+import { WorkModeBar, WorkModeTrigger } from "@/components/today/WorkModeBar";
 import { useLiveEnergy } from "@/lib/hooks/useLiveEnergy";
 
 type MobileZone = "kondisimu" | "lakukan";
@@ -1156,7 +1157,7 @@ export function TodayClient() {
                 </Button>
               </div>
 
-              <div className="pt-3.5 flex items-center justify-between gap-3">
+              <div className="py-3.5 flex items-center justify-between gap-3">
                 <div className="flex items-start gap-3 min-w-0">
                   <AudioLines
                     size={22}
@@ -1185,6 +1186,8 @@ export function TodayClient() {
                   Mulai cek
                 </Button>
               </div>
+
+              <WorkModeTrigger />
             </div>
           </div>
         </div>
@@ -1333,6 +1336,9 @@ export function TodayClient() {
 
   return (
     <>
+      {/* Mode kerja (FR-49): satu instans pemegang kamera; pemicunya ada di zona Kondisimu */}
+      <WorkModeBar />
+
       {/* INSTRUMEN RINGKAS sticky 64px saat panggung keluar viewport (A5, TANPA tokoh) */}
       <CompactInstrumentBar
         visible={!isFirstVisitEmpty && stageOutOfView}

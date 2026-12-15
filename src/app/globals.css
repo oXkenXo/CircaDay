@@ -1160,3 +1160,20 @@ html:not([data-vt-theme="1"])::view-transition-new(nav-aktif) {
     animation-duration: 0.01ms !important;
   }
 }
+
+/* Mode kerja (FR-49): titik accent berdenyut pelan di pita sticky.
+   Berhenti otomatis saat prefers-reduced-motion (media query di bawah). */
+@keyframes cd-pulse-dot {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.55; transform: scale(0.82); }
+}
+
+.cd-pulse-dot {
+  animation: cd-pulse-dot 2.4s var(--ease-in-out) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cd-pulse-dot {
+    animation: none;
+  }
+}
