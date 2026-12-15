@@ -35,6 +35,7 @@ import {
   useProfileStore,
 } from "@/lib/stores/profileStore";
 import { useStatusStore } from "@/lib/stores/statusStore";
+import { useReminderStore } from "@/lib/stores/reminderStore";
 import { useTaskStore } from "@/lib/stores/taskStore";
 import { createClient } from "@/lib/supabase/client";
 
@@ -78,6 +79,8 @@ export function SettingsClient() {
   const setUser = useStatusStore((s) => s.setUser);
   const setDemoMode = useStatusStore((s) => s.setDemoMode);
   const showToast = useStatusStore((s) => s.showToast);
+  const reminders = useReminderStore((s) => s.reminders);
+  const setReminder = useReminderStore((s) => s.setReminder);
 
   const [activeNav, setActiveNav] = useState<string>("profil-tubuh");
   const [openTok, setOpenTok] = useState<OpenProfileToken>(null);
@@ -460,47 +463,56 @@ export function SettingsClient() {
               </div>
             </Panel>
 
-            {/* 4. Pengingat (FR-36) */}
+            {/* 4. Pengingat (FR-36, P1) — tiga sakelar, satu store dengan baris "Ingatkan aku" di /hari-ini */}
             {supportsNotification ? (
               <Panel id="pengingat" className="scroll-mt-24">
                 <div className="flex flex-col gap-4">
                   <h2 className="text-section-title text-ink">Pengingat</h2>
-                  <div className="flex items-start justify-between gap-4">
-                    <div className="flex flex-col gap-1">
-                      <label
-                        htmlFor="sw-reminders"
-                        className="text-[15px] font-medium text-ink cursor-pointer"
+                  <p className="text-[14px] text-ink-2">
+                    Notifikasi dari browser ini saja, saat tab CircaDay terbuka.
+                    Jamnya mengikuti hasil mesin hari ini.
+                  </p>
+                  <div className="divide-y divide-border border-t border-border">
+                    {(
+                      [
+                        { id: "coffee", label: "Batas kopi" },
+                        { id: "critical", label: "30 menit sebelum Kehabisan" },
+                        { id: "screenOff", label: "Waktunya lepas layar" },
+                      ] as const
+                    ).map((item) => (
+                      <div
+                        key={item.id}
+                        className="py-3 flex items-center justify-between gap-3"
                       >
-                        Ingatkan batas kopi dan jam HP off
-                      </label>
-                      <p className="text-[14px] text-ink-2">
-                        Notifikasi lokal dari browser saat mendekati batas kopi
-                        atau HP off.
-                      </p>
-                    </div>
-                    <Switch.Root
-                      id="sw-reminders"
-                      checked={profile.remindersEnabled}
-                      onCheckedChange={async (checked) => {
-                        if (
-                          checked &&
-                          Notification.permission === "default"
-                        ) {
-                          const perm = await Notification.requestPermission();
-                          if (perm !== "granted") {
-                            showToast(
-                              "Izin notifikasi belum diaktifkan di browser.",
-                            );
-                            return;
-                          }
-                        }
-                        profile.updateProfile({ remindersEnabled: checked });
-                      }}
-                      className="w-12 h-7 rounded-full border border-border bg-bg data-[state=checked]:bg-ink shrink-0 relative cursor-pointer transition-colors"
-                    >
-                      <Switch.Thumb className="block w-5 h-5 rounded-full bg-surface border border-border translate-x-1 data-[state=checked]:translate-x-6 transition-transform" />
-                    </Switch.Root>
+                        <span className="text-[15px] text-ink">{item.label}</span>
+                        <Switch.Root
+                          id={`sw-rem-${item.id}`}
+                          checked={reminders[item.id]}
+                          aria-label={`Ingatkan: ${item.label}`}
+                          onCheckedChange={async (checked) => {
+                            if (checked && Notification.permission === "default") {
+                              const perm = await Notification.requestPermission();
+                              if (perm !== "granted") {
+                                showToast("Izin ditolak di browser.");
+                                return;
+                              }
+                            }
+                            if (checked && Notification.permission === "denied") {
+                              showToast("Izin ditolak di browser.");
+                              return;
+                            }
+                            setReminder(item.id, checked);
+                          }}
+                          className="w-12 h-7 rounded-full border border-border bg-bg data-[state=checked]:bg-ink shrink-0 relative cursor-pointer transition-colors"
+                        >
+                          <Switch.Thumb className="block w-5 h-5 rounded-full bg-surface border border-border translate-x-1 data-[state=checked]:translate-x-6 transition-transform" />
+                        </Switch.Root>
+                      </div>
+                    ))}
                   </div>
+                  <p className="text-[14px] text-ink-2 pt-2 border-t border-border">
+                    Atur cepat juga dari zona Lakukan ini di halaman Hari ini.
+                  </p>
                 </div>
               </Panel>
             ) : null}

@@ -88,6 +88,8 @@ import {
   OnboardingQuestions,
 } from "@/components/today/OnboardingQuestions";
 import { OnboardingPreviewBattery } from "@/components/today/OnboardingPreviewBattery";
+import { ReminderRow } from "@/components/today/ReminderRow";
+import { useLiveEnergy } from "@/lib/hooks/useLiveEnergy";
 
 type MobileZone = "kondisimu" | "lakukan";
 
@@ -831,6 +833,35 @@ export function TodayClient() {
 
   const shownBedPct = Math.round(shownResult.energyAtBed);
 
+  // FR-48: energi "sekarang" interpolated per menit (aktif hanya saat hari sudah terisi)
+  const live = useLiveEnergy(baseResult, !isFirstVisitEmpty && hydratedDays);
+  const liveClock = live.clock ?? currentClock;
+
+  // FR-48: document.title memuat persen sekarang
+  useEffect(() => {
+    if (isFirstVisitEmpty || !hydratedDays || live.zone === null) return;
+    document.title = `${Math.round(live.nowPct)}% · Hari ini — CircaDay`;
+    return () => {
+      document.title = "Hari ini — CircaDay";
+    };
+  }, [live.nowPct, live.zone, isFirstVisitEmpty, hydratedDays]);
+
+  // FR-36: target jadwal pengingat dari hasil mesin
+  const reminderTargets = useMemo(
+    () => ({
+      caffeineCutoff:
+        effectiveLog.caffeine_entries.length > 0
+          ? baseResult.caffeineCutoff
+          : null,
+      criticalHour:
+        baseResult.rows.find(
+          (r) => r.phase === "awake" && (r.zone === "Kritis" || r.zone === "Rendah"),
+        )?.clock ?? null,
+      screenOffTime: effectiveLog.screen_off_time,
+    }),
+    [effectiveLog.caffeine_entries.length, baseResult, effectiveLog.screen_off_time],
+  );
+
   // A5: Tindakan teratas "Lakukan sekarang" dengan pratinjau efek NYATA dari simulate(applyWhatIf(...))
   const actNowActions = useMemo<ActNowAction[]>(() => {
     const awakeRows = baseResult.rows.filter((r) => r.phase === "awake");
@@ -1290,6 +1321,9 @@ export function TodayClient() {
                   />
                 </Link>
               </div>
+
+              {/* FR-36: Pengingat (3 sakelar, satu store dengan /settings) */}
+              <ReminderRow targets={reminderTargets} />
             </motion.div>
           )}
         </AnimatePresence>
@@ -1665,6 +1699,28 @@ export function TodayClient() {
                         />
                       </div>
                     </ViewTransition>
+                  </div>
+
+                  {/* FR-48: baris "Energimu sekarang" — bergulir per menit tanpa reload */}
+                  <div className="col-span-4 md:col-span-8 lg:col-span-12 flex flex-wrap items-baseline justify-between gap-2 pt-2 border-t border-stage-line">
+                    <span className="text-[15px] text-on-stage-2">
+                      Energimu sekarang{" "}
+                      <strong className="font-medium text-on-stage tabular">
+                        {live.zone !== null ? (
+                          <RollingNumber value={String(Math.round(live.nowPct))} unit="%" />
+                        ) : (
+                          "—"
+                        )}
+                      </strong>
+                      {live.zone !== null ? (
+                        <span className="text-on-stage-2"> · {ZONE_LABEL[live.zone]}</span>
+                      ) : null}
+                    </span>
+                    <span className="text-[14px] text-on-stage-2 tabular">
+                      {live.clock !== null && liveClock !== null
+                        ? `Sekarang ${formatHour(liveClock)}`
+                        : ""}
+                    </span>
                   </div>
 
                   {/* Kolom 1–12: Baterai 24 sel penuh + garis waktu seret langsung */}
