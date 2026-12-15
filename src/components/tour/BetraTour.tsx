@@ -7,6 +7,7 @@ import { Character, type CharacterExpression } from "@/components/battery/Charac
 import type { Zone } from "@/lib/engine/engine";
 import { EASE_OUT, SPRING_BOUNCY } from "@/lib/motion";
 import { useTourStore } from "@/lib/stores/tourStore";
+import { useUiStore } from "@/lib/stores/uiStore";
 
 interface TourStep {
   id: string;
@@ -17,6 +18,8 @@ interface TourStep {
   expression: CharacterExpression;
   zone: Zone;
   fill: number;
+  /** Sorotan boleh disentuh/digeser; kartu dijauhkan dari sasaran. */
+  interactive?: boolean;
 }
 
 /** Enam langkah (±30 detik). Ekspresi Betra mengikuti isi tiap langkah. */
@@ -52,10 +55,11 @@ export const TOUR_STEPS: TourStep[] = [
     id: "geser",
     target: '[data-tour="baterai"]',
     title: "Coba geser sendiri",
-    body: "Geser penanda kopi atau jam HP off di garis waktu. Selnya langsung berubah, jadi kamu bisa mencoba “gimana kalau”.",
+    body: "Mode “coba ubah kebiasaan” sudah kunyalakan. Geser penanda kopi atau jam HP off, selnya langsung berubah.",
     expression: "Lega",
     zone: "Puncak",
     fill: 85,
+    interactive: true,
   },
   {
     id: "lakukan",
@@ -143,10 +147,30 @@ export function BetraTour() {
   // Gulir target ke tengah (instan agar tidak berebut dengan sorotan), lalu ikuti posisinya tiap frame.
   // Sorotan hanya meluncur saat pindah langkah; setelah mapan ia menempel tepat di target (tanpa goyang).
   const [settled, setSettled] = useState(false);
+
+  // Langkah interaktif: penanda hanya bisa digeser di mode "Coba ubah kebiasaan".
+  // Aktifkan saat masuk langkah, kembalikan saat keluar (hanya bila tur yang menyalakannya).
+  const interactiveNow = active && Boolean(TOUR_STEPS[index].interactive);
+  useEffect(() => {
+    if (!interactiveNow) return;
+    const ui = useUiStore.getState();
+    const turned = !ui.whatIfActive;
+    if (turned) ui.toggleWhatIf();
+    return () => {
+      if (turned && useUiStore.getState().whatIfActive) useUiStore.getState().toggleWhatIf();
+    };
+  }, [interactiveNow]);
   useEffect(() => {
     if (!active) return;
     const el = findVisible(TOUR_STEPS[index].target);
-    el?.scrollIntoView({ block: "center", behavior: "auto" });
+    if (el) {
+      // Langkah interaktif: sasaran di atas layar agar kartu punya ruang di bawahnya.
+      el.style.scrollMarginTop = TOUR_STEPS[index].interactive ? "84px" : "";
+      el.scrollIntoView({
+        block: TOUR_STEPS[index].interactive ? "start" : "center",
+        behavior: "auto",
+      });
+    }
     const t0 = setTimeout(() => setSettled(false), 0);
     const ts = setTimeout(() => setSettled(true), reduced ? 0 : 520);
     let raf = 0;
@@ -257,7 +281,13 @@ export function BetraTour() {
     const below = rect.y + rect.h + PAD + 16;
     const above = rect.y - PAD - 16 - cardH;
     const left = Math.min(Math.max(12, rect.x + rect.w / 2 - cardW / 2), vp.w - cardW - 12);
-    if (below + cardH <= vp.h - 12) cardStyle = { left, top: below };
+    if (step.interactive) {
+      const room = vp.h - (rect.y + rect.h + PAD) - 12;
+      cardStyle =
+        room >= cardH + 8
+          ? { left, top: rect.y + rect.h + PAD + 8 }
+          : { left: Math.max(12, vp.w - cardW - 12), top: Math.max(12, vp.h - cardH - 12) };
+    } else if (below + cardH <= vp.h - 12) cardStyle = { left, top: below };
     else if (above >= 12) cardStyle = { left, top: above };
     else cardStyle = { left: Math.min(Math.max(12, vp.w - cardW - 24), vp.w - cardW - 12), top: Math.max(12, vp.h - cardH - 24) };
   }
@@ -266,6 +296,10 @@ export function BetraTour() {
     ? { x: rect.x - PAD, y: rect.y - PAD, w: rect.w + PAD * 2, h: rect.h + PAD * 2 }
     : { x: vp.w / 2, y: vp.h / 2, w: 0, h: 0 };
   // Meluncur dengan tween halus hanya saat pindah langkah; setelah mapan mengikuti target tanpa jeda.
+  const spotTop = spot.y;
+  const spotLeft = spot.x;
+  const spotW = spot.w;
+  const spotH = spot.h;
   const mv = reduced || settled ? { duration: 0 } : { duration: 0.45, ease: EASE_OUT };
 
   return (
@@ -273,10 +307,19 @@ export function BetraTour() {
       role="dialog"
       aria-modal="true"
       aria-label={`Tur Betra, langkah ${index + 1} dari ${TOUR_STEPS.length}`}
-      className="fixed inset-0 z-[80]"
+      className="fixed inset-0 z-[80] pointer-events-none"
     >
-      {/* Penghadang klik: tidak ada yang bisa ditekan selain kartu */}
-      <div className="absolute inset-0" aria-hidden="true" />
+      {/* Penghadang klik. Langkah interaktif: lubang di atas sorotan agar bisa digeser. */}
+      {step.interactive && rect ? (
+        <>
+          <div className="absolute left-0 right-0 top-0 pointer-events-auto" style={{ height: Math.max(0, spotTop) }} aria-hidden="true" />
+          <div className="absolute left-0 right-0 bottom-0 pointer-events-auto" style={{ top: spotTop + spotH }} aria-hidden="true" />
+          <div className="absolute left-0 pointer-events-auto" style={{ top: spotTop, height: spotH, width: Math.max(0, spotLeft) }} aria-hidden="true" />
+          <div className="absolute right-0 pointer-events-auto" style={{ top: spotTop, height: spotH, left: spotLeft + spotW }} aria-hidden="true" />
+        </>
+      ) : (
+        <div className="absolute inset-0 pointer-events-auto" aria-hidden="true" />
+      )}
 
       {/* Sorotan: kotak transparan dengan bayangan raksasa; meluncur antar langkah */}
       <motion.div
@@ -296,7 +339,7 @@ export function BetraTour() {
         animate={{ left: cardStyle.left, top: cardStyle.top }}
         transition={mv}
         style={{ width: cardW }}
-        className="absolute rounded-[6px] bg-surface border border-border shadow-float p-4 sm:p-5"
+        className="absolute rounded-[6px] bg-surface border border-border shadow-float p-4 sm:p-5 pointer-events-auto"
       >
         <div className="flex items-start gap-3">
           {/* Betra: berpindah ekspresi dan memantul tiap langkah */}
