@@ -6,8 +6,8 @@ Format: tanggal · keputusan · alasan · dampak.
 ---
 
 ### 2026-12-15 · Tur Betra (fitur baru di luar PRD, tambahan UX)
-- **Keputusan:** tur 6 langkah (±30 detik) dengan maskot Betra, tampil **sekali otomatis** di `/hari-ini` setelah onboarding
-  selesai, bisa diulang dari Pengaturan ("Ulangi tur"). Layar digelapkan, satu elemen disorot (meluncur antar langkah),
+- **Keputusan:** tur 6 langkah (±30 detik) dengan maskot Betra, tampil **otomatis hanya untuk pendaftar baru** (akun masih kosong), begitu onboarding 3 pertanyaan di `/hari-ini`
+  selesai; tamu/pengguna lama tidak diganggu. Bisa diulang dari Pengaturan ("Ulangi tur"). Layar digelapkan, satu elemen disorot (meluncur antar langkah),
   interaksi lain terkunci; "Lewati" selalu terlihat, Esc menutup, panah pindah langkah, fokus terjebak di kartu, gerak mati saat reduced motion.
 - **Alasan:** uji pengguna: aplikasi tidak informatif.
 - **Dampak:** tokoh besar di tur = pengecualian sementara DESIGN 8.4 (hanya sekali, di dialog modal). Status `seen` lokal

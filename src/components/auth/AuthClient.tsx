@@ -1,5 +1,6 @@
 "use client";
 
+import { useTourStore } from "@/lib/stores/tourStore";
 import { Eye, EyeOff } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
@@ -179,6 +180,7 @@ export function AuthClient() {
           role: "user",
         });
         await syncLocalGuestData();
+        useTourStore.getState().markNewUser();
         showToast(
           cleanName
             ? `Kamu masuk sebagai ${cleanName}.`

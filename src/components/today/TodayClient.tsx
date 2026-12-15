@@ -1344,14 +1344,14 @@ export function TodayClient() {
     </Panel>
   );
 
-  // Tur Betra: sekali otomatis setelah onboarding selesai (ada data, bukan kunjungan kosong).
-  const tourSeen = useTourStore((s) => s.seen);
+  // Tur Betra: otomatis HANYA untuk pendaftar baru, begitu onboarding 3 pertanyaan selesai.
+  const tourPending = useTourStore((s) => s.pending);
   const startTour = useTourStore((s) => s.start);
   useEffect(() => {
-    if (!hydratedDays || isFirstVisitEmpty || tourSeen) return;
+    if (!hydratedDays || isFirstVisitEmpty || !tourPending) return;
     const t = setTimeout(startTour, 1200);
     return () => clearTimeout(t);
-  }, [hydratedDays, isFirstVisitEmpty, tourSeen, startTour]);
+  }, [hydratedDays, isFirstVisitEmpty, tourPending, startTour]);
 
   return (
     <>

@@ -3,13 +3,20 @@ import { TOUR_STEPS } from "@/components/tour/BetraTour";
 import { useTourStore } from "@/lib/stores/tourStore";
 
 describe("Tur Betra", () => {
-  beforeEach(() => useTourStore.setState({ seen: false, active: false }));
+  beforeEach(() => useTourStore.setState({ seen: false, pending: false, active: false }));
 
   it("start mengaktifkan tur; finish/lewati menandai sudah dilihat", () => {
     useTourStore.getState().start();
     expect(useTourStore.getState().active).toBe(true);
     useTourStore.getState().finish();
     expect(useTourStore.getState()).toMatchObject({ active: false, seen: true });
+  });
+
+  it("pendaftar baru menunggu tur; selesai menghapus status menunggu", () => {
+    useTourStore.getState().markNewUser();
+    expect(useTourStore.getState().pending).toBe(true);
+    useTourStore.getState().finish();
+    expect(useTourStore.getState().pending).toBe(false);
   });
 
   it("enam langkah, ekspresinya bervariasi, judul & isi pendek", () => {
