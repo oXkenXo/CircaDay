@@ -116,6 +116,11 @@ Diperbarui di akhir setiap sesi kerja (manusia atau AI). Urutan: status ringkas 
 
 ## Log harian
 
+### 2026-12-15 (H3) — Tur Betra (Claude Code / Sonnet 5.5)
+- **Dikerjakan:** `components/tour/BetraTour.tsx` (sorotan meluncur, Betra berekspresi per langkah, Esc/panah/Tab terjebak), `stores/tourStore.ts`, `tourStore.test.ts`; dipasang di `TodayClient.tsx` (auto sekali) + "Ulangi tur" di `/settings`.
+- **Verifikasi:** tsc 0, lint 0, vitest 174/174; browser 1440 & 375. Build belum dijalankan ulang.
+- **Next step:** cek langkah 3–6 di mobile; pertimbangkan Betra di halaman register.
+
 ### 2026-12-15 (H3) — Zona Kondisimu & Lakukan ini lebih lega (Claude Code / Sonnet 5.5)
 - **Masalah (uji pengguna Salman):** zona terasa ramai, "full tulisan", ukuran huruf kolom kiri lebih besar dari kanan.
 - **Dikerjakan (tampilan saja, rumus tidak disentuh):**

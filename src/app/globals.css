@@ -1177,3 +1177,24 @@ html:not([data-vt-theme="1"])::view-transition-new(nav-aktif) {
     animation: none;
   }
 }
+
+/* Dropdown/popover Radix (kopi, kalimat hari ini, Kenapa?, akun…): muncul & hilang dengan transisi,
+   berasal dari sisi tempat ia dibuka. Presence Radix menunggu animasi keluar selesai. */
+@keyframes cd-pop-in {
+  from { opacity: 0; transform: translateY(var(--cd-pop-y, -6px)) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes cd-pop-out {
+  from { opacity: 1; transform: translateY(0) scale(1); }
+  to { opacity: 0; transform: translateY(var(--cd-pop-y, -6px)) scale(0.97); }
+}
+[data-radix-popper-content-wrapper] > [data-state="open"] {
+  animation: cd-pop-in 160ms var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+}
+[data-radix-popper-content-wrapper] > [data-state="closed"] {
+  animation: cd-pop-out 120ms ease-in forwards;
+}
+[data-radix-popper-content-wrapper] > [data-side="top"] { --cd-pop-y: 6px; }
+@media (prefers-reduced-motion: reduce) {
+  [data-radix-popper-content-wrapper] > [data-state] { animation: none !important; }
+}

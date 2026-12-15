@@ -5,6 +5,16 @@ Format: tanggal · keputusan · alasan · dampak.
 
 ---
 
+### 2026-12-15 · Tur Betra (fitur baru di luar PRD, tambahan UX)
+- **Keputusan:** tur 6 langkah (±30 detik) dengan maskot Betra, tampil **sekali otomatis** di `/hari-ini` setelah onboarding
+  selesai, bisa diulang dari Pengaturan ("Ulangi tur"). Layar digelapkan, satu elemen disorot (meluncur antar langkah),
+  interaksi lain terkunci; "Lewati" selalu terlihat, Esc menutup, panah pindah langkah, fokus terjebak di kartu, gerak mati saat reduced motion.
+- **Alasan:** uji pengguna: aplikasi tidak informatif.
+- **Dampak:** tokoh besar di tur = pengecualian sementara DESIGN 8.4 (hanya sekali, di dialog modal). Status `seen` lokal
+  (`circaday:v1:tour`). Sasaran sorotan: `data-tour="angka|baterai"`, `#lakukan-ini`, `#cek-kondisi`; bila tersembunyi (mobile) kartu tampil tanpa sorotan.
+
+---
+
 ### 2026-12-15 · Paket D (FR-49 Mode kerja): pita di bawah layar, jadwal cek penutup, & status ringkas mobile
 - **Keputusan**:
   1. **Pita Mode kerja menempel di bawah layar (`fixed bottom-0`)**, bukan sticky di bawah header seperti draf awal FRONTEND 8.1. Halaman mendapat `padding-bottom: calc(56px + env(safe-area-inset-bottom))` saat sesi berjalan, dan `ToastHost` membaca `--workmode-offset` (`56px`) agar toast naik tepat di atas pita. Pratinjau kamera `160×120` (`rounded-[6px]`) muncul di pojok kanan tepat di atas pita selama 10 detik cek.

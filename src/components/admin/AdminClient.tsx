@@ -668,7 +668,7 @@ export function AdminClient() {
                                       }
                                       className="w-11 h-6 rounded-full border border-border bg-bg data-[state=checked]:bg-ink relative cursor-pointer inline-flex items-center"
                                     >
-                                      <Switch.Thumb className="block w-4 h-4 rounded-full bg-surface border border-border translate-x-1 data-[state=checked]:translate-x-5 transition-transform" />
+                                      <Switch.Thumb className="block w-4 h-4 rounded-full bg-ink-2 data-[state=checked]:bg-bg border border-transparent translate-x-1 data-[state=checked]:translate-x-5 transition-transform" />
                                     </Switch.Root>
                                   </td>
                                 </tr>
