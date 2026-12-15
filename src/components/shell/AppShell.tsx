@@ -582,6 +582,9 @@ export function AppShell({ children }: { children: ReactNode }) {
                 </Link>
                 .
               </span>
+              <Link href="/cara-kerja" className="text-ink-2 hover:text-ink link-clean">
+                Cara kerja
+              </Link>
               <Link
                 href="/?tentang=1"
                 className="text-ink-2 hover:text-ink link-clean"

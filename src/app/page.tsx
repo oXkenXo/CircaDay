@@ -9,6 +9,7 @@ import { LandingFaq } from "@/components/landing/LandingFaq";
 import { LandingHero } from "@/components/landing/LandingHero";
 import { LandingFeatures } from "@/components/landing/LandingFeatures";
 import { LandingTopBar } from "@/components/landing/LandingTopBar";
+import { LandingTrust } from "@/components/landing/LandingTrust";
 import { SensorFlowStage } from "@/components/landing/SensorFlowStage";
 import { WhatIfComparison } from "@/components/landing/WhatIfComparison";
 import { PageTransition } from "@/components/shell/PageTransition";
@@ -258,11 +259,14 @@ export default function LandingPage() {
             </div>
           </section>
 
-          {/* BAGIAN 8 (bg): FAQ (4+8) + CTA akhir Stage lebar penuh dengan kutub baterai & TANPA tokoh */}
+          {/* BAGIAN 8 (bg): Kenapa bisa dipercaya (7+5, FR-47) */}
+          <LandingTrust />
+
+          {/* BAGIAN 9 (bg): FAQ (4+8) + CTA akhir Stage lebar penuh dengan kutub baterai & TANPA tokoh */}
           <section
             id="faq"
             aria-labelledby="sec-faq"
-            className="bg-bg py-16 lg:py-24"
+            className="bg-band border-y border-border py-16 lg:py-24"
           >
             <div className="mx-auto w-full max-w-[1200px] px-4 md:px-6 lg:px-8 flex flex-col gap-16 lg:gap-24">
               <div className="grid grid-cols-4 md:grid-cols-8 lg:grid-cols-12 gap-8 items-start">

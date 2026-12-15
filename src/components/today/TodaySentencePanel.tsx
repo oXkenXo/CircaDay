@@ -10,6 +10,7 @@ import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { Slider } from "@/components/ui/Slider";
 import { TimeInput } from "@/components/ui/TimeInput";
 import { ValueToken } from "@/components/ui/ValueToken";
+import { WhyButton } from "@/components/ui/WhyButton";
 import type { MentalState, ScreenIntensity } from "@/lib/engine/engine";
 import {
   formatHour,
@@ -97,7 +98,7 @@ export function TodaySentencePanel({
 
       {/* Satu kalimat isian interaktif (17–19px, line-height 1.85) */}
       <p className="text-[17px] sm:text-[18px] leading-[1.85] text-ink max-w-[64ch]">
-          Hari ini aku bangun jam{" "}
+          <span className="inline-flex items-center gap-1.5 flex-wrap">Hari ini aku bangun jam{" "}</span>
           <span className="whitespace-nowrap">
             <Popover.Root
               open={openToken === "wake"}
@@ -107,8 +108,7 @@ export function TodaySentencePanel({
                 <ValueToken selected={openToken === "wake"}>
                   {formatHour(log.wake_hour)}
                 </ValueToken>
-              </Popover.Trigger>
-              <Popover.Portal>
+              </Popover.Trigger>              <Popover.Portal>
                 <Popover.Content
                   align="start"
                   sideOffset={8}
@@ -123,6 +123,7 @@ export function TodaySentencePanel({
                 </Popover.Content>
               </Popover.Portal>
             </Popover.Root>
+            <WhyButton factor="kurang-tidur" label="jam bangun & tidur" />
             ,
           </span>{" "}
           tidur{" "}
@@ -250,6 +251,7 @@ export function TodaySentencePanel({
                 </Popover.Content>
               </Popover.Portal>
             </Popover.Root>
+            <WhyButton factor="layar" label="durasi layar" />
             ,
           </span>{" "}
           HP off jam{" "}
@@ -289,6 +291,7 @@ export function TodaySentencePanel({
                 </Popover.Content>
               </Popover.Portal>
             </Popover.Root>
+            <WhyButton factor="ritme" label="ritme tubuh" />
             ,
           </span>{" "}
           dan rasanya{" "}

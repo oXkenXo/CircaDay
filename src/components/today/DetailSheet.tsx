@@ -1,6 +1,7 @@
 "use client";
 
 import { Sheet } from "@/components/ui/Sheet";
+import { WhyButton } from "@/components/ui/WhyButton";
 import type { EngineResult } from "@/lib/engine/engine";
 import {
   formatHour,
@@ -86,7 +87,12 @@ export function DetailSheet({
                 <th className="py-2 pr-3 font-medium">Jam</th>
                 <th className="py-2 px-3 font-medium text-right">Energi</th>
                 <th className="py-2 px-3 font-medium">Zona</th>
-                <th className="py-2 px-3 font-medium text-right">Kafein</th>
+                <th className="py-2 px-3 font-medium text-right">
+                  <span className="inline-flex items-center gap-1">
+                    Kafein
+                    <WhyButton factor="kafein" />
+                  </span>
+                </th>
                 <th className="py-2 pl-3 font-medium">Yang menguras energimu</th>
               </tr>
             </thead>
@@ -108,13 +114,30 @@ export function DetailSheet({
                       {formatMg(row.caffeineMg)}
                     </td>
                     <td className="py-2.5 pl-3 text-ink-2">
-                      {row.phase === "sleep"
-                        ? `Pemulihan tidur +${Math.round(row.boost)}`
-                        : drains.length > 0
-                          ? drains
-                              .map((d) => `${d.label} −${d.value.toFixed(1).replace(".", ",")}`)
-                              .join(", ")
-                          : "Ringan"}
+                      <span className="inline-flex flex-wrap items-center gap-1.5">
+                        {row.phase === "sleep"
+                          ? `Pemulihan tidur +${Math.round(row.boost)}`
+                          : drains.length > 0
+                            ? drains
+                                .map((d) => `${d.label} −${d.value.toFixed(1).replace(".", ",")}`)
+                                .join(", ")
+                            : "Ringan"}
+                        {row.phase === "awake" && row.factors ? (
+                          <WhyButton
+                            factor={
+                              row.factors.lelah >= row.factors.layar &&
+                              row.factors.lelah >= row.factors.bising &&
+                              row.factors.lelah > 0
+                                ? "kelelahan"
+                                : row.factors.bising > row.factors.layar &&
+                                    row.factors.bising > 0
+                                  ? "bising"
+                                  : "layar"
+                            }
+                            label="penguras terbesar"
+                          />
+                        ) : null}
+                      </span>
                     </td>
                   </tr>
                 );
