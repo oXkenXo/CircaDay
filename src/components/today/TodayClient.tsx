@@ -1089,13 +1089,10 @@ export function TodayClient() {
     <Panel id="kondisimu" className="!p-5 sm:!p-6">
       <div className="flex flex-col">
         <div className="pb-4 border-b border-border flex flex-col gap-1">
-          <h2 className="text-section-title text-ink">
+          <h2 className="text-section-title !text-[20px] text-ink">
             Kondisimu{" "}
             <span className="font-normal text-ink-2">yang mengubah baterai</span>
           </h2>
-          <p className="text-[14px] text-ink-2">
-            Yang kamu isi di sini langsung mengubah baterai di atas.
-          </p>
         </div>
 
         <div className="divide-y divide-border">
@@ -1136,9 +1133,8 @@ export function TodayClient() {
 
           {/* Cek kondisimu: 2 baris bergaris (Scan wajah & Cek bising — Isi ulang pindah ke Lakukan ini) */}
           <div id="cek-kondisi" className="pt-5 flex flex-col gap-3">
-            <h3 className="text-[17px] font-semibold tracking-[-0.01em] text-ink">
-              Cek kondisimu{" "}
-              <span className="font-normal text-ink-2">di perangkat</span>
+            <h3 className="text-[16px] font-semibold tracking-[-0.01em] text-ink">
+              Cek kondisimu
             </h3>
 
             <div className="divide-y divide-border border-t border-border">
@@ -1215,13 +1211,10 @@ export function TodayClient() {
     <Panel id="lakukan-ini" className="!p-5 sm:!p-6">
       <div className="flex flex-col">
         <div className="pb-4 border-b border-border flex flex-col gap-1">
-          <h2 className="text-section-title text-ink">
+          <h2 className="text-section-title !text-[20px] text-ink">
             Lakukan ini{" "}
             <span className="font-normal text-ink-2">saran dari bateraimu</span>
           </h2>
-          <p className="text-[14px] text-ink-2">
-            Langkah yang paling berdampak untuk sisa harimu.
-          </p>
         </div>
 
         <AnimatePresence mode="wait" initial={false}>
@@ -1317,7 +1310,7 @@ export function TodayClient() {
                     aria-hidden="true"
                   />
                   <div className="min-w-0">
-                    <h3 className="text-[17px] font-semibold tracking-[-0.01em] text-ink">
+                    <h3 className="text-[16px] font-semibold tracking-[-0.01em] text-ink">
                       Isi ulang energi 30 detik
                     </h3>
                     <p className="text-[14px] text-ink-2 tabular">

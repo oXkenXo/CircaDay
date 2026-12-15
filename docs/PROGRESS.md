@@ -116,6 +116,16 @@ Diperbarui di akhir setiap sesi kerja (manusia atau AI). Urutan: status ringkas 
 
 ## Log harian
 
+### 2026-12-15 (H3) — Zona Kondisimu & Lakukan ini lebih lega (Claude Code / Sonnet 5.5)
+- **Masalah (uji pengguna Salman):** zona terasa ramai, "full tulisan", ukuran huruf kolom kiri lebih besar dari kanan.
+- **Dikerjakan (tampilan saja, rumus tidak disentuh):**
+  - Skala huruf: judul zona 20px, judul bagian/baris 16px, meta 14–15px; kalimat hari ini turun ke 16px. Kalimat penjelas di bawah judul zona dihapus.
+  - Kalimat hari ini: tiga ikon "?" di tengah kalimat diganti satu "?" di judul, tombol "Ubah semua"/"+ Catatan" digabung jadi "Ubah" + satu baris "+ Tambah catatan" (cuplikan bila terisi).
+  - Dilipat dengan transisi tinggi: **Kopi hari ini** (ringkasan "2 minuman · 300 mg · batas 19.00" + penanda "Melebihi"), **Pengingat** ("1 dari 3 aktif").
+  - Lakukan ini: label "Batas kopi hari ini" dihapus dari kepala, langkah pertama berlatar tipis, judul Saran jadi 16px dan isinya maks 3 baris. Subjudul Mode kerja dipendekkan.
+- **Verifikasi:** `tsc` 0, lint 0, vitest 172/172, mobile 375 tanpa overflow. Ukuran huruf berbeda di kedua zona turun dari 6 ke 4 (14/15/16/20). Build belum dijalankan ulang.
+- **Next step:** cek visual 1440 oleh pemilik; bila masih ramai, lipat "Jadwal hari ini".
+
 ### 2026-12-15 — Perbaikan label energi sekarang vs saat tidur (`/hari-ini`, `Battery24`, `CompactInstrumentBar`, `/cara-kerja`)
 - **Masalah (uji pengguna)**: Pengguna mengira baterai error saat melihat `4% Kehabisan` di panggung sementara separuh sel baterai masih hijau, karena `4%` adalah energi saat tidur (`energyAtBed`), bukan energi sekarang (`nowPct`).
 - **Dikerjakan (rumus energi tidak disentuh)**:

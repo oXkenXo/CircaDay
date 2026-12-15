@@ -1,7 +1,9 @@
 "use client";
 
 import * as Switch from "@radix-ui/react-switch";
-import { Bell } from "lucide-react";
+import { Bell, ChevronDown } from "lucide-react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { EASE_OUT } from "@/lib/motion";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Sheet } from "@/components/ui/Sheet";
 import { Button } from "@/components/ui/Button";
@@ -41,6 +43,8 @@ export function ReminderRow({ targets }: { targets: ReminderTargets }) {
       return () => clearTimeout(id);
     }
   }, [supported]);
+  const reduced = useReducedMotion();
+  const [listOpen, setListOpen] = useState(false);
   const [explainOpen, setExplainOpen] = useState(false);
   const [pendingKind, setPendingKind] = useState<ReminderKindId | null>(null);
   const timersRef = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
@@ -107,8 +111,8 @@ export function ReminderRow({ targets }: { targets: ReminderTargets }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- schedule stabil (dibaca dari ref state)
   }, [targets, reminders, supported]);
 
-  const anyOn = useMemo(
-    () => Object.values(reminders).some(Boolean),
+  const activeCount = useMemo(
+    () => Object.values(reminders).filter(Boolean).length,
     [reminders],
   );
 
@@ -152,27 +156,49 @@ export function ReminderRow({ targets }: { targets: ReminderTargets }) {
 
   return (
     <div
-      className="pt-5 border-t border-border flex flex-col gap-2.5"
+      className="pt-5 border-t border-border flex flex-col gap-3"
       data-reminder-row="true"
     >
-      <div className="flex items-start gap-3 min-w-0">
-        <Bell
-          size={22}
+      <button
+        type="button"
+        aria-expanded={listOpen}
+        onClick={() => setListOpen((v) => !v)}
+        className="btn-press flex items-center justify-between gap-3 text-left cursor-pointer w-full"
+      >
+        <span className="flex items-center gap-3 min-w-0">
+          <Bell
+            size={22}
+            strokeWidth={1.75}
+            absoluteStrokeWidth
+            className="text-ink shrink-0"
+            aria-hidden="true"
+          />
+          <span className="min-w-0">
+            <span className="block text-[16px] font-medium text-ink">Pengingat</span>
+            <span className="block text-[14px] text-ink-2 tabular">
+              {activeCount} dari {REMINDER_KINDS.length} aktif
+            </span>
+          </span>
+        </span>
+        <ChevronDown
+          size={16}
           strokeWidth={1.75}
           absoluteStrokeWidth
-          className="text-ink shrink-0 mt-0.5"
+          className={`text-ink-2 shrink-0 transition-transform duration-200 ${listOpen ? "rotate-180" : ""}`}
           aria-hidden="true"
         />
-        <div className="min-w-0">
-          <h3 className="text-[17px] font-semibold tracking-[-0.01em] text-ink">
-            Ingatkan aku
-          </h3>
-          <p className="text-[14px] text-ink-2">
-            Notifikasi dari browser ini saja, saat tab CircaDay terbuka.
-          </p>
-        </div>
-      </div>
+      </button>
 
+      <AnimatePresence initial={false}>
+        {listOpen ? (
+          <motion.div
+            key="reminder-list"
+            initial={reduced ? false : { opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: "auto" }}
+            exit={reduced ? undefined : { opacity: 0, height: 0 }}
+            transition={reduced ? { duration: 0.01 } : { duration: 0.22, ease: EASE_OUT }}
+            className="overflow-hidden"
+          >
       <div className="divide-y divide-border border-t border-border">
         {REMINDER_KINDS.map((kind) => {
           const jam = kind.label(targets);
@@ -203,6 +229,9 @@ export function ReminderRow({ targets }: { targets: ReminderTargets }) {
           );
         })}
       </div>
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
 
       {/* Sheet penjelasan sebelum meminta izin (wajib FRONTEND 8.1) */}
       <Sheet
@@ -231,7 +260,6 @@ export function ReminderRow({ targets }: { targets: ReminderTargets }) {
         </div>
       </Sheet>
 
-      {anyOn ? null : null}
     </div>
   );
 }

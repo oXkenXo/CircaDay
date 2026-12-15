@@ -48,7 +48,7 @@ export function InsightPanel({
   const content = (
     <div id="saran" className="flex flex-col gap-3.5">
       <div className="flex items-baseline justify-between gap-3">
-        <h3 className="text-[17px] font-semibold tracking-[-0.01em] text-ink truncate">
+        <h3 className="text-[16px] font-semibold tracking-[-0.01em] text-ink truncate">
           Saran <span className="font-normal text-ink-2">untukmu</span>
         </h3>
         <SourceLabel source={source} />
@@ -76,10 +76,10 @@ export function InsightPanel({
               }
               className="flex flex-col gap-3.5 max-w-[64ch]"
             >
-              <h3 className="text-[20px] font-bold leading-[1.25] tracking-[-0.015em] text-ink">
+              <h3 className="text-[16px] font-semibold leading-[1.35] tracking-[-0.01em] text-ink">
                 {normalizeZoneTerms(insight.headline)}
               </h3>
-              <p className="text-[16px] text-ink-2 leading-[1.6]">
+              <p className="text-[15px] text-ink-2 leading-[1.6] line-clamp-3">
                 {normalizeZoneTerms(insight.recommendation)}
               </p>
               <div className="flex flex-wrap items-center gap-4 pt-1">

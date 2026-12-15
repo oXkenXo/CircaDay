@@ -117,7 +117,7 @@ export function TaskListPanel({
     <div id="jadwal" className="flex flex-col gap-3.5 flex-1 justify-between">
       <div className="flex flex-col gap-3.5">
         <div className="flex items-baseline justify-between gap-3">
-          <h3 className="text-[17px] font-semibold tracking-[-0.01em] text-ink">
+          <h3 className="text-[16px] font-semibold tracking-[-0.01em] text-ink">
             Jadwal hari ini{" "}
             <span className="font-normal text-ink-2">
               {activeTasks.length > 0 ? `${activeTasks.length} tugas` : "rencana"}

@@ -69,35 +69,18 @@ export function TodaySentencePanel({
 
   const content = (
     <div id="kalimat-hari-ini" className="flex flex-col gap-3.5">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h3 className="text-[17px] font-semibold tracking-[-0.01em] text-ink">
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="text-[16px] font-semibold tracking-[-0.01em] text-ink inline-flex items-center gap-1.5">
           Kalimat hari ini
+          <WhyButton factor="kurang-tidur" label="cara baterai dihitung" />
         </h3>
-
-        <div className="flex items-center gap-3">
-          <Button
-            variant="text"
-            onClick={() => setJournalOpen((v) => !v)}
-            className="text-[14px]"
-          >
-            {journalOpen
-              ? "Tutup catatan"
-              : log.journal_text
-                ? "Catatan"
-                : "+ Catatan"}
-          </Button>
-          <Button
-            variant="text"
-            onClick={onOpenFullSheet}
-            className="text-[14px]"
-          >
-            Ubah semua
-          </Button>
-        </div>
+        <Button variant="text" onClick={onOpenFullSheet} className="text-[14px]">
+          Ubah
+        </Button>
       </div>
 
       {/* Satu kalimat isian interaktif (17–19px, line-height 1.85) */}
-      <p className="text-[17px] sm:text-[18px] leading-[1.85] text-ink max-w-[64ch]">
+      <p className="text-[16px] leading-[1.9] text-ink max-w-[64ch]">
           <span className="inline-flex items-center gap-1.5 flex-wrap">Hari ini aku bangun jam{" "}</span>
           <span className="whitespace-nowrap">
             <Popover.Root
@@ -123,7 +106,6 @@ export function TodaySentencePanel({
                 </Popover.Content>
               </Popover.Portal>
             </Popover.Root>
-            <WhyButton factor="kurang-tidur" label="jam bangun & tidur" />
             ,
           </span>{" "}
           tidur{" "}
@@ -251,7 +233,6 @@ export function TodaySentencePanel({
                 </Popover.Content>
               </Popover.Portal>
             </Popover.Root>
-            <WhyButton factor="layar" label="durasi layar" />
             ,
           </span>{" "}
           HP off jam{" "}
@@ -291,7 +272,6 @@ export function TodaySentencePanel({
                 </Popover.Content>
               </Popover.Portal>
             </Popover.Root>
-            <WhyButton factor="ritme" label="ritme tubuh" />
             ,
           </span>{" "}
           dan rasanya{" "}
@@ -382,6 +362,19 @@ export function TodaySentencePanel({
             </motion.p>
           ) : null}
         </AnimatePresence>
+
+        <button
+          type="button"
+          aria-expanded={journalOpen}
+          onClick={() => setJournalOpen((v) => !v)}
+          className="btn-press self-start text-[14px] text-ink-2 hover:text-ink cursor-pointer text-left max-w-full truncate"
+        >
+          {journalOpen
+            ? "Tutup catatan"
+            : log.journal_text
+              ? `Catatan: ${log.journal_text}`
+              : "+ Tambah catatan"}
+        </button>
 
         {/* Micro-journal sebaris (FR-08) dengan AnimatePresence */}
         <AnimatePresence initial={false}>

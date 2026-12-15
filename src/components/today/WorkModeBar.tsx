@@ -68,8 +68,8 @@ export function WorkModeTrigger() {
           <p className="text-[16px] font-medium text-ink">Mode kerja</p>
           <p className="text-[14px] text-ink-2">
             {running
-              ? "Sedang aktif · kendalikan dari pita di bawah layar"
-              : `Cek kondisi tiap ${intervalMin} menit, kamera mati di antaranya`}
+              ? "Aktif · kendalikan dari pita bawah"
+              : `Cek tiap ${intervalMin} menit`}
           </p>
         </div>
       </div>

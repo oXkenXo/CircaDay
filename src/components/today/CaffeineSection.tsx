@@ -1,7 +1,7 @@
 "use client";
 
 import * as Popover from "@radix-ui/react-popover";
-import { Coffee, CupSoda, Leaf, Plus, X } from "lucide-react";
+import { ChevronDown, Coffee, CupSoda, Leaf, Plus, X } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/Button";
@@ -90,6 +90,10 @@ export function CaffeineSection({
   const [customName, setCustomName] = useState("Kopi racikan sendiri");
   const [customMg, setCustomMg] = useState(95);
 
+  const [expanded, setExpanded] = useState(false);
+  const totalMg = entries.reduce((sum, e) => sum + e.mg, 0);
+  const overLimit = plan?.status === "over_sleep_limit";
+
   const quickPresets = useMemo(() => presets.slice(0, 3), [presets]);
 
   const filtered = useMemo(() => {
@@ -133,9 +137,8 @@ export function CaffeineSection({
     <div id="kopi" className="flex flex-col gap-3.5 flex-1 justify-between">
       <div className="flex flex-col gap-3">
         <div className="flex items-baseline justify-between gap-2">
-          <h3 className="text-[17px] font-semibold tracking-[-0.01em] text-ink">
-            Kopi hari ini{" "}
-            <span className="font-normal text-ink-2">kafein</span>
+          <h3 className="text-[16px] font-semibold tracking-[-0.01em] text-ink">
+            Kopi hari ini
           </h3>
 
           <Popover.Root open={open} onOpenChange={setOpen}>
@@ -274,6 +277,42 @@ export function CaffeineSection({
             </Popover.Root>
           </div>
 
+          <button
+            type="button"
+            aria-expanded={expanded}
+            onClick={() => setExpanded((v) => !v)}
+            className="btn-press w-full flex items-center justify-between gap-3 text-left cursor-pointer py-1"
+          >
+            <span className="text-[15px] text-ink tabular min-w-0 flex-1 truncate">
+              {entries.length === 0
+                ? "Belum ada kopi"
+                : `${entries.length} minuman · ${formatMg(totalMg)}`}
+              <span className="text-ink-2"> · batas kopi {formatHour(caffeineCutoff)}</span>
+            </span>
+            <span className="flex items-center gap-2 shrink-0">
+              {overLimit ? (
+                <span className="text-[14px] font-medium text-accent-text whitespace-nowrap">Melebihi</span>
+              ) : null}
+              <ChevronDown
+                size={16}
+                strokeWidth={1.75}
+                absoluteStrokeWidth
+                className={`text-ink-2 transition-transform duration-200 ${expanded ? "rotate-180" : ""}`}
+                aria-hidden="true"
+              />
+            </span>
+          </button>
+
+          <AnimatePresence initial={false}>
+            {expanded ? (
+              <motion.div
+                key="kopi-detail"
+                initial={reduced ? false : { opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: "auto" }}
+                exit={reduced ? undefined : { opacity: 0, height: 0 }}
+                transition={reduced ? { duration: 0.01 } : { duration: 0.22, ease: EASE_OUT }}
+                className="overflow-hidden flex flex-col gap-3.5"
+              >
           {entries.length === 0 ? (
             <p className="text-[15px] text-ink-2 py-1">
               Belum ada kopi hari ini.
@@ -333,7 +372,6 @@ export function CaffeineSection({
               </AnimatePresence>
             </ul>
           )}
-        </div>
 
         {/* Tambah cepat 1 ketukan + ringkasan batas kopi */}
         <div className="flex flex-col gap-3 pt-3 border-t border-border">
@@ -414,6 +452,10 @@ export function CaffeineSection({
             ) : null}
           </div>
         ) : null}
+              </motion.div>
+            ) : null}
+          </AnimatePresence>
+        </div>
       </div>
   );
 
