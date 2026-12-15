@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Battery24 } from "@/components/battery/Battery24";
 import { Character, type CharacterExpression } from "@/components/battery/Character";
+import { CharacterPlayground } from "@/components/battery/CharacterPlayground";
 import { HistoryClient } from "@/components/history/HistoryClient";
 import { LandingHero } from "@/components/landing/LandingHero";
 import { AmbientPlayer } from "@/components/recovery/AmbientPlayer";
@@ -467,5 +468,54 @@ describe("Komponen UI: Mode kerja FR-49 (WorkModeTrigger & WorkModeBar)", () => 
     expect(
       document.documentElement.style.getPropertyValue("--workmode-offset"),
     ).toBe("");
+  });
+});
+
+describe("Komponen UI: CharacterPlayground (Kenalan dengan tokohmu)", () => {
+  it("mengurutkan ekspresi rendah ke tinggi dan menyinkronkan slider 0-100% dengan kartu & wajah tokoh", () => {
+    render(<CharacterPlayground />);
+
+    const energyGroup = screen.getByRole("group", {
+      name: "Ekspresi berdasarkan level energi",
+    });
+    const energyBtns = Array.from(energyGroup.querySelectorAll("button"));
+    expect(energyBtns.map((b) => b.textContent)).toEqual([
+      "Habis0–19%",
+      "Lelah20–44%",
+      "Cukup45–69%",
+      "Segar70–100%",
+    ]);
+
+    const slider = screen.getByRole("slider", { name: "Geser energi tokoh" });
+    fireEvent.change(slider, { target: { value: "10" } });
+    expect(energyBtns[0].getAttribute("aria-pressed")).toBe("true");
+    expect(slider.getAttribute("aria-valuetext")).toContain("Habis");
+
+    fireEvent.change(slider, { target: { value: "30" } });
+    expect(energyBtns[1].getAttribute("aria-pressed")).toBe("true");
+    expect(slider.getAttribute("aria-valuetext")).toContain("Lelah");
+
+    fireEvent.change(slider, { target: { value: "55" } });
+    expect(energyBtns[2].getAttribute("aria-pressed")).toBe("true");
+    expect(slider.getAttribute("aria-valuetext")).toContain("Cukup");
+
+    fireEvent.change(slider, { target: { value: "85" } });
+    expect(energyBtns[3].getAttribute("aria-pressed")).toBe("true");
+    expect(slider.getAttribute("aria-valuetext")).toContain("Segar");
+
+    // Klik ekspresi momen khusus (Malu) langsung aktif tanpa tertimpa tempExpr
+    const momentGroup = screen.getByRole("group", {
+      name: "Ekspresi reaksi momen khusus",
+    });
+    const momentBtns = Array.from(momentGroup.querySelectorAll("button"));
+    expect(momentBtns.map((b) => b.textContent)).toEqual([
+      "KagetTurun tajam",
+      "MaluKosong",
+      "BerpikirTunggu AI",
+      "LegaSaat membaik",
+    ]);
+    fireEvent.click(momentBtns[1]);
+    expect(momentBtns[1].getAttribute("aria-pressed")).toBe("true");
+    expect(slider.getAttribute("aria-valuetext")).toContain("Malu");
   });
 });

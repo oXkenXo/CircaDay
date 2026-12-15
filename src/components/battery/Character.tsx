@@ -429,7 +429,7 @@ export function Character({
   const activeExpr: CharacterExpression =
     eyesClosed
       ? "Malu"
-      : reactionState.tempExpr ?? expression ?? zoneToExpression(zone);
+      : expression ?? reactionState.tempExpr ?? zoneToExpression(zone);
 
   const canFollow =
     (followCursor || useLiquidSim) &&
