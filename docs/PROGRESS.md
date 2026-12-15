@@ -52,6 +52,14 @@ Diperbarui di akhir setiap sesi kerja (manusia atau AI). Urutan: status ringkas 
 
 ## Log harian
 
+### 2026-12-15 (H3) — Spesifikasi Modul 9 ditulis (Claude Code / Opus 5.5)
+- **Dikerjakan (dokumen saja, tanpa kode):** README 4.0 Dasar ilmiah (tabel faktor → sumber), 5.5 Cek berkala Mode kerja,
+  Modul 9 (FR-46 Onboarding 30 detik, FR-47 Dasar ilmiah, FR-48 Energi sekarang, FR-49 Mode kerja), FR-36 naik ke P1,
+  kriteria lulus baru di bagian 7. FRONTEND 8.0 (bagian "Kenapa bisa dipercaya"), 8.1 (onboarding, live, pengingat, Mode
+  kerja), 8.6 (pengingat P1), 8.11 `/cara-kerja` baru. DECISIONS dicatat.
+- **Masalah:** sitasi ditulis dari ingatan; tim wajib mengecek judul/tahun/jurnal sebelum pengumpulan.
+- **Next step:** agen kode mengerjakan A (FR-46) → B (FR-47) → C (FR-48 + FR-36) → D (FR-49, opsional, batas 17 Des 12.00).
+
 ### 2026-12-15 (H3) — LANGKAH E: Epic `/admin` (rail tegas 4px, angka bergulir, sub-tab layoutId, tanpa nomor indeks) — G0–G4 (2 putaran)
 - **Dikerjakan** (semua di `AdminClient.tsx`, logika PRD tidak tersentuh):
   - Menghapus seluruh nomor indeks `01`–`04a` di rail desktop, judul tab, dan ringkasan; label kepala "demo_admin · hanya lihat" diganti "Akun juri · hanya lihat".

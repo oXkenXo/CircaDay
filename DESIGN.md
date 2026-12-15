@@ -262,19 +262,29 @@ pendek, latar hero di luar panggung, bagian berlatar `band`/`stage` lebar penuh,
 | `gelombang-suara` | Bar/garis amplitudo vertikal tipis | Bagian sensor landing |
 | `rasi-wajah` | Titik-titik landmark wajah yang dihubungkan garis rambut | Bagian sensor landing |
 
-**Variasi & jumlah (agar tidak "ada di mana-mana"):**
-- Maks **2 vektor per halaman**, tidak boleh varian yang sama dua kali di satu halaman.
-- **Tidak di setiap halaman.** Peta tetap:
+**Aturan penempatan (revisi 15 Des, setelah percobaan pertama terasa "asal tempel"):**
+1. **Wajib berjangkar.** Setiap vektor berawal/berakhir pada elemen nyata (tepi panggung, penanda langkah, tokoh)
+   atau pada tepi layar (*bleed*), dan **menghubungkan** sesuatu. Uji: tulis satu kalimat "vektor ini menghubungkan
+   X dengan Y karena Z". Kalau tidak bisa, hapus.
+2. **Dilarang melayang di pojok.** Tidak boleh diposisikan dengan offset bebas dari sudut bagian
+   (`absolute right-6 bottom-2`, `left-3 bottom-6`, dst.). Posisi dihitung dari elemen jangkarnya, di grid yang sama.
+3. **Besar dan sengaja, atau tidak sama sekali.** Lebar minimal 3 kolom grid, atau bleed sampai tepi layar.
+   Coretan kecil (< 200px) dilarang, kecuali sel berserakan di sekitar tokoh 404.
+4. **Sejajar grid.** Ujung vektor jatuh di garis kolom atau baseline judul, tidak di koordinat sembarang.
+5. **Tidak menyilang huruf.** Boleh lewat di antara elemen (melalui titik penanda), tidak menembus teks.
 
-| Halaman | Vektor |
-|---|---|
-| Landing | `sirkadian` (latar hero, di luar panggung) + `rasi-wajah` atau `gelombang-suara` (bagian sensor) |
-| `/recovery` | `orbit` |
-| `/history` | `skala-jam` (samping judul) |
-| `/auth` | `sel-terurai` (area lanskap) |
-| `/privacy` | `jejak-bit` |
-| 404 / error | `sel-terurai` |
-| `/hari-ini`, `/settings`, `/admin` | **tidak ada** (halaman kerja) |
+**Peta (revisi 15 Des, lebih sedikit dan bermakna):**
+| Halaman | Vektor | Jangkar & makna |
+|---|---|---|
+| Landing, baris alur di bawah hero | `sirkadian` | Satu kurva 24 jam bleed selebar layar yang **melewati tiga titik langkah** alur (Ceritakan harimu → Lihat baterai → Lakukan sarannya). Titik langkah duduk di kurva; label di atas/bawah kurva, tidak tertembus. Makna: tiga langkah adalah satu hari yang mengalir. |
+| Landing, bagian sensor | `gelombang-suara` | Bar amplitudo yang mengalir dari **tepi kiri layar** menuju **tepi kiri panggung sensor**, setinggi meter bising di dalamnya, lalu berhenti tepat di tepi panggung. Makna: suara ruangan masuk ke perangkat dan berhenti di sana. |
+| `/auth` | `sel-terurai` | Sel-sel berserakan di area lanskap, seolah jatuh dari bukit ke tepi bawah panel. |
+| 404 / error | `sel-terurai` | 4–6 sel berserakan di sekitar tokoh Malu, seolah tumpah dari badannya. |
+| Halaman lain | **tidak ada** | `/hari-ini`, `/recovery`, `/history`, `/settings`, `/privacy`, `/admin`. |
+
+Varian `skala-jam`, `orbit`, `jejak-bit`, `rasi-wajah` **tidak dipakai** sampai ada jangkar yang bermakna
+(usulkan dulu di docs/epics/usulan.md). `rasi-wajah` tidak dipakai di landing karena animasi peraga sensor sudah
+menampilkan titik wajah.
 
 **Warna & bobot:** garis `border` (di `bg`/`band`) atau `stage-line` (di `stage`); aksen titik kecil boleh
 `cell-segar`/`accent` maks 2 titik. Tidak boleh lebih menonjol dari panggung: uji picingkan mata, vektor harus
@@ -707,7 +717,7 @@ Sebelum halaman dianggap selesai (bukti di tabel G3 FRONTEND):
 - [ ] Satu bintang per lipatan; tes picingkan mata lolos (13.20).
 - [ ] Grid 12 kolom; pembagian kolom hanya dari 5.2; A1–A12 lolos.
 - [ ] Lapisan benar: maks 1 panggung per lipatan, tidak ada panel di dalam panel, bayangan hanya L4.
-- [ ] Bentuk tegas: radius wadah ≤ 6px; tanpa motif vektor di kartu dan tanpa `SectionDivider`; vektor kreatif hanya sesuai peta 4.9; maks 3 tanda khas 4.7; pemisah sesuai 4.8.
+- [ ] Bentuk tegas: radius wadah ≤ 6px; tanpa motif vektor di kartu dan tanpa `SectionDivider`; vektor kreatif hanya sesuai peta 4.9, berjangkar, tidak melayang di pojok; maks 3 tanda khas 4.7; pemisah sesuai 4.8.
 - [ ] Tokoh hanya di lokasi 8.4; maks satu tokoh besar per halaman.
 - [ ] Tidak ada yang kaku (9.5): rekaman 0,25× tanpa frame lompat; transisi antar halaman sesuai 9.6; tanpa nomor indeks bagian.
 - [ ] Instrumen baterai memakai anatomi bagian 7 lengkap (kilau, arsir tidur, penunjuk sekarang, skala bertingkat).

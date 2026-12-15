@@ -200,6 +200,24 @@ bukan hasil penelitian klinis.
 
 > Catatan: rumus di PDF berbentuk gambar. Rumus di bawah ditulis ulang dari kode acuan — kalau ragu, baca kodenya.
 
+### 4.0 Dasar ilmiah (tambahan 15 Des, FR-47)
+Struktur rumus mengikuti temuan penelitian yang mapan; **bobot angkanya** (Tabel 7) adalah perkiraan awal yang bisa
+dikalibrasi admin (FR-38). Aplikasi wajib menyatakan keduanya dengan jujur: "struktur dari penelitian, angka masih
+perkiraan". **Sitasi wajib dicek ulang oleh tim sebelum dikumpulkan** (judul, tahun, jurnal).
+
+| Bagian rumus | Temuan yang dipakai | Sumber |
+|---|---|---|
+| Energi terkuras saat terjaga, terisi saat tidur (6), (7) | Tekanan tidur homeostatik naik selama terjaga dan turun selama tidur | Borbély (1982), *Human Neurobiology* — model dua proses |
+| Penalti kurang tidur (1) | Kurang tidur menurunkan kinerja secara kumulatif | Van Dongen dkk. (2003), *Sleep* |
+| Penurunan 13–16 dan malam, digeser chronotype (`P_sirk`) | Penurunan siang (*post-lunch dip*) dan ritme sirkadian; waktu puncak berbeda per chronotype | Monk (2005), *Clinics in Sports Medicine*; Roenneberg dkk. (2003), *J Biol Rhythms* |
+| Kadar kafein, waktu paruh 5 jam (2) | Waktu paruh kafein rata-rata ±5 jam, bervariasi per orang | Institute of Medicine (2001), *Caffeine for the Sustainment of Mental Task Performance* |
+| Batas kopi & kafein mengganggu tidur (7), (8) | Kafein 6 jam sebelum tidur masih mengurangi tidur | Drake dkk. (2013), *J Clin Sleep Med* |
+| Penalti layar sebelum tidur (9), (10) | Layar bercahaya di malam hari menunda kantuk dan menurunkan kewaspadaan pagi | Chang dkk. (2015), *PNAS* |
+| Indeks Kelelahan dari kamera (11) | PERCLOS (persentase mata hampir tertutup) sebagai indikator kantuk | Dinges & Grace (1998), FHWA |
+| Bising menguras fokus (`P_bising`) | Bising menurunkan kinerja kognitif | Szalma & Hancock (2011), *Psychological Bulletin* (meta-analisis) |
+| Tidur siang singkat (`R`, What-If) | Tidur siang ±10–20 menit paling memulihkan | Brooks & Lack (2006), *Sleep* |
+| Sesi napas (FR-16) | Napas lambat terkait penurunan gairah fisiologis | Zaccaro dkk. (2018), *Frontiers in Human Neuroscience* |
+
 ### 4.1 Konvensi waktu
 - Simulasi per jam. `h = 0` adalah jam bangun `W`; jam dinding = `(W + h) mod 24` (pergantian hari tertangani).
 - Lama terjaga `A = (bedTime − W) mod 24` (jika 0 → 24). `h < A` fase terjaga, sisanya fase tidur.
@@ -370,6 +388,22 @@ Urutan wajib: **modal privasi (FR-10) → dialog izin browser → sesi → `trac
 dibatalkan, atau halaman ditinggalkan. Model MediaPipe & WASM disimpan di `/public` dan dimuat **lazy** (saat scan pertama).
 Izin ditolak / tanpa perangkat → langsung mode manual (FR-15) tanpa pesan error.
 
+### 5.5 Cek berkala Mode kerja (tambahan 15 Des, FR-49)
+Pengguna menyalakan **Mode kerja** secara sadar (sesi 25/50 menit). Kamera **tidak** menyala terus:
+- Setiap **interval** (bawaan 25 menit, pilihan 15/25/50) dijalankan **cek 10 detik** dengan pipeline 5.1 yang sama, lalu
+  `track.stop()`. Di antara cek, kamera & mikrofon mati. Indikator "Mode kerja aktif · cek berikutnya 12.40" selalu terlihat.
+- Yang dibaca, semuanya dari FaceLandmarker yang sudah ada (tanpa model baru):
+  - Indeks Kelelahan `F` (5.1).
+  - **Kepala menunduk**: median `pitch` > 20° selama ≥ 60% frame (dari matriks transformasi wajah, `extractHeadAngles`).
+  - **Terlalu dekat layar**: lebar wajah (jarak landmark pipi kiri–kanan) > 45% lebar frame selama ≥ 60% frame.
+  - Opsional bising 5 detik (5.2) bila mikrofon diizinkan.
+- Hasil hanya angka/kategori, disimpan lokal seperti scan biasa (memperbarui `fatigue_score`, `noise_category`).
+- Pemicu notifikasi (FR-36 + FR-49): `F ≥ 60`, atau kepala menunduk, atau terlalu dekat → "Waktunya jeda 30 detik" dengan
+  tombol ke `/recovery`. Maks satu notifikasi per cek; tidak ada suara bawaan.
+- Tab tersembunyi: cek tetap terjadwal; kamera hanya dibuka saat tab terlihat (kalau tersembunyi, cek ditunda sampai tab
+  kembali dan notifikasi "Cek kondisi tertunda" dikirim sekali). Mode kerja berhenti otomatis setelah sesi berakhir.
+- Ini proksi kasar postur, bukan penilaian postur medis; teks UI menyebutnya "kepala menunduk" dan "terlalu dekat layar".
+
 ---
 
 ## 6. Kebutuhan Fungsional
@@ -436,7 +470,7 @@ Hari: H1 = 14 Des … H4 = 17 Des. Total 45 FR: 27 P0, 12 P1, 6 P2.
 | FR-33 | Ekspor CSV | Riwayat, kafein, tugas | P1 | H4 |
 | FR-34 | Ekspor Laporan PDF | Ringkasan grafik, skor, insight AI | P2 | – |
 | FR-35 | Tema Adaptif Circadian | Tema gelap hangat otomatis setelah jam lepas layar | P2 | – |
-| FR-36 | Notifikasi Titik Kritis | Pengingat batas kopi & lepas layar via Notification API (iOS hanya PWA) | P2 | – |
+| FR-36 | Notifikasi Titik Kritis | Pengingat batas kopi, 30 menit sebelum masuk zona Kehabisan, dan waktunya lepas layar via Notification API (iOS hanya PWA); izin diminta setelah penjelasan | P1 (naik 15 Des) | H4 |
 
 ### Modul 7 — Wellbeing CMS & Panel Admin
 | ID | Fitur | Deskripsi | Prio | Hari |
@@ -453,6 +487,17 @@ Hari: H1 = 14 Des … H4 = 17 Des. Total 45 FR: 27 P0, 12 P1, 6 P2.
 | FR-42 | Kontrol Hapus Data | Hapus semua data lokal; akun login juga hapus data cloud & akun, dengan konfirmasi | P0 | H3 |
 | FR-43 | Disclaimer & Halaman Privasi | Bukan alat medis + penjelasan data yang keluar dari perangkat | P0 | H4 |
 | FR-44 | PWA Installable | Manifest + service worker; simulator bisa dibuka luring | P2 | – |
+
+### Modul 9 — Kejelasan & fitur hidup (tambahan 15 Des, lihat DECISIONS)
+Ditambahkan setelah uji pengguna: produk terasa membingungkan, data terlihat karangan, dasar ilmiah tidak terlihat,
+dan aplikasi terasa statis.
+
+| ID | Fitur | Deskripsi | Prio | Hari |
+|---|---|---|---|---|
+| FR-46 | Onboarding 30 Detik | Kunjungan pertama: 3 pertanyaan (jam bangun, tidur semalam, sudah ngopi?) → baterai dibangun dari jawaban. Tanpa nilai karangan; data contoh selalu berlabel "Data contoh" | P0 | H4 |
+| FR-47 | Dasar Ilmiah Terlihat | Halaman `/cara-kerja` + bagian ringkas di landing: rumus dalam bahasa biasa, tabel faktor → sumber (4.0), pernyataan jujur bobot = perkiraan; tombol "Kenapa?" di tiap faktor | P0 | H4 |
+| FR-48 | Energi Sekarang (live) | Persen energi saat ini diinterpolasi per menit dari kurva, penunjuk "Sekarang" bergerak, zona berganti otomatis; tab judul menampilkan persen | P1 | H4 |
+| FR-49 | Mode Kerja | Sesi kerja 25/50 menit dengan cek kamera 10 detik berkala (lelah, kepala menunduk, terlalu dekat layar), kamera mati di antara cek, notifikasi jeda (5.5) | P1 | H4 |
 
 ---
 
@@ -488,6 +533,11 @@ Checklist ini dipakai pada 17 Desember. Lacak statusnya di [docs/PROGRESS.md](do
 | FR-41 | Badge berubah ke "AI: Fallback" saat panggilan terakhir memakai fallback |
 | FR-42 | Setelah hapus data, login ulang dengan akun sama gagal dan tidak ada baris tersisa |
 | FR-43 | Disclaimer terlihat di halaman utama (footer) dan di modal izin sensor |
+| FR-46 | Di jendela penyamaran, `/hari-ini` tidak menampilkan angka energi sebelum 3 pertanyaan dijawab atau "Pakai contoh hari" dipilih; data contoh selalu berlabel |
+| FR-47 | `/cara-kerja` menampilkan tiap faktor dengan sumbernya; landing menautkan ke sana; tiap faktor di simulator punya "Kenapa?" |
+| FR-36 | Dengan izin diberikan, notifikasi batas kopi muncul tepat di `t_cut`; tanpa izin, aplikasi tetap berjalan tanpa error |
+| FR-48 | Persen "sekarang" berubah tanpa reload saat jam berganti; berhenti saat tab tersembunyi |
+| FR-49 | Selama Mode kerja, lampu kamera hanya menyala ±10 detik per interval; menunduk > 20° memicu notifikasi jeda; menghentikan mode mematikan semua track |
 
 ---
 

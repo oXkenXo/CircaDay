@@ -495,6 +495,15 @@ Lihat contoh hari yang melelahkan
 - Diagram mendatar di desktop, tegak di mobile. Semua label **≥ 15px** (bukan 13px). Kotak radius 4px, garis 1,5px `ink`.
 - Dua paragraf pendek (maks 65ch) + tautan "Baca halaman privasi".
 
+#### Bagian "Kenapa bisa dipercaya" (tambahan 15 Des, FR-47) — sebelum Penutup
+Menjawab "ga ada landasan ilmiahnya". Terbelah 7/5, tanpa kartu:
+- Kiri: judul dua bobot `Bukan tebakan. **Dibangun dari riset tidur.**`, lalu 4–5 baris faktor dipisah garis rambut:
+  nama faktor (bold) · satu kalimat temuan · sumber singkat (`Borbély 1982`) dalam `text-ink-3` tabular. Baris terakhir
+  jujur: `Bobot angkanya masih perkiraan awal dan bisa dikalibrasi.`
+- Kanan: kurva dua proses kecil (tekanan tidur naik saat terjaga, turun saat tidur) yang **terus bergerak pelan** (DESIGN 9.4)
+  dengan titik "sekarang" berjalan. Bukan ilustrasi; data dari mesin (`simulateDay` contoh).
+- Tautan teks `Lihat cara kerjanya →` ke `/cara-kerja`.
+
 #### Penutup (lebar penuh)
 - Pita `band`, lanskap bukit satu hue di dasar, **tokoh 96px berdiri di puncak bukit** dengan ekspresi Segar (momen kecil, statis).
 - Judul `Mulai dari hari ini. Tanpa akun.` + satu tombol "Buka simulator".
@@ -661,6 +670,50 @@ Temuan uji pengguna: "fiturnya banyak, tapi penyajiannya cuma ditumpuk ke bawah"
 - **Cek kondisimu (FR-11/14):** di zona Kondisimu, dua baris bergaris (Scan wajah · Cek bising): ikon 24px, nama 17px/500, "10 detik · di perangkat" / "5 detik · di perangkat" + hasil terakhir 15px `ink-2`, tombol "Mulai scan" / "Mulai cek". **Isi ulang energi (FR-13)** pindah ke zona Lakukan ini.
 - **Mobile:** lihat "Tata letak tiga zona" di atas (segmen `Kondisimu | Lakukan ini`, bukan tumpukan).
 
+#### Kunjungan pertama: onboarding 30 detik (FR-46, tambahan 15 Des)
+Masalah: pengguna baru langsung melihat baterai penuh + tugas yang tidak pernah ia isi ("data hardcode").
+- **Tidak ada nilai karangan.** `createDefaultDailyLog` tidak lagi dipakai untuk mengisi tampilan pertama. Bila log hari ini
+  belum ada, panggung menampilkan **baterai kosong bergaris putus-putus** (24 sel `cell-empty`) + tokoh Malu kecil di
+  tempat tokoh biasa, dan panel pertanyaan di dalam panggung (bukan modal).
+- **Tiga pertanyaan, satu per layar, meluncur horizontal** (`AnimatePresence`, arah maju/mundur):
+  1. `Jam berapa kamu bangun tadi?` — pemilih jam besar (stepper 30 menit, bawaan = jam sekarang dibulatkan ke bawah, maks).
+  2. `Semalam tidur berapa jam?` — 4 tombol pil `< 5`, `5–6`, `7–8`, `> 8` + stepper halus.
+  3. `Sudah ngopi hari ini?` — `Belum` / `Sudah, jam …` (jam pil).
+  Indikator langkah = 3 bar tipis yang terisi meluncur (bukan angka "1/3").
+- Setiap jawaban **langsung mengisi sel** di baterai (sel menyala dari kiri sesuai jam bangun, warna sesuai energi) sehingga
+  pengguna melihat sebab-akibat sejak awal. Selesai → toast `Baterai dihitung dari jawabanmu. Ubah kapan saja di kalimat hari ini.`
+- Nilai lain (layar, kondisi mental, target tidur) memakai **profil** (FR-08) bila ada; bila tidak, kalimat hari ini
+  menandai bagian itu `belum diisi` (garis bawah putus-putus `ink-3`) dan mesin memakai nilai netral yang disebut terang-terangan
+  di "Lihat detail".
+- Tautan kecil di bawah pertanyaan: `Lewati, pakai contoh hari` → mengisi contoh **dengan pita** `Data contoh · Kosongkan`.
+  Semua data contoh (preset, mode demo) selalu memakai pita itu.
+- Daftar tugas kosong secara bawaan: keadaan kosong `Belum ada tugas. Tambah satu, AI akan cari jam terbaiknya.` (tanpa ilustrasi).
+
+#### Energi sekarang, hidup (FR-48)
+- Di panggung, angka besar `Energimu sekarang 64%` dihitung dari kurva per menit (interpolasi linear antar jam), angka
+  bergulir saat berubah (DESIGN 9.5). Penunjuk "Sekarang" di garis waktu bergeser tiap menit.
+- Saat zona berganti (mis. masuk `Kehabisan`), tokoh berganti ekspresi dengan morf dan headline diperbarui; tanpa reload.
+- `document.title` = `64% · Hari ini — CircaDay`. Timer berhenti saat `visibilitychange` hidden; disinkron ulang saat kembali.
+- Penurunan terlihat nyata di layar = bukti "live" untuk juri.
+
+#### Pengingat (FR-36, naik ke P1)
+- Baris `Ingatkan aku` di zona LAKUKAN INI: tiga sakelar kecil — `Batas kopi (14.00)`, `30 menit sebelum Kehabisan`,
+  `Waktunya lepas layar (22.00)`; jamnya dari hasil mesin.
+- Menyalakan sakelar pertama kali → sheet penjelasan dulu (`CircaDay akan mengirim notifikasi dari browser ini saja. Tidak ada
+  server push.`) → baru `Notification.requestPermission()`. Ditolak → sakelar kembali mati + teks `Izin ditolak di browser.`
+- Penjadwalan: `setTimeout` lokal dihitung ulang tiap kali hasil mesin berubah; hanya selama tab terbuka (jujur disebut di
+  sheet). Notifikasi berisi satu kalimat + klik membuka `/hari-ini`. Tidak didukung → baris disembunyikan.
+
+#### Mode kerja (FR-49, README 5.5)
+- Tombol di zona KONDISIMU, di bawah Cek kondisimu: `Mode kerja` + teks kecil `Cek kondisi tiap 25 menit, kamera mati di antaranya`.
+- Mulai → modal privasi yang sama dengan scan (FR-12) + pilihan sesi `25 / 50 menit` dan interval `15 / 25` (segmented).
+- Saat aktif: **pita tipis sticky** di bawah header: titik `accent` berdenyut pelan + `Mode kerja · cek berikutnya 12.40 ·
+  sisa 38 menit` + ikon pause/stop (bukan teks "Hentikan"). Pita meluncur masuk/keluar.
+- Saat cek: pratinjau kecil 160×120 di pojok kanan bawah (sheet mungil, radius 6px) dengan cincin hitung mundur 10 detik,
+  lalu menutup sendiri dan menampilkan hasil satu baris di pita (`Mata lelah ringan · kepala tegak`).
+- Pemicu jeda → notifikasi + toast `Kepalamu menunduk 10 menit terakhir. Jeda 30 detik?` [Isi ulang energi].
+- Setelah sesi: ringkasan di toast (`3 cek · 1 jeda diambil`) dan Indeks Kelelahan terakhir masuk ke kalimat hari ini.
+
 #### Pilih skenario (FR-23)
 Popover berisi preset dari CMS (`Begadang & Ngopi Sore`, `Hari Kerja Padat`, `Ritme Ideal`); tiap pilihan menampilkan **mini baterai** preset itu + satu kalimat, sehingga pilihannya terlihat sebelum diklik. Memilih = mengisi check-in, kopi, dan tugas dalam satu klik, lalu toast `Skenario “Begadang & Ngopi Sore” dipakai. [Batalkan]`. CMS gagal → `lib/cms/fallback.ts` tanpa pesan.
 
@@ -769,7 +822,7 @@ Satu kolom, lebar maks 640px, panel per kelompok:
 1. **Profil tubuh** — Tipe ritme (Pagi / Tengah / Malam, dengan satu kalimat penjelas), Sensitivitas kafein (Rendah / Normal / Tinggi), Target tidur (jam). Tombol "Simpan profil".
 2. **AI & privasi** — sakelar "Sertakan catatan harian saat meminta saran AI" (bawaan mati) + penjelasan apa yang dikirim. Tautan ke `/privacy`.
 3. **Tampilan** — Tema: Siang / Malam / Otomatis setelah HP off (segmented).
-4. **Pengingat** (P2) — sakelar batas kopi & HP off; tersembunyi jika Notification API tidak didukung.
+4. **Pengingat** (P1, FR-36) — sakelar yang sama dengan baris `Ingatkan aku` di /hari-ini (satu store); tersembunyi jika Notification API tidak didukung. Pengaturan Mode kerja: interval & panjang sesi bawaan.
 5. **Akun** — nama panggilan, email, ubah kata sandi, keluar. Rinciannya di 8.6.1.
 6. **Hapus data** (paling bawah, terpisah 64px) — penjelasan apa yang terhapus, tombol sekunder bergaris `accent-text` "Hapus semua data". Dialog konfirmasi: untuk akun login wajib mengetik `HAPUS` (sesuai `deleteUserDataSchema`); tamu cukup konfirmasi. Tombol aksi "Hapus permanen" di kanan, "Batal" di kiri.
 
@@ -955,6 +1008,22 @@ Lebih padat, token sama. Layout: judul "Panel admin" + tabs (Konten, Konstanta, 
 - `error.tsx`: `Ada yang tidak beres saat memuat halaman ini.` + [Coba lagi] + tautan ke hari ini. Data lokal tidak terhapus.
 
 ---
+
+### 8.11 `/cara-kerja` — Cara kerja & dasar ilmiah (FR-47, tambahan 15 Des)
+Halaman publik, tautan di footer, landing, dan tombol "Kenapa?" di simulator. **Bintang:** satu baterai contoh yang
+faktornya bisa dinyalakan/dimatikan satu per satu. **Momen khas:** mematikan "Kafein" → sel sore meredup, sumbernya muncul.
+- **Atas (panggung, lebar penuh):** Battery24 contoh + deretan sakelar faktor (`Kurang tidur`, `Ritme tubuh`, `Kafein`,
+  `Layar malam`, `Bising`, `Kelelahan`). Tiap sakelar mengubah hasil mesin secara langsung (pakai `simulateDay` dengan faktor
+  dinolkan — hanya untuk peragaan, tidak mengubah rumus).
+- **Tengah:** rumus dalam bahasa biasa, satu baris per faktor (pemisah garis rambut, DESIGN 4.8):
+  `Energi jam ini = energi jam lalu − kuras terjaga − kuras layar − kuras bising + dorongan kafein + ritme tubuh`.
+  Setiap faktor: apa yang terjadi di tubuh (1 kalimat) · bagaimana CircaDay menghitungnya (1 kalimat + rumus monospace kecil
+  opsional) · sumber (README 4.0). `id` anchor per faktor (`#kafein`) agar tombol "Kenapa?" bisa meloncat ke sana.
+- **Bawah:** `Yang belum kami klaim` — jujur: bobot = perkiraan awal, bukan alat medis, kamera mengukur PERCLOS bukan diagnosis,
+  dikalibrasi lewat panel admin. Lalu daftar pustaka lengkap (format APA singkat), teks biasa.
+- **Tombol "Kenapa?"** di simulator: ikon `HelpCircle` 16px di samping tiap faktor di "Lihat detail" dan di kalimat hari ini;
+  klik → popover 2 kalimat + sumber + `Selengkapnya →` (`/cara-kerja#faktor`).
+- Tanpa tokoh, tanpa vektor (DESIGN 4.9 & 8.4).
 
 ## 9. Komponen kunci & keadaannya
 

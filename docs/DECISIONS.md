@@ -5,6 +5,33 @@ Format: tanggal · keputusan · alasan · dampak.
 
 ---
 
+### 2026-12-15 · Modul 9: onboarding tanpa data karangan, dasar ilmiah, energi live, Mode kerja (FR-46–FR-49)
+- **Keputusan (hasil uji pengguna):** menambah empat FR di luar PRD v2.1 (README Modul 9) dan menaikkan FR-36 ke P1.
+  1. **FR-46** kunjungan pertama tanpa nilai bawaan karangan; baterai dibangun dari 3 jawaban. Data contoh selalu berlabel.
+  2. **FR-47** halaman `/cara-kerja` + bagian landing + tombol "Kenapa?"; tabel faktor → sumber di README 4.0.
+     Struktur rumus diklaim berdasar riset, **bobot angka dinyatakan perkiraan** (jujur, bisa dikalibrasi admin).
+  3. **FR-48** energi "sekarang" diperbarui per menit.
+  4. **FR-49** Mode kerja: cek kamera 10 detik per interval, kamera **mati** di antara cek. Ini menjaga FR-12
+     (tidak ada kamera nyala terus/diam-diam) sambil memberi fitur "live" yang diminta. Postur = proksi kasar
+     (kepala menunduk dari pitch, terlalu dekat dari lebar wajah), tanpa model baru.
+- **Alasan:** penguji bingung tujuan aplikasi, menganggap data "hardcode" (baterai langsung penuh, tugas sudah ada), tidak
+  melihat dasar ilmiah, dan mengira ada fitur live (postur, notifikasi saat lemah).
+- **Dampak:** `/cara-kerja` rute publik baru; `createDefaultDailyLog` tidak lagi mengisi tampilan pertama; store pengingat
+  baru (lokal); rumus energi **tidak** berubah (peragaan faktor di `/cara-kerja` hanya menolkan masukan). Urutan kerja A
+  (FR-46) → B (FR-47) → C (FR-48 + FR-36) → D (FR-49, hanya jika A–C selesai sebelum 17 Des 12.00; kalau tidak, dipotong
+  sesuai README 13.1). Sitasi wajib dicek manual oleh tim sebelum dikumpulkan.
+
+### 2026-12-15 · Vektor kreatif wajib berjangkar; peta dipangkas jadi 4 tempat
+- **Keputusan (pemilik proyek: "penempatannya ngasal"):** vektor tidak boleh lagi diletakkan dengan offset bebas
+  di pojok bagian. Setiap vektor harus berjangkar pada elemen nyata atau tepi layar dan menghubungkan sesuatu
+  (DESIGN 4.9 aturan penempatan 1–5). Peta dipangkas: landing (kurva sirkadian melewati tiga langkah alur; gelombang
+  suara dari tepi layar ke panggung sensor), /auth dan 404 (sel berserakan). Dihapus dari /recovery, /history,
+  /privacy, dan rasi-wajah di landing.
+- **Alasan:** percobaan pertama memakai `absolute right-6 bottom-2` dkk. sehingga vektor terlihat seperti stiker yang
+  dilempar ke pojok, tanpa hubungan dengan isi.
+- **Dampak:** AccentVector perlu prop/posisi berbasis jangkar; pemakaian di RecoveryClient, HistoryClient,
+  privacy/page.tsx dihapus.
+
 ### 2026-12-15 · LANGKAH E (`/admin`): alat kerja padat tanpa nomor indeks, radius 4px, angka `RollingNumber`
 - **Keputusan**:
   1. Seluruh nomor indeks `01`–`04a` dihapus dari rail, judul tab, dan ringkasan; label kepala memakai bahasa UI ("Akun juri · hanya lihat"), bukan jargon peran (`demo_admin`).
