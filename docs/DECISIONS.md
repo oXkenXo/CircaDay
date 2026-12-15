@@ -5,6 +5,16 @@ Format: tanggal · keputusan · alasan · dampak.
 
 ---
 
+### 2026-12-15 · LANGKAH D (`/settings`, `/auth`, `/privacy`, `404`): pratinjau sticky 8+4, vektor ruang sepi, radius 4px menyeluruh
+- **Keputusan**:
+  1. **Pratinjau `/settings` pindah ke kolom kanan sticky (8+4)**: seluruh form di kiri, panggung pratinjau `Stage` kecil sticky di kanan (`lg:sticky top-24`) dengan `simulate()` asli, sel `transition-colors` 200ms, angka `RollingNumber`, dan catatan `AnimatePresence` setelah profil pertama kali diubah — sesuai spek prompt LANGKAH D (menyimpang dari FRONTEND 8.6 "daftar loncat 3/12"; daftar lompat tetap ada sebagai tab horizontal di mobile).
+  2. **Toast mikro token dihapus**: mengganti kronotipe/sensitivitas tidak lagi memunculkan toast; umpan baliknya adalah perubahan pratinjau itu sendiri (sebab-akibat terlihat, DESIGN 1.3).
+  3. **Radius menyeluruh 4px**: popover, input, ikon mata, tombol tema, track pratinjau, tombol "Hapus semua data" (override pil) → `4px`; checkbox `3px`.
+  4. **Vektor 4.9 sesuai peta**: `/auth` `sel-terurai`, `/privacy` `jejak-bit`, 404 `sel-terurai`, `/settings` tanpa vektor; tokoh hanya di 404 (`Malu`, 112px).
+  5. **`/privacy` memakai ulang `SensorFlowStage`** dari landing (tanpa duplikasi) sebagai ringkasan visual di atas, menggantikan peran `PrivacyDiagram` sebagai pembuka.
+- **Alasan**: menyelaraskan 4 halaman pendukung ke standar bentuk tegas & gerak tidak kaku LANGKAH A–C; toast mikro terasa berisik tanpa nilai.
+- **Dampak**: 141/141 test, `tsc`, `eslint`, `build` 23/23 rute, CDP 8 kombinasi hijau. Review & media di `docs/epics/EPIC/langkah-d*`.
+
 ### 2026-12-14 · LANGKAH C (`/history`): peta 7×24 matte 61fps, tooltip slot terdedikasi, `5+7` pola+arsip, `skala-jam` di judul
 - **Keputusan**:
   1. **Satu `IntersectionObserver` & sel peta matte (`HistoryClient.tsx`)**: mengganti 168 `whileInView` observer & 168 animasi `.cell-sheen` pada peta 7×24 menjadi 1 observer tunggal + warna panggung matte (`bg-stage-*` + pembeda bentuk `◆`/`—`), menaikkan kinerja CPU 4× dari `22,8 fps` → **`61,2 fps`** sekaligus aman di jsdom.

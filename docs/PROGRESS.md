@@ -7,7 +7,7 @@ Diperbarui di akhir setiap sesi kerja (manusia atau AI). Urutan: status ringkas 
 - **Fase**: Backend (F0–F11 + penguatan guard non-medis AI), aset & kalibrasi MediaPipe (`origin/mediapipe` digabung ke `fe/auto-malam`), rencana kafein harian (`caffeinePlan.ts`), serta Frontend `DESIGN.md` v2 + revisi bentuk tegas 4px (LANGKAH A `e61089f`, LANGKAH B `27551ce`, LANGKAH C `4aa64d1`) selesai dan terverifikasi.
 - **Next step**: (1) Lanjut LANGKAH D (`/settings`, `/auth`, `/privacy`, `404`) lalu LANGKAH E (`/admin`) setelah konfirmasi pemilik; (2) uji kamera & mikrofon live (aset MediaPipe di `public/mediapipe/` sudah tersedia) beserta kalibrasi `?debug=1`; (3) jalankan uji manual BACKEND.md 15 & demo juri README 12.2 untuk mencentang checklist FR.
 - **Tugas BE kecil yang tertunda**: Selesai (`POST /api/auth/demo` mereset sandi & `full_name` juri via `auth.admin.updateUserById`; `middleware.ts` mengalihkan `/` → `/hari-ini` 307 jika cookie `cd_seen=1` tanpa `?tentang=1`; guard non-medis `MEDICAL_CLAIM_DETECTED` aktif di semua endpoint AI).
-- **UI**: Branch `fe/auto-malam`: **LANGKAH A** (`e61089f`), **LANGKAH B (`/recovery`)** (`27551ce`), dan **LANGKAH C (`/history`)** (`4aa64d1`) selesai G0–G4 dalam 2 putaran; `origin/mediapipe` (`6adfd88`) sudah digabung bersih. Menunggu `"lanjut"` untuk LANGKAH D (`/settings`, `/auth`, `/privacy`, `404`).
+- **UI**: Branch `fe/auto-malam`: **LANGKAH A** (`e61089f`), **LANGKAH B (`/recovery`)** (`27551ce`), **LANGKAH C (`/history`)** (`4aa64d1`), dan **LANGKAH D (`/settings`, `/auth`, `/privacy`, `404`)** selesai G0–G4 dalam 2 putaran; `origin/mediapipe` (`6adfd88`) sudah digabung bersih. Tersisa LANGKAH E (`/admin`).
 - **UI kode (dari review 14 Des)**: selesai — grid titik (`--dot`, `--color-dot`, `.hero-band-dots`) dihapus bersih di seluruh `src/**` (`0` referensi tersisa); pita hero memakai `band` polos.
 - **Blocker**: –
 
@@ -51,6 +51,16 @@ Diperbarui di akhir setiap sesi kerja (manusia atau AI). Urutan: status ringkas 
 - [ ] FR-18 Dikte Suara Â· [ ] FR-34 Ekspor PDF Â· [ ] FR-35 Tema Adaptif (token gelap + `theme-init.js` + `/settings` siap) Â· [ ] FR-36 Notifikasi (sakelar `/settings` bila didukung) Â· [ ] FR-40 Audit Log & Users (API + `/admin` siap) Â· [ ] FR-44 PWA
 
 ## Log harian
+
+### 2026-12-15 (H3) — LANGKAH D: Epic `/settings`, `/auth`, `/privacy`, `404` (bentuk tegas 4px, vektor ruang sepi, live preview) — G0–G4 (2 putaran)
+- **Dikerjakan**:
+  - **`/settings`** (`SettingsClient.tsx`): komposisi baru **8+4** — seluruh form di kiri, pratinjau panggung `Stage` **sticky kanan** dengan sel `transition-colors` 200ms + angka `RollingNumber` (energi saat tidur & kesiapan tidur) yang menghitung ulang `simulate()` asli saat kronotipe/sensitivitas/target tidur berubah (terverifikasi CDP: 20% → 22% saat token diubah); popover & tombol tema ke `4px`; nomor indeks `01–04` dihapus; toast mikro penggantian token dihapus; catatan profil berubah memakai `AnimatePresence`.
+  - **`/auth`** (`AuthClient.tsx`): nomor indeks `01–03` dihapus; `<AccentVector variant="sel-terurai" />` di ruang sepi kanan atas lanskap; semua input & ikon mata `4px`; error validasi dibungkus `AnimatePresence` (height auto) tepat di bawah kolom input; tab `Masuk | Daftar` tetap meluncur (`layoutId` + `SPRING_SNAP`); tombol "Masuk sebagai juri" (FR-04) utuh.
+  - **`/privacy`** (`page.tsx`): `max-w-[1200px]` dengan `SensorFlowStage` dipakai ulang dari landing (satu versi, terus bergerak, jeda offscreen/reduced); vektor `jejak-bit` di ruang sepi samping judul; tabel data dibungkus wadah `4px`; eyebrow "Transparansi data" dihapus.
+  - **`404`** (`not-found.tsx`): tokoh `Malu` dinaikkan ke **112px** (DESIGN 8.3) + `AccentVector sel-terurai` + tombol sekunder "Ke halaman awal".
+  - **`AccountPanel.tsx`**: radius sisa `10px`/`8px` → `4px`, checkbox `3px`; seluruh fungsi 8.6.1 (edit nama optimistis, ubah sandi, `demo_admin` 0 input, sinkron, keluar) tak tersentuh logikanya.
+- **Verifikasi**: `npx tsc --noEmit` (0 error), `npx vitest run` (**141/141 lulus**), `npm run lint` (0 error/warning), `npm run build` (23/23 rute), audit statis (`HEX=0`, `DHTML=0`), Chrome CDP Putaran 2 (8 kombinasi halaman×viewport×tema: `consoleErrors: []`, `minFont: 14`, overflow `0` di 1440/375, vektor `sel-terurai`/`jejak-bit` sesuai peta 4.9, tokoh `0` kecuali 404 `1`, interaksi live pratinjau 20%→22%). Brief, review, & media (~0,7 MB, 9 screenshot) di `docs/epics/EPIC/langkah-d*`.
+- **Next step**: BERHENTI untuk review pemilik atas LANGKAH D sebelum lanjut ke LANGKAH E (`/admin`).
 
 ### 2026-12-14 (H2) — Merge `origin/mediapipe` (`6adfd88`) ke `fe/auto-malam`: aset MediaPipe lokal, kalibrasi kamera, guard non-medis AI, & rencana kafein harian
 - **Dikerjakan**: Menggabungkan commit rekan tim `origin/mediapipe` (`6adfd88`) ke `fe/auto-malam` tanpa kehilangan hasil LANGKAH A/B/C:

@@ -422,7 +422,7 @@ export function AccountPanel() {
                   cancelEditName();
                 }
               }}
-              className="h-12 flex-1 rounded-[10px] border border-border bg-surface px-3 text-[15px] text-ink"
+              className="h-12 flex-1 rounded-[4px] border border-border bg-surface px-3 text-[15px] text-ink"
             />
           </div>
 
@@ -666,14 +666,14 @@ export function AccountPanel() {
                 value={currentPw}
                 onChange={(e) => setCurrentPw(e.target.value)}
                 aria-describedby={pwErrors.currentPassword ? "err-pw-cur" : undefined}
-                className="h-12 w-full rounded-[10px] border border-border bg-surface pl-3 pr-12 text-[15px] text-ink"
+                className="h-12 w-full rounded-[4px] border border-border bg-surface pl-3 pr-12 text-[15px] text-ink"
               />
               <button
                 type="button"
                 aria-label={showCurrentPw ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
                 aria-pressed={showCurrentPw}
                 onClick={() => setShowCurrentPw((v) => !v)}
-                className="absolute right-1.5 top-1/2 -translate-y-1/2 w-10 h-10 inline-flex items-center justify-center rounded-[8px] text-ink-2 hover:text-ink cursor-pointer"
+                className="absolute right-1.5 top-1/2 -translate-y-1/2 w-10 h-10 inline-flex items-center justify-center rounded-[4px] text-ink-2 hover:text-ink cursor-pointer"
               >
                 {showCurrentPw ? (
                   <EyeOff className="w-5 h-5" strokeWidth={1.75} aria-hidden="true" />
@@ -703,14 +703,14 @@ export function AccountPanel() {
                 value={newPw}
                 onChange={(e) => setNewPw(e.target.value)}
                 aria-describedby={pwErrors.newPassword ? "err-pw-new" : "pw-rules"}
-                className="h-12 w-full rounded-[10px] border border-border bg-surface pl-3 pr-12 text-[15px] text-ink"
+                className="h-12 w-full rounded-[4px] border border-border bg-surface pl-3 pr-12 text-[15px] text-ink"
               />
               <button
                 type="button"
                 aria-label={showNewPw ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
                 aria-pressed={showNewPw}
                 onClick={() => setShowNewPw((v) => !v)}
-                className="absolute right-1.5 top-1/2 -translate-y-1/2 w-10 h-10 inline-flex items-center justify-center rounded-[8px] text-ink-2 hover:text-ink cursor-pointer"
+                className="absolute right-1.5 top-1/2 -translate-y-1/2 w-10 h-10 inline-flex items-center justify-center rounded-[4px] text-ink-2 hover:text-ink cursor-pointer"
               >
                 {showNewPw ? (
                   <EyeOff className="w-5 h-5" strokeWidth={1.75} aria-hidden="true" />
@@ -766,14 +766,14 @@ export function AccountPanel() {
                 value={confirmPw}
                 onChange={(e) => setConfirmPw(e.target.value)}
                 aria-describedby={pwErrors.confirmPassword ? "err-pw-conf" : undefined}
-                className="h-12 w-full rounded-[10px] border border-border bg-surface pl-3 pr-12 text-[15px] text-ink"
+                className="h-12 w-full rounded-[4px] border border-border bg-surface pl-3 pr-12 text-[15px] text-ink"
               />
               <button
                 type="button"
                 aria-label={showConfirmPw ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
                 aria-pressed={showConfirmPw}
                 onClick={() => setShowConfirmPw((v) => !v)}
-                className="absolute right-1.5 top-1/2 -translate-y-1/2 w-10 h-10 inline-flex items-center justify-center rounded-[8px] text-ink-2 hover:text-ink cursor-pointer"
+                className="absolute right-1.5 top-1/2 -translate-y-1/2 w-10 h-10 inline-flex items-center justify-center rounded-[4px] text-ink-2 hover:text-ink cursor-pointer"
               >
                 {showConfirmPw ? (
                   <EyeOff className="w-5 h-5" strokeWidth={1.75} aria-hidden="true" />
@@ -794,7 +794,7 @@ export function AccountPanel() {
               type="checkbox"
               checked={signOutOthers}
               onChange={(e) => setSignOutOthers(e.target.checked)}
-              className="w-[22px] h-[22px] rounded-[6px] accent-ink"
+              className="w-[22px] h-[22px] rounded-[3px] accent-ink"
             />
             <span>Keluarkan akun ini dari perangkat lain</span>
           </label>

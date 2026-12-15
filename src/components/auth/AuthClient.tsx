@@ -5,6 +5,7 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
+import { AccentVector } from "@/components/ui/AccentVector";
 import { Button } from "@/components/ui/Button";
 import { LandscapeBackdrop } from "@/components/ui/LandscapeBackdrop";
 import { Panel } from "@/components/ui/Panel";
@@ -252,33 +253,21 @@ export function AuthClient() {
             </div>
 
             <ul className="relative z-10 flex flex-col gap-3 text-[15px] text-ink leading-[1.55] pb-16 lg:pb-24">
-              <li className="flex items-baseline gap-3">
-                <span className="mono-slashed text-[14px] text-ink-2 shrink-0">
-                  01
-                </span>
-                <span>
-                  Catatan tamu di perangkat ini langsung digabung saat kamu
-                  masuk.
-                </span>
+              <li>
+                Catatan tamu di perangkat ini langsung digabung saat kamu masuk.
               </li>
-              <li className="flex items-baseline gap-3">
-                <span className="mono-slashed text-[14px] text-ink-2 shrink-0">
-                  02
-                </span>
-                <span>
-                  Video kamera dan suara mikrofon tetap hanya di browser, tidak
-                  pernah diunggah.
-                </span>
+              <li>
+                Video kamera dan suara mikrofon tetap hanya di browser, tidak
+                pernah diunggah.
               </li>
-              <li className="flex items-baseline gap-3">
-                <span className="mono-slashed text-[14px] text-ink-2 shrink-0">
-                  03
-                </span>
-                <span>
-                  Hapus seluruh data akun kapan saja dari halaman Pengaturan.
-                </span>
+              <li>
+                Hapus seluruh data akun kapan saja dari halaman Pengaturan.
               </li>
             </ul>
+
+            <div className="absolute right-5 top-5 hidden sm:block w-[200px] opacity-90">
+              <AccentVector variant="sel-terurai" />
+            </div>
 
             <LandscapeBackdrop position="absolute" />
           </div>
@@ -331,7 +320,7 @@ export function AuthClient() {
                             maxLength={24}
                             value={fullName}
                             onChange={(e) => setFullName(e.target.value)}
-                            className="h-12 rounded-[12px] border border-border bg-surface px-3.5 text-[15px] text-ink"
+                            className="h-12 rounded-[4px] border border-border bg-surface px-3.5 text-[15px] text-ink"
                           />
                         </div>
                       </motion.div>
@@ -353,7 +342,7 @@ export function AuthClient() {
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="nama@contoh.com"
-                      className="h-12 rounded-[12px] border border-border bg-surface px-3.5 text-[15px] text-ink"
+                      className="h-12 rounded-[4px] border border-border bg-surface px-3.5 text-[15px] text-ink"
                     />
                   </div>
 
@@ -374,7 +363,7 @@ export function AuthClient() {
                         }
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
-                        className="h-12 w-full rounded-[12px] border border-border bg-surface pl-3.5 pr-12 text-[15px] text-ink"
+                        className="h-12 w-full rounded-[4px] border border-border bg-surface pl-3.5 pr-12 text-[15px] text-ink"
                       />
                       <button
                         type="button"
@@ -385,7 +374,7 @@ export function AuthClient() {
                         }
                         aria-pressed={showPassword}
                         onClick={() => setShowPassword((v) => !v)}
-                        className="absolute right-1.5 top-1/2 -translate-y-1/2 w-10 h-10 inline-flex items-center justify-center rounded-[8px] text-ink-2 hover:text-ink cursor-pointer"
+                        className="absolute right-1.5 top-1/2 -translate-y-1/2 w-10 h-10 inline-flex items-center justify-center rounded-[4px] text-ink-2 hover:text-ink cursor-pointer"
                       >
                         {showPassword ? (
                           <EyeOff
@@ -406,16 +395,31 @@ export function AuthClient() {
                     </div>
                   </div>
 
-                  {errorMsg ? (
-                    <p
-                      ref={errorRef}
-                      tabIndex={-1}
-                      role="alert"
-                      className="text-[14px] text-accent-text"
-                    >
-                      {errorMsg}
-                    </p>
-                  ) : null}
+                  <AnimatePresence initial={false}>
+                    {errorMsg ? (
+                      <motion.p
+                        key="auth-error"
+                        ref={errorRef}
+                        tabIndex={-1}
+                        role="alert"
+                        initial={
+                          reduced ? false : { opacity: 0, height: 0 }
+                        }
+                        animate={{ opacity: 1, height: "auto" }}
+                        exit={
+                          reduced ? undefined : { opacity: 0, height: 0 }
+                        }
+                        transition={
+                          reduced
+                            ? { duration: 0.01 }
+                            : { duration: 0.2, ease: EASE_OUT }
+                        }
+                        className="overflow-hidden text-[14px] text-accent-text"
+                      >
+                        {errorMsg}
+                      </motion.p>
+                    ) : null}
+                  </AnimatePresence>
 
                   <Button
                     type="submit"

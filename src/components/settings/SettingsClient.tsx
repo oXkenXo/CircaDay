@@ -1,5 +1,10 @@
 "use client";
 
+import {
+  AnimatePresence,
+  motion,
+  useReducedMotion,
+} from "motion/react";
 import * as Popover from "@radix-ui/react-popover";
 import * as Switch from "@radix-ui/react-switch";
 import Link from "next/link";
@@ -16,6 +21,7 @@ import { Slider } from "@/components/ui/Slider";
 import { Stage } from "@/components/ui/Stage";
 import { ValueToken } from "@/components/ui/ValueToken";
 import { DEFAULT_SCENARIOS } from "@/lib/cms/fallback";
+import { EASE_OUT } from "@/lib/motion";
 import {
   type CaffeineSensitivity,
   type Chronotype,
@@ -64,6 +70,7 @@ type OpenProfileToken = "chrono" | "sens" | "sleep" | null;
  */
 export function SettingsClient() {
   const router = useRouter();
+  const reduced = useReducedMotion();
   const profile = useProfileStore();
   const resetAllLogs = useDayStore((s) => s.resetAllLogs);
   const resetAllTasks = useTaskStore((s) => s.resetAllTasks);
@@ -98,6 +105,19 @@ export function SettingsClient() {
     profile.caffeineSensitivity,
     profile.targetSleepHours,
   ]);
+
+  // Catatan "profil sudah berubah" muncul setelah pengguna mengubah nilai pertama kali
+  const [hasPreviewChanged, setHasPreviewChanged] = useState(false);
+  const changedNow =
+    profile.chronotype !== "normal" ||
+    profile.caffeineSensitivity !== "normal" ||
+    profile.targetSleepHours !== 8;
+  const changedKey = changedNow ? "yes" : "no";
+  const [seenChangeKey, setSeenChangeKey] = useState(changedKey);
+  if (changedKey !== seenChangeKey) {
+    setSeenChangeKey(changedKey);
+    if (!hasPreviewChanged) setHasPreviewChanged(true);
+  }
 
   const handleThemeChange = (
     next: ThemePreference,
@@ -177,86 +197,46 @@ export function SettingsClient() {
           Pengaturan{" "}
           <span className="font-normal text-ink-2">profil &amp; privasi</span>
         </h1>
-        <p className="text-[15px] text-ink-2">
-          Halaman ini untuk mengatur profilmu, tampilan, dan kontrol data.
-        </p>
         <p className="text-[16px] text-ink-2 max-w-[56ch]">
           Semua perubahan profil dan tampilan tersimpan otomatis di perangkatmu.
+          Ubah profil di bawah dan lihat pratinjau baterai di panel gelap ikut
+          menghitung ulang.
         </p>
       </div>
 
-      {/* Mobile: daftar lompat horizontal */}
-      <nav
-        aria-label="Navigasi bagian pengaturan"
-        className="lg:hidden mb-6 -mx-4 px-4 overflow-x-auto scroll-quiet"
-      >
-        <div className="inline-flex items-center gap-1 border-b border-border min-w-full">
-          {JUMP_ITEMS.map((item) => (
-            <a
-              key={item.id}
-              href={`#${item.id}`}
-              onClick={() => setActiveNav(item.id)}
-              className={`px-3 py-2.5 text-[14px] whitespace-nowrap no-underline border-b-2 transition-colors ${
-                activeNav === item.id
-                  ? "border-ink text-ink font-medium"
-                  : "border-transparent text-ink-2 hover:text-ink"
-              }`}
-            >
-              {item.label}
-            </a>
-          ))}
-        </div>
-      </nav>
-
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        {/* Kiri 3/12: daftar lompat sticky desktop (garis kiri 2px ink pada tautan) */}
-        <aside className="hidden lg:block lg:col-span-3 sticky top-24">
+        {/* Kiri 8/12: seluruh form pengaturan */}
+        <div className="lg:col-span-8 flex flex-col gap-8 min-w-0">
+          {/* Mobile: daftar lompat horizontal */}
           <nav
-            aria-label="Daftar loncat pengaturan"
-            className="flex flex-col gap-1 border-l border-border"
+            aria-label="Navigasi bagian pengaturan"
+            className="lg:hidden -mx-4 px-4 overflow-x-auto scroll-quiet"
           >
-            {JUMP_ITEMS.map((item) => {
-              const active = activeNav === item.id;
-              return (
+            <div className="inline-flex items-center gap-1 border-b border-border min-w-full">
+              {JUMP_ITEMS.map((item) => (
                 <a
                   key={item.id}
                   href={`#${item.id}`}
                   onClick={() => setActiveNav(item.id)}
-                  className={`-ml-px pl-4 py-2 text-[15px] no-underline border-l-2 transition-colors ${
-                    active
+                  className={`px-3 py-2.5 text-[14px] whitespace-nowrap no-underline border-b-2 transition-colors ${
+                    activeNav === item.id
                       ? "border-ink text-ink font-medium"
                       : "border-transparent text-ink-2 hover:text-ink"
                   }`}
                 >
                   {item.label}
                 </a>
-              );
-            })}
+              ))}
+            </div>
           </nav>
-        </aside>
 
-        {/* Kanan 9/12: panel-panel pengaturan */}
-        <div className="lg:col-span-9 flex flex-col gap-8">
-          {/* 1. BINTANG: Kalimat profil (kiri) + Pratinjau panggung live (kanan) */}
-          <section
-            id="profil-tubuh"
-            aria-labelledby="h-profil"
-            className="scroll-mt-24 grid grid-cols-1 xl:grid-cols-12 gap-6 items-stretch"
-          >
-            <div className="xl:col-span-7 flex flex-col">
-              <Panel className="flex-1 flex flex-col justify-between gap-5">
-                <div className="flex flex-col gap-4">
-                  <div className="flex items-baseline gap-2.5">
-                    <span className="mono-slashed text-[14px] text-ink-2">
-                      01
-                    </span>
-                    <h2 id="h-profil" className="text-section-title text-ink">
-                      Profil tubuh{" "}
-                      <span className="font-normal text-ink-2">
-                        ketuk untuk ubah
-                      </span>
-                    </h2>
-                  </div>
+          {/* 1. BINTANG: Kalimat profil interaktif (live di pratinjau kanan) */}
+          <section id="profil-tubuh" aria-labelledby="h-profil" className="scroll-mt-24">
+            <Panel className="flex flex-col gap-5">
+              <h2 id="h-profil" className="text-section-title text-ink">
+                Profil tubuh{" "}
+                <span className="font-normal text-ink-2">ketuk untuk ubah</span>
+              </h2>
 
                   {/* Kalimat profil interaktif (FRONTEND 8.6 & DESIGN 12) */}
                   <p className="text-[18px] sm:text-[20px] leading-[1.85] text-ink">
@@ -275,7 +255,7 @@ export function SettingsClient() {
                           <Popover.Content
                             align="start"
                             sideOffset={8}
-                            className="z-50 w-[300px] rounded-[12px] bg-surface border border-border shadow-float p-4 flex flex-col gap-3"
+                            className="z-50 w-[300px] rounded-[4px] bg-surface border border-border shadow-float p-4 flex flex-col gap-3"
                           >
                             <span className="text-[14px] font-medium text-ink">
                               Tipe ritme harian
@@ -285,7 +265,6 @@ export function SettingsClient() {
                               value={profile.chronotype}
                               onChange={(v) => {
                                 profile.updateProfile({ chronotype: v });
-                                showToast("Tipe ritme diperbarui.");
                               }}
                               options={[
                                 { value: "morning", label: "Pagi" },
@@ -316,7 +295,7 @@ export function SettingsClient() {
                           <Popover.Content
                             align="start"
                             sideOffset={8}
-                            className="z-50 w-[300px] rounded-[12px] bg-surface border border-border shadow-float p-4 flex flex-col gap-3"
+                            className="z-50 w-[300px] rounded-[4px] bg-surface border border-border shadow-float p-4 flex flex-col gap-3"
                           >
                             <span className="text-[14px] font-medium text-ink">
                               Sensitivitas kafein
@@ -328,7 +307,6 @@ export function SettingsClient() {
                                 profile.updateProfile({
                                   caffeineSensitivity: v,
                                 });
-                                showToast("Sensitivitas kafein diperbarui.");
                               }}
                               options={[
                                 { value: "rendah", label: "Rendah" },
@@ -364,7 +342,7 @@ export function SettingsClient() {
                           <Popover.Content
                             align="start"
                             sideOffset={8}
-                            className="z-50 w-[300px] rounded-[12px] bg-surface border border-border shadow-float p-4 flex flex-col gap-3"
+                            className="z-50 w-[300px] rounded-[4px] bg-surface border border-border shadow-float p-4 flex flex-col gap-3"
                           >
                             <Slider
                               id="set-target-sleep"
@@ -386,85 +364,12 @@ export function SettingsClient() {
                       .
                     </span>
                   </p>
-                </div>
 
                 <p className="text-[14px] text-ink-2 pt-3 border-t border-border">
                   Tersimpan otomatis. Ubah salah satu nilai untuk melihat
-                  pergeseran kurva pada pratinjau hari yang sama.
+                  pergeseran kurva pada pratinjau baterai.
                 </p>
-              </Panel>
-            </div>
-
-            {/* Pratinjau panggung live (5 kolom XL) */}
-            <div className="xl:col-span-5 flex flex-col">
-              <Stage
-                ariaLabel="Pratinjau baterai untuk profil tubuhmu"
-                className="flex-1 flex flex-col justify-between gap-4 !p-5 sm:!p-6"
-              >
-                <div className="flex flex-col gap-1">
-                  <span className="text-[14px] text-on-stage-2">
-                    Pratinjau hari yang sama
-                  </span>
-                  <div className="flex items-baseline gap-2.5 tabular">
-                    <span className="font-display font-bold text-[44px] leading-none text-on-stage">
-                      <RollingNumber
-                        value={String(Math.round(previewSim.energyAtBed))}
-                        unit="%"
-                      />
-                    </span>
-                    <span className="text-[15px] text-on-stage-2">
-                      saat tidur
-                    </span>
-                  </div>
-                </div>
-
-                <div
-                  role="img"
-                  aria-label={`Pratinjau 24 jam, energi saat tidur ${Math.round(previewSim.energyAtBed)}%`}
-                  className="flex items-center gap-1"
-                >
-                  <div className="flex-1 h-11 rounded-[10px] bg-stage-well border border-stage-line p-1.5 flex gap-[2px]">
-                    {previewSim.rows.map((r) => {
-                      const cls =
-                        r.phase === "sleep"
-                          ? "cell-sleep-hatch"
-                          : r.zone === "Puncak"
-                            ? "bg-stage-segar cell-sheen"
-                            : r.zone === "Stabil"
-                              ? "bg-stage-cukup cell-sheen"
-                              : r.zone === "Rendah"
-                                ? "bg-stage-lelah cell-sheen"
-                                : "bg-accent cell-sheen";
-                      return (
-                        <span
-                          key={r.h}
-                          className={`relative overflow-hidden flex-1 h-full rounded-[3px] ${cls}`}
-                        />
-                      );
-                    })}
-                  </div>
-                  <span
-                    aria-hidden="true"
-                    className="w-1 h-4 rounded-r-[2px] bg-on-stage-2/80 shrink-0"
-                  />
-                </div>
-
-                <dl className="grid grid-cols-2 gap-3 pt-2 border-t border-stage-line text-[14px] tabular">
-                  <div>
-                    <dt className="text-on-stage-2">Batas kopi</dt>
-                    <dd className="text-[16px] font-medium text-on-stage">
-                      {formatHour(previewSim.caffeineCutoff)}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="text-on-stage-2">Kesiapan tidur</dt>
-                    <dd className="text-[16px] font-medium text-on-stage">
-                      {Math.round(previewSim.sleepReadiness)}
-                    </dd>
-                  </div>
-                </dl>
-              </Stage>
-            </div>
+            </Panel>
           </section>
 
           <hr className="border-t border-border" />
@@ -473,14 +378,9 @@ export function SettingsClient() {
           <div className="flex flex-col gap-6">
             <Panel id="ai-privasi" className="scroll-mt-24">
               <div className="flex flex-col gap-4">
-                <div className="flex items-baseline gap-2.5">
-                  <span className="mono-slashed text-[14px] text-ink-2">
-                    02
-                  </span>
-                  <h2 className="text-section-title text-ink">
-                    AI dan <span className="font-normal text-ink-2">privasi</span>
-                  </h2>
-                </div>
+                <h2 className="text-section-title text-ink">
+                  AI dan <span className="font-normal text-ink-2">privasi</span>
+                </h2>
 
                 <div className="flex items-start justify-between gap-4">
                   <div className="flex flex-col gap-1">
@@ -525,14 +425,9 @@ export function SettingsClient() {
             {/* 3. Tampilan / Tema malam (FR-35 + GPU Radial View Transition) */}
             <Panel id="tampilan" className="scroll-mt-24">
               <div className="flex flex-col gap-4">
-                <div className="flex items-baseline gap-2.5">
-                  <span className="mono-slashed text-[14px] text-ink-2">
-                    03
-                  </span>
-                  <h2 className="text-section-title text-ink">
-                    Tampilan <span className="font-normal text-ink-2">tema</span>
-                  </h2>
-                </div>
+                <h2 className="text-section-title text-ink">
+                  Tampilan <span className="font-normal text-ink-2">tema</span>
+                </h2>
 
                 <fieldset className="flex flex-col gap-2">
                   <legend className="text-[15px] font-medium text-ink">
@@ -551,7 +446,7 @@ export function SettingsClient() {
                         type="button"
                         aria-pressed={profile.theme === opt.value}
                         onClick={(e) => handleThemeChange(opt.value, e)}
-                        className={`min-h-12 px-3 rounded-[12px] border text-[14px] cursor-pointer btn-press transition-colors ${
+                        className={`min-h-12 px-3 rounded-[4px] border text-[14px] cursor-pointer btn-press transition-colors ${
                           profile.theme === opt.value
                             ? "bg-ink text-on-ink border-ink font-medium"
                             : "bg-surface text-ink border-border hover:border-ink-2"
@@ -569,12 +464,7 @@ export function SettingsClient() {
             {supportsNotification ? (
               <Panel id="pengingat" className="scroll-mt-24">
                 <div className="flex flex-col gap-4">
-                  <div className="flex items-baseline gap-2.5">
-                    <span className="mono-slashed text-[14px] text-ink-2">
-                      04
-                    </span>
-                    <h2 className="text-section-title text-ink">Pengingat</h2>
-                  </div>
+                  <h2 className="text-section-title text-ink">Pengingat</h2>
                   <div className="flex items-start justify-between gap-4">
                     <div className="flex flex-col gap-1">
                       <label
@@ -630,13 +520,106 @@ export function SettingsClient() {
                     ? "Menghapus seluruh riwayat, daftar tugas, profil, dan akunmu secara permanen dari server maupun perangkat ini."
                     : "Menghapus seluruh riwayat check-in, kafein, tugas, dan pengaturan dari browser ini."}
                 </p>
-                <Button variant="danger" onClick={() => setDeleteOpen(true)}>
+                <Button
+                  variant="danger"
+                  onClick={() => setDeleteOpen(true)}
+                  className="!rounded-[4px]"
+                >
                   Hapus semua data
                 </Button>
               </Panel>
             </div>
           </div>
         </div>
+
+        {/* Kanan 4/12: pratinjau panggung live sticky */}
+        <aside className="lg:col-span-4 lg:sticky lg:top-24">
+          <Stage
+            ariaLabel="Pratinjau baterai untuk profil tubuhmu"
+            className="flex flex-col justify-between gap-5 !p-5 sm:!p-6"
+          >
+            <div className="flex flex-col gap-1">
+              <span className="text-[14px] text-on-stage-2">
+                Pratinjau hari yang sama
+              </span>
+              <div className="flex items-baseline gap-2.5 tabular">
+                <span className="font-display font-bold text-[44px] leading-none text-on-stage">
+                  <RollingNumber
+                    value={String(Math.round(previewSim.energyAtBed))}
+                    unit="%"
+                  />
+                </span>
+                <span className="text-[15px] text-on-stage-2">saat tidur</span>
+              </div>
+            </div>
+
+            <div
+              role="img"
+              aria-label={`Pratinjau 24 jam, energi saat tidur ${Math.round(previewSim.energyAtBed)}%`}
+              className="flex items-center gap-1"
+            >
+              <div className="flex-1 h-14 rounded-[4px] bg-stage-well border border-stage-line p-1.5 flex gap-[2px]">
+                {previewSim.rows.map((r) => {
+                  const cls =
+                    r.phase === "sleep"
+                      ? "cell-sleep-hatch"
+                      : r.zone === "Puncak"
+                        ? "bg-stage-segar cell-sheen"
+                        : r.zone === "Stabil"
+                          ? "bg-stage-cukup cell-sheen"
+                          : r.zone === "Rendah"
+                            ? "bg-stage-lelah cell-sheen"
+                            : "bg-accent cell-sheen";
+                  return (
+                    <span
+                      key={r.h}
+                      className={`relative overflow-hidden flex-1 h-full rounded-[2px] transition-colors duration-200 ${cls}`}
+                    />
+                  );
+                })}
+              </div>
+              <span
+                aria-hidden="true"
+                className="w-1.5 h-6 rounded-r-[2px] bg-on-stage-2/80 shrink-0"
+              />
+            </div>
+
+            <dl className="grid grid-cols-2 gap-3 pt-3 border-t border-stage-line text-[14px] tabular">
+              <div>
+                <dt className="text-on-stage-2">Batas kopi</dt>
+                <dd className="text-[16px] font-medium text-on-stage">
+                  {formatHour(previewSim.caffeineCutoff)}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-on-stage-2">Kesiapan tidur</dt>
+                <dd className="text-[16px] font-medium text-on-stage">
+                  <RollingNumber
+                    value={String(Math.round(previewSim.sleepReadiness))}
+                  />
+                </dd>
+              </div>
+            </dl>
+
+            <AnimatePresence initial={false}>
+              {hasPreviewChanged ? (
+                <motion.p
+                  key="preview-note"
+                  initial={reduced ? false : { opacity: 0, height: 0 }}
+                  animate={{ opacity: 1, height: "auto" }}
+                  exit={reduced ? undefined : { opacity: 0, height: 0 }}
+                  transition={
+                    reduced ? { duration: 0.01 } : { duration: 0.24, ease: EASE_OUT }
+                  }
+                  className="overflow-hidden text-[14px] text-on-stage-2 leading-[1.5] border-t border-stage-line pt-3"
+                >
+                  Perubahan profil sudah ikut dihitung di halaman Hari ini —
+                  pratinjau ini memakai hari contoh dengan profil barumu.
+                </motion.p>
+              ) : null}
+            </AnimatePresence>
+          </Stage>
+        </aside>
       </div>
 
       {/* Dialog konfirmasi hapus data */}
@@ -670,7 +653,7 @@ export function SettingsClient() {
                   setDeleteError(null);
                 }}
                 placeholder="HAPUS"
-                className="h-12 rounded-[12px] border border-border bg-surface px-3.5 text-[15px] text-ink"
+                className="h-12 rounded-[4px] border border-border bg-surface px-3.5 text-[15px] text-ink"
               />
             </div>
           ) : (
