@@ -179,7 +179,10 @@ export function AuthClient() {
           fullName: cleanName,
           role: "user",
         });
-        await syncLocalGuestData();
+        // Akun baru selalu mulai kosong: data tamu/contoh di browser ini tidak ikut terbawa.
+        useDayStore.getState().resetAllLogs();
+        useTaskStore.getState().resetAllTasks();
+        useStatusStore.getState().setDemoMode(false);
         useTourStore.getState().markNewUser();
         showToast(
           cleanName

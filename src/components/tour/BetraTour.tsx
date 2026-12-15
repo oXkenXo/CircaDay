@@ -5,7 +5,7 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Character, type CharacterExpression } from "@/components/battery/Character";
 import type { Zone } from "@/lib/engine/engine";
-import { EASE_OUT, SPRING_BOUNCY, SPRING_SOFT } from "@/lib/motion";
+import { EASE_OUT, SPRING_BOUNCY } from "@/lib/motion";
 import { useTourStore } from "@/lib/stores/tourStore";
 
 interface TourStep {
@@ -140,16 +140,36 @@ export function BetraTour() {
     }
   }, [active]);
 
-  // Gulir target ke tengah lalu ukur; kunci gulir selama tur.
+  // Gulir target ke tengah (instan agar tidak berebut dengan sorotan), lalu ikuti posisinya tiap frame.
+  // Sorotan hanya meluncur saat pindah langkah; setelah mapan ia menempel tepat di target (tanpa goyang).
+  const [settled, setSettled] = useState(false);
   useEffect(() => {
     if (!active) return;
     const el = findVisible(TOUR_STEPS[index].target);
-    el?.scrollIntoView({ block: "center", behavior: reduced ? "auto" : "smooth" });
-    const t1 = setTimeout(measure, 0);
-    const t2 = setTimeout(measure, 450);
+    el?.scrollIntoView({ block: "center", behavior: "auto" });
+    const t0 = setTimeout(() => setSettled(false), 0);
+    const ts = setTimeout(() => setSettled(true), reduced ? 0 : 520);
+    let raf = 0;
+    let last = "";
+    const tick = () => {
+      const node = findVisible(TOUR_STEPS[index].target);
+      const key = node
+        ? (() => {
+            const r = node.getBoundingClientRect();
+            return `${Math.round(r.left)}|${Math.round(r.top)}|${Math.round(r.width)}|${Math.round(r.height)}`;
+          })()
+        : "none";
+      if (key !== last) {
+        last = key;
+        measure();
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
     return () => {
-      clearTimeout(t1);
-      clearTimeout(t2);
+      clearTimeout(t0);
+      clearTimeout(ts);
+      cancelAnimationFrame(raf);
     };
   }, [active, index, measure, reduced]);
 
@@ -245,7 +265,8 @@ export function BetraTour() {
   const spot = rect
     ? { x: rect.x - PAD, y: rect.y - PAD, w: rect.w + PAD * 2, h: rect.h + PAD * 2 }
     : { x: vp.w / 2, y: vp.h / 2, w: 0, h: 0 };
-  const mv = reduced ? { duration: 0.01 } : SPRING_SOFT;
+  // Meluncur dengan tween halus hanya saat pindah langkah; setelah mapan mengikuti target tanpa jeda.
+  const mv = reduced || settled ? { duration: 0 } : { duration: 0.45, ease: EASE_OUT };
 
   return (
     <div
