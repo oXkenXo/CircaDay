@@ -13,6 +13,9 @@ Diperbarui di akhir setiap sesi kerja (manusia atau AI). Urutan: status ringkas 
 
 ## Checklist FR (centang = lulus kriteria penerimaan README bagian 7)
 
+### Modul 9
+- [x] FR-46 Onboarding 30 Detik — `OnboardingQuestions` + `OnboardingPreviewBattery` di dalam panggung, penyamaran tanpa angka energi (CDP lolos), "belum diisi" + nilai netral di Lihat detail, pita Data contoh di lewati/preset/demo — lulus kriteria README 7 (15 Des)
+
 ### P0
 - [ ] FR-01 Mode Tamu (H1) â€” Zustand persist + landing `/` + simulator `/hari-ini` + HTTP 200 siap, belum diuji manual di browser
 - [ ] FR-02 Registrasi & Login (H3) â€” client Supabase + `/auth` + edit akun 8.6.1 siap, belum diuji manual dengan Supabase live
@@ -50,6 +53,17 @@ Diperbarui di akhir setiap sesi kerja (manusia atau AI). Urutan: status ringkas 
 ### P2
 - [ ] FR-18 Dikte Suara Â· [ ] FR-34 Ekspor PDF Â· [ ] FR-35 Tema Adaptif (token gelap + `theme-init.js` + `/settings` siap) Â· [ ] FR-36 Notifikasi (sakelar `/settings` bila didukung) Â· [ ] FR-40 Audit Log & Users (API + `/admin` siap) Â· [ ] FR-44 PWA
 
+
+### 2026-12-15 (H3) � PAKET A: FR-46 Onboarding 30 detik (tanpa data karangan, 3 pertanyaan di panggung)
+- **Dikerjakan**:
+  - `TodayClient.tsx`: keadaan kosong kunjungan pertama diganti **onboarding di dalam panggung** (bukan modal) � baterai kosong bergaris putus-putus + panel 3 pertanyaan; `createDefaultDailyLog` tidak lagi mengisi tampilan pertama (kini hanya basis log setelah jawaban; pemakaian di preset contoh tetap, berpita "Data contoh").
+  - Komponen baru `OnboardingQuestions.tsx`: 3 pertanyaan satu per satu meluncur horizontal (`AnimatePresence` �36px arah maju/mundur), indikator **3 bar terisi** (bukan "1/3"), tombol "Lewati, pakai contoh hari".
+  - Komponen baru `OnboardingPreviewBattery.tsx`: 24 sel kosong dashed yang menyala dari jawaban sementara (`simulate()` asli), tanpa angka.
+  - `TodaySentencePanel.tsx` + `ValueToken.tsx`: field yang belum diisi tampil "belum diisi" (dotted ink-2) + catatan nilai netral; mengisi field menghapus tanda.
+  - `DetailSheet.tsx`: prop `neutralNotes` menyebut nilai netral mesin ("durasi layar 6 jam (sedang); HP off 22.00; kondisi pikiran biasa").
+  - Lewati ? contoh hari 1-klik dengan pita "Data contoh � Kosongkan" (jalur preset/demo tidak berubah).
+- **Verifikasi**: `tsc` 0, `vitest` **141/141**, `lint` 0, `build` 23/23; CDP penyamaran 1440 & 375 (`angkaEnergi: 0` sebelum jawab, `selTerisi: 23` + toast setelah, `dataContoh: true` di lewati, overflow 0). Bukti: `docs/epics/EPIC/fr46*`.
+- **Next step**: PAKET B (FR-47 `/cara-kerja` + landing "Kenapa bisa dipercaya" + tombol "Kenapa?") menunggu "lanjut".
 ## Log harian
 
 ### 2026-12-15 (H3) — Spesifikasi Modul 9 ditulis (Claude Code / Opus 5.5)

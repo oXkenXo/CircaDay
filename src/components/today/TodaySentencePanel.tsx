@@ -24,6 +24,8 @@ interface TodaySentencePanelProps {
   log: DailyLogRecord;
   showDefaultHint: boolean;
   embedded?: boolean;
+  /** Field yang belum pernah diisi pengguna (dari onboarding) → tampil "belum diisi" (FR-46). */
+  unfilledFields?: ("screen" | "screenOff" | "mental")[];
   onPatch: (patch: Partial<DailyLogRecord>) => void;
   onJournalChange: (text: string) => void;
   onOpenFullSheet: () => void;
@@ -39,6 +41,7 @@ export function TodaySentencePanel({
   log,
   showDefaultHint,
   embedded = false,
+  unfilledFields = [],
   onPatch,
   onJournalChange,
   onOpenFullSheet,
@@ -48,6 +51,20 @@ export function TodaySentencePanel({
   const [journalOpen, setJournalOpen] = useState(Boolean(log.journal_text));
 
   const sleepRounded = Math.round(log.sleep_hours * 2) / 2;
+  const isUnfilled = (f: "screen" | "screenOff" | "mental") =>
+    unfilledFields.includes(f);
+  const unfilledNote =
+    unfilledFields.length > 0
+      ? `Belum diisi: ${unfilledFields
+          .map((f) =>
+            f === "screen"
+              ? "durasi layar"
+              : f === "screenOff"
+                ? "jam HP off"
+                : "kondisi pikiran",
+          )
+          .join(", ")} — mesin memakai nilai netral sampai kamu mengisinya.`
+      : null;
 
   const content = (
     <div id="kalimat-hari-ini" className="flex flex-col gap-3.5">
@@ -188,9 +205,13 @@ export function TodaySentencePanel({
               onOpenChange={(o) => setOpenToken(o ? "screen" : null)}
             >
               <Popover.Trigger asChild>
-                <ValueToken selected={openToken === "screen"}>
-                  {formatNumberId(log.screen_hours, log.screen_hours % 1 === 0 ? 0 : 1)} jam,{" "}
-                  {SCREEN_INTENSITY_LABEL[log.screen_intensity].toLowerCase()}
+                <ValueToken
+                  selected={openToken === "screen"}
+                  unfilled={isUnfilled("screen")}
+                >
+                  {isUnfilled("screen")
+                    ? "belum diisi"
+                    : `${formatNumberId(log.screen_hours, log.screen_hours % 1 === 0 ? 0 : 1)} jam, ${SCREEN_INTENSITY_LABEL[log.screen_intensity].toLowerCase()}`}
                 </ValueToken>
               </Popover.Trigger>
               <Popover.Portal>
@@ -238,8 +259,13 @@ export function TodaySentencePanel({
               onOpenChange={(o) => setOpenToken(o ? "screenOff" : null)}
             >
               <Popover.Trigger asChild>
-                <ValueToken selected={openToken === "screenOff"}>
-                  {formatHour(log.screen_off_time)}
+                <ValueToken
+                  selected={openToken === "screenOff"}
+                  unfilled={isUnfilled("screenOff")}
+                >
+                  {isUnfilled("screenOff")
+                    ? "belum diisi"
+                    : formatHour(log.screen_off_time)}
                 </ValueToken>
               </Popover.Trigger>
               <Popover.Portal>
@@ -272,8 +298,13 @@ export function TodaySentencePanel({
               onOpenChange={(o) => setOpenToken(o ? "mental" : null)}
             >
               <Popover.Trigger asChild>
-                <ValueToken selected={openToken === "mental"}>
-                  {MENTAL_STATE_LABEL[log.mental_state].toLowerCase()}
+                <ValueToken
+                  selected={openToken === "mental"}
+                  unfilled={isUnfilled("mental")}
+                >
+                  {isUnfilled("mental")
+                    ? "belum diisi"
+                    : MENTAL_STATE_LABEL[log.mental_state].toLowerCase()}
                 </ValueToken>
               </Popover.Trigger>
               <Popover.Portal>
@@ -316,6 +347,22 @@ export function TodaySentencePanel({
             .
           </span>
         </p>
+
+        {/* FR-46: field yang belum diisi ditandai + nilai netral dijelaskan */}
+        <AnimatePresence initial={false}>
+          {unfilledNote ? (
+            <motion.p
+              key="unfilled-note"
+              initial={reduced ? false : { opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: "auto" }}
+              exit={reduced ? undefined : { opacity: 0, height: 0 }}
+              transition={reduced ? { duration: 0.01 } : { duration: 0.2, ease: EASE_OUT }}
+              className="text-[14px] text-ink-2 overflow-hidden"
+            >
+              {unfilledNote}
+            </motion.p>
+          ) : null}
+        </AnimatePresence>
 
         {/* Baris nilai bawaan (hilang halus setelah satu nilai diubah — FRONTEND 8.1 & 9.2) */}
         <AnimatePresence initial={false}>

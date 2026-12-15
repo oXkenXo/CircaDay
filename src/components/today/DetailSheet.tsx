@@ -16,6 +16,8 @@ interface DetailSheetProps {
   result: EngineResult;
   bedTime: number;
   screenOffTime: number;
+  /** FR-46: field yang belum diisi pengguna — mesin memakai nilai netral yang disebut di sini. */
+  neutralNotes?: string[];
 }
 
 export function DetailSheet({
@@ -24,6 +26,7 @@ export function DetailSheet({
   result,
   bedTime,
   screenOffTime,
+  neutralNotes = [],
 }: DetailSheetProps) {
   return (
     <Sheet
@@ -34,6 +37,13 @@ export function DetailSheet({
       maxWidthClass="sm:max-w-[680px]"
     >
       <div className="flex flex-col gap-5">
+        {neutralNotes.length > 0 ? (
+          <p className="text-[14px] text-ink-2 rounded-[4px] bg-band border border-border px-3.5 py-2.5">
+            Nilai netral yang dipakai mesin untuk field yang belum kamu isi:{" "}
+            {neutralNotes.join("; ")}.
+          </p>
+        ) : null}
+
         <dl className="grid grid-cols-2 sm:grid-cols-4 gap-4 pb-4 border-b border-border tabular">
           <div>
             <dt className="text-[14px] text-ink-2">Kesiapan tidur</dt>

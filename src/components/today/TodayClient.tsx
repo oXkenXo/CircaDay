@@ -83,6 +83,11 @@ import { useProfileStore } from "@/lib/stores/profileStore";
 import { useStatusStore } from "@/lib/stores/statusStore";
 import { useTaskStore } from "@/lib/stores/taskStore";
 import { useUiStore } from "@/lib/stores/uiStore";
+import {
+  type OnboardingAnswers,
+  OnboardingQuestions,
+} from "@/components/today/OnboardingQuestions";
+import { OnboardingPreviewBattery } from "@/components/today/OnboardingPreviewBattery";
 
 type MobileZone = "kondisimu" | "lakukan";
 
@@ -176,6 +181,9 @@ export function TodayClient() {
   );
   const [mobileSlideDir, setMobileSlideDir] = useState<1 | -1>(1);
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
+  // FR-46: jawaban onboarding sementara (pratinjau baterai langsung terisi)
+  const [onboardingAnswers, setOnboardingAnswers] =
+    useState<OnboardingAnswers | null>(null);
 
   const triggerActionsUpdatedCue = useCallback(() => {
     setActionsUpdatedCue(true);
@@ -235,7 +243,8 @@ export function TodayClient() {
     [allTasks, today],
   );
 
-  // A3: Kunjungan pertama benar-benar kosong (tanpa data tersimpan, tanpa mode demo, tanpa tugas)
+  // FR-46: Kunjungan pertama benar-benar kosong (tanpa data tersimpan, tanpa mode demo, tanpa tugas)
+  // — tampil onboarding 3 pertanyaan di dalam panggung, bukan nilai karangan.
   const isFirstVisitEmpty =
     hydratedDays &&
     !hasSavedFirstCheckin &&
@@ -489,6 +498,15 @@ export function TodayClient() {
 
   // Simpan optimistis dari Kalimat hari ini + memicu cue "diperbarui" di Lakukan sekarang
   const handleInlinePatch = (patch: Partial<DailyLogRecord>) => {
+    // FR-46: mengisi field yang tertanda "belum diisi" menghapus tandanya
+    if (
+      patch.screen_hours !== undefined ||
+      patch.screen_intensity !== undefined ||
+      patch.screen_off_time !== undefined ||
+      patch.mental_state !== undefined
+    ) {
+      setOnboardingUnfilled(false);
+    }
     const merged: DailyLogRecord = {
       ...baseLog,
       ...patch,
@@ -600,6 +618,53 @@ export function TodayClient() {
     setMobileZoneManual(null);
     initialInsightRanRef.current = false;
     showToast("Data contoh hari ini sudah dikosongkan.");
+  };
+
+  // FR-46: Onboarding 30 detik — jawaban langsung dibangun menjadi log hari ini
+  // FR-46: Jawaban onboarding tidak mencakup layar/HP off/mental → tampil "belum diisi"
+  // sampai pengguna mengisinya (dipicu dari onboarding; hilang setelah nilai diubah).
+  const [onboardingUnfilled, setOnboardingUnfilled] = useState(false);
+
+  const handleOnboardingComplete = (answers: OnboardingAnswers) => {
+    const sleepHours = Math.min(10, Math.max(3, answers.sleepHours));
+    const nowIso = new Date().toISOString();
+    const nextLog: DailyLogRecord = {
+      ...createDefaultDailyLog(today),
+      wake_hour: answers.wakeHour,
+      sleep_hours: sleepHours,
+      caffeine_entries:
+        answers.coffeeHour !== null
+          ? [
+              {
+                time: answers.coffeeHour,
+                mg: 95,
+                name: "Kopi hitam (1 cangkir)",
+              },
+            ]
+          : [],
+      screen_off_time: (answers.wakeHour + 17) % 24,
+      target_bedtime: (answers.wakeHour + 17.5) % 24,
+      updated_at: nowIso,
+    };
+    const sim = simulate(toEngineInput(nextLog, [], profile), K);
+    nextLog.avg_energy = Math.round(sim.avgEnergy);
+    nextLog.sleep_readiness = Math.round(sim.sleepReadiness);
+    upsertLog(nextLog, true);
+    setExamplePresetName(null);
+    setOnboardingUnfilled(true);
+    triggerActionsUpdatedCue();
+    showToast(
+      "Baterai dihitung dari jawabanmu. Ubah kapan saja di kalimat hari ini.",
+    );
+  };
+
+  // Field yang belum diisi: netral (layar 6 jam sedang, mental biasa) diisi mesin & disebut di Lihat detail
+  const unfilledFields: ("screen" | "screenOff" | "mental")[] =
+    onboardingUnfilled ? ["screen", "screenOff", "mental"] : [];
+
+  // FR-46: Lewati → contoh hari 1-klik (pita "Data contoh" otomatis dari asExamplePreset)
+  const handleOnboardingSkip = () => {
+    handleApplyScenario(DEFAULT_SCENARIOS[0], true);
   };
 
   const handleAutoSchedule = async () => {
@@ -992,6 +1057,7 @@ export function TodayClient() {
               log={effectiveLog}
               showDefaultHint={false}
               embedded
+              unfilledFields={unfilledFields}
               onPatch={handleInlinePatch}
               onJournalChange={(text) => setJournal(today, text)}
               onOpenFullSheet={() => setCheckinOpen(true)}
@@ -1287,89 +1353,55 @@ export function TodayClient() {
               className="!gap-y-4"
             >
               {isFirstVisitEmpty ? (
-                /* KEADAAN KOSONG KUNJUNGAN PERTAMA (A3): kerangka redup + tokoh Cukup + 2 kalimat + 2 tombol */
+                /* FR-46 ONBOARDING: baterai kosong bergaris putus-putus + panel 3 pertanyaan di dalam panggung */
                 <>
                   <div className="col-span-4 md:col-span-8 lg:col-span-12 flex items-start justify-between gap-4 sm:gap-6 min-w-0">
-                    <div className="flex-1 min-w-0 flex flex-col gap-3">
-                      <div className="flex flex-col gap-1.5">
-                        <p className="text-stage-label text-on-stage-2">
-                          Hari ini belum diisi
-                        </p>
-                        <h1 className="font-display font-bold text-[clamp(1.65rem,1.2rem+1.6vw,2.5rem)] leading-[1.12] tracking-[-0.025em] text-on-stage text-balance">
-                          Mulai dari{" "}
-                          <span className="font-normal text-on-stage-2">
-                            kondisimu hari ini
-                          </span>
-                        </h1>
-                        <p className="text-[15px] sm:text-[16px] text-on-stage-2 max-w-[54ch] leading-[1.55]">
-                          Isi jam tidur, kopi, dan waktu layarmu untuk melihat
-                          sisa energi tiap jam sampai tidur nanti.
-                        </p>
-                      </div>
-
-                      <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 pt-1">
-                        <Button
-                          variant="primary"
-                          surface="stage"
-                          onClick={() => setCheckinOpen(true)}
-                        >
-                          Isi hariku
-                        </Button>
-                        <Button
-                          variant="secondary"
-                          surface="stage"
-                          onClick={() =>
-                            handleApplyScenario(DEFAULT_SCENARIOS[0], true)
-                          }
-                        >
-                          Pakai contoh hari
-                        </Button>
-                      </div>
+                    <div className="flex-1 min-w-0 flex flex-col gap-1.5">
+                      <p className="text-stage-label text-on-stage-2">
+                        Hari ini belum diisi
+                      </p>
+                      <h1 className="font-display font-bold text-[clamp(1.65rem,1.2rem+1.6vw,2.5rem)] leading-[1.12] tracking-[-0.025em] text-on-stage text-balance">
+                        Tiga pertanyaan,{" "}
+                        <span className="font-normal text-on-stage-2">
+                          bateraimu jadi
+                        </span>
+                      </h1>
+                      <p className="text-[15px] sm:text-[16px] text-on-stage-2 max-w-[54ch] leading-[1.55]">
+                        Setiap jawabanmu langsung mengisi sel baterai — tidak
+                        ada angka karangan di sini.
+                      </p>
                     </div>
 
                     <ViewTransition name="tokoh" share="morph" default="none">
                       <div className="shrink-0">
                         <Character
                           zone="Stabil"
-                          expression="Cukup"
-                          fill={50}
-                          size={108}
+                          expression="Malu"
+                          fill={8}
+                          size={96}
                           followCursor
-                          breathing
                           onStage
                         />
                       </div>
                     </ViewTransition>
                   </div>
 
-                  {/* Kerangka baterai 24 sel redup tanpa data/penanda otomatis */}
-                  <div className="col-span-4 md:col-span-8 lg:col-span-12 pt-2">
-                    <div
-                      aria-hidden="true"
-                      className="flex items-center w-full"
-                    >
-                      <div className="flex-1 h-[80px] md:h-[112px] rounded-[18px] bg-stage-well border-2 border-stage-line p-[6px] flex gap-[2px] sm:gap-1">
-                        {Array.from({ length: 24 }, (_, idx) => (
-                          <span
-                            key={idx}
-                            className={`flex-1 h-full rounded-[6px] ${
-                              idx >= 17
-                                ? "cell-sleep-hatch opacity-45"
-                                : "bg-stage-line/45"
-                            }`}
-                          />
-                        ))}
-                      </div>
-                      <span className="w-2.5 h-10 rounded-r-[6px] bg-stage-line shrink-0" />
+                  {/* Panel pertanyaan (di dalam panggung, bukan modal) + baterai kosong yang ikut terisi per jawaban */}
+                  <div className="col-span-4 md:col-span-8 lg:col-span-12 grid grid-cols-1 md:grid-cols-12 gap-5 md:gap-6 items-start">
+                    <div className="md:col-span-7 lg:col-span-7 min-w-0 rounded-[4px] bg-stage-well border border-stage-line p-4 sm:p-5">
+                      <OnboardingQuestions
+                        onComplete={handleOnboardingComplete}
+                        onSkip={handleOnboardingSkip}
+                        onAnswersChange={setOnboardingAnswers}
+                      />
                     </div>
-                    <div
-                      aria-hidden="true"
-                      className="flex items-center justify-between pr-3 pt-2 text-[14px] text-on-stage-2/70 tabular"
-                    >
-                      <span>06.00</span>
-                      <span>12.00</span>
-                      <span>18.00</span>
-                      <span>00.00</span>
+
+                    {/* Pratinjau baterai dari jawaban sementara — sel menyala dari jam bangun */}
+                    <div className="md:col-span-5 lg:col-span-5 min-w-0 flex flex-col gap-2">
+                      <span className="text-[14px] text-on-stage-2">
+                        Baterai dari jawabanmu
+                      </span>
+                      <OnboardingPreviewBattery answers={onboardingAnswers} />
                     </div>
                   </div>
                 </>
@@ -1864,6 +1896,15 @@ export function TodayClient() {
           result={shownResult}
           bedTime={effectiveLog.target_bedtime}
           screenOffTime={shownScreenOff}
+          neutralNotes={
+            onboardingUnfilled
+              ? [
+                  "durasi layar 6 jam (sedang)",
+                  "HP off 22.00",
+                  "kondisi pikiran biasa",
+                ]
+              : undefined
+          }
         />
 
         <FatigueScanDialog
