@@ -266,7 +266,7 @@ export function EnergyBalance() {
                 <RollingNumber value={String(shownPct)} unit="%" />
               </span>
               <span className="text-[15px] font-medium text-on-stage">
-                {ZONE_LABEL[shownZone]}
+                {ZONE_LABEL[shownZone]} · saat tidur
               </span>
             </div>
             {activeEntry ? (
@@ -345,6 +345,9 @@ export function EnergyBalance() {
               </div>
               <span className="text-[15px] font-medium text-on-stage">
                 {ZONE_LABEL[shownZone]}
+              </span>
+              <span className="text-[14px] text-on-stage-2">
+                Perkiraan saat tidur
               </span>
             </div>
 

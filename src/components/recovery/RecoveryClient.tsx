@@ -842,8 +842,11 @@ export function RecoveryClient() {
               </motion.div>
             </div>
 
-            {/* RollingNumber naik dari energi sebelum → sesudah */}
+            {/* RollingNumber naik dari energi saat tidur sebelum → sesudah */}
             <div className="flex flex-col items-center gap-2">
+              <span className="text-stage-label text-on-stage-2">
+                Perkiraan saat tidur
+              </span>
               <div className="flex items-baseline gap-3 tabular">
                 <span className="text-stage-num text-on-stage">
                   <RollingNumber value={String(doneShownEnergy)} unit="%" />
@@ -960,7 +963,7 @@ export function RecoveryClient() {
                     </span>
                   </div>
                   <p className="text-[14px] text-on-stage-2 pt-1">
-                    Baterai saat ini:{" "}
+                    Perkiraan saat tidur:{" "}
                     <strong className="font-medium text-on-stage tabular">
                       {Math.round(simResult.energyAtBed)}% (
                       {ZONE_LABEL[currentZone]})

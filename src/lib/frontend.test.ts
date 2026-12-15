@@ -5,6 +5,7 @@ import { recommendCaffeinePlan } from "@/lib/caffeinePlan";
 import { generateDemoSeed } from "@/lib/demo/seed";
 import { caffeineCutoff, simulate } from "@/lib/engine/engine";
 import {
+  describeRedZoneOnset,
   formatHour,
   formatMg,
   formatPct,
@@ -430,5 +431,75 @@ describe("recommendCaffeinePlan() (saran takaran & jam kafein)", () => {
     expect(plan.status).toBe("over_sleep_limit");
     expect(plan.slots).toHaveLength(0);
     expect(plan.summary).not.toMatch(/!|optimal|maksimalkan|dosis/i);
+  });
+});
+
+describe("describeRedZoneOnset() (jam mulai zona merah + penyebab)", () => {
+  it("mengembalikan pesan aman saat tidak ada jam Kehabisan sampai tidur", () => {
+    const healthy = simulate({
+      wakeHour: 6,
+      bedTime: 22,
+      sleepHours: 8,
+      targetSleepHours: 8,
+      chronotype: "normal",
+      caffeineSensitivity: "normal",
+      mentalState: "baik",
+      screenHours: 3,
+      screenIntensity: "rendah",
+      screenOffTime: 21,
+      caffeine: [{ time: 8, mg: 100 }],
+      tasks: [],
+      recovery: [{ time: 13, boost: 12 }],
+      noise: null,
+      fatigue: null,
+    });
+
+    const info = describeRedZoneOnset(healthy, 22);
+    expect(healthy.energyAtBed).toBeGreaterThanOrEqual(20);
+    expect(info.firstCriticalClock).toBeNull();
+    expect(info.bracketSpan).toBeNull();
+    expect(info.sentence).toBe("Energimu aman sampai tidur.");
+  });
+
+  it("menjelaskan jam mulai dan penyebab penguras terbesar pada skenario begadang", () => {
+    const seed = generateDemoSeed("2026-12-14");
+    const todayLog = seed.logs["2026-12-14"];
+    const todayTasks = seed.tasks.filter((t) => t.log_date === "2026-12-14");
+    const sim = simulate(toEngineInput(todayLog, todayTasks, DEFAULT_PROFILE));
+
+    const info = describeRedZoneOnset(sim, todayLog.target_bedtime);
+    expect(info.firstCriticalClock).toBe(16);
+    expect(info.bracketSpan).toEqual({ startIdx: 9, endIdx: 16 });
+    expect(info.sentence).toContain("Mulai Kehabisan sejak 16.00");
+    expect(info.sentence).toContain("terkuras");
+  });
+
+  it("mendeteksi kopi sebelumnya yang habis efeknya saat masuk zona Kehabisan malam", () => {
+    const cafDrop = simulate({
+      wakeHour: 7,
+      bedTime: 0,
+      sleepHours: 4.5,
+      targetSleepHours: 8,
+      chronotype: "normal",
+      caffeineSensitivity: "rendah",
+      mentalState: "biasa",
+      screenHours: 6,
+      screenIntensity: "rendah",
+      screenOffTime: 23,
+      caffeine: [{ time: 8, mg: 150 }],
+      tasks: [
+        { hour: 9, load: "heavy" },
+        { hour: 13, load: "medium" },
+      ],
+      recovery: [],
+      noise: null,
+      fatigue: null,
+    });
+
+    const info = describeRedZoneOnset(cafDrop, 0);
+    expect(info.firstCriticalClock).not.toBeNull();
+    expect(info.bracketSpan).not.toBeNull();
+    expect(info.sentence).toContain("Mulai Kehabisan sejak");
+    expect(info.sentence).toContain("setelah kopi terakhir habis efeknya");
   });
 });

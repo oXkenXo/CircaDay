@@ -98,8 +98,11 @@ export function WhatIfComparison() {
                 <span className="text-[16px] font-medium text-on-stage">
                   Hari ini · kopi jam 16.00
                 </span>
-                <span className="lg:hidden text-[32px] font-display font-bold leading-none text-accent tabular">
-                  {basePct}%
+                <span className="lg:hidden inline-flex items-baseline gap-1.5 tabular">
+                  <span className="text-[32px] font-display font-bold leading-none text-accent">
+                    {basePct}%
+                  </span>
+                  <span className="text-[14px] text-on-stage-2">saat tidur</span>
                 </span>
               </div>
               <Battery24
@@ -136,6 +139,7 @@ export function WhatIfComparison() {
                   <span className="text-[32px] font-display font-bold leading-none text-on-stage">
                     <RollingNumber value={String(nextPct)} unit="%" />
                   </span>
+                  <span className="text-[14px] text-on-stage-2">saat tidur</span>
                   {diffPct > 0 ? (
                     <span className="text-[14px] font-medium text-stage-segar">
                       +{diffPct} poin

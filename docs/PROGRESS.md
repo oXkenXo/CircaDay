@@ -116,6 +116,18 @@ Diperbarui di akhir setiap sesi kerja (manusia atau AI). Urutan: status ringkas 
 
 ## Log harian
 
+### 2026-12-15 — Perbaikan label energi sekarang vs saat tidur (`/hari-ini`, `Battery24`, `CompactInstrumentBar`, `/cara-kerja`)
+- **Masalah (uji pengguna)**: Pengguna mengira baterai error saat melihat `4% Kehabisan` di panggung sementara separuh sel baterai masih hijau, karena `4%` adalah energi saat tidur (`energyAtBed`), bukan energi sekarang (`nowPct`).
+- **Dikerjakan (rumus energi tidak disentuh)**:
+  - `src/lib/format.ts` + `src/lib/frontend.test.ts`: tambah fungsi murni `describeRedZoneOnset()` untuk menentukan jam pertama masuk zona `Kehabisan` (`Kritis`), rentang sel kontigu `bracketSpan`, dan satu kalimat penyebab dari `topRowDrains()` + peluruhan kafein (atau `"Energimu aman sampai tidur."` bila aman); ditambah 3 unit test.
+  - `src/components/today/TodayClient.tsx`: dua angka sejajar berlabel di panggung (`Saat tidur nanti · HH.MM` dengan `text-on-stage` + `Energimu sekarang` `28–32px` berwarna zona sekarang), kalimat `describeRedZoneOnset().sentence`, `document.title` = `{nowPct}% sekarang · Hari ini — CircaDay`, keterangan `saat tidur` pada dropdown Contoh hari, dan ringkas subjudul `Scan wajah` (`10 detik · lelah X`) / `Cek bising` (`5 detik · ...`) untuk mobile sempit.
+  - `src/components/battery/Battery24.tsx`: penanda atas `Sekarang` & `Tidur` pada varian penuh (`stage-full` / `full`) serta kurung bawah tipis `zona merah` yang meluncur mulus (`LayoutGroup` + `layout` FLIP + `SPRING_SNAP`, `DESIGN.md` 9.5).
+  - `src/components/today/CompactInstrumentBar.tsx`: tampil dua nilai berlabel `Sekarang XX% · Saat tidur X% · Zona` (mobile `<390px` ringkas ke `Tidur X%`, selalu tampil) + `aria-label` berwaktu.
+  - Audit & disambiguasi `% saat tidur`: `CaraKerjaStage.tsx`, `RecoveryClient.tsx`, `WhatIfComparison.tsx`, `LandingHero.tsx`, `EnergyBalance.tsx`; tambah 3 komponen test di `src/components/components.test.tsx`.
+  - Perbarui spesifikasi `FRONTEND.md` bagian 8.1 (*Headline* & *Instrumen ringkas*).
+- **Verifikasi**: `tsc --noEmit` 0, `eslint` 0, `vitest run` **13 file / 170 test lulus**, `next build` 24/24 rute; verifikasi headless Edge konteks penyamaran (`1440×900` & `375×812`, `0` overflow, `0` console error, screenshot panggung, kurung zona merah, `CompactInstrumentBar`, dan zona `Kondisimu`).
+- **Next step**: Lanjutkan poles lintas halaman (E8) / demo juri sesuai jadwal code freeze.
+
 ### 2026-12-15 (H3) — PAKET D: FR-49 Mode kerja selesai (verifikasi penuh, kamera uji CDP, polish mobile 375px, & docs)
 - **Dikerjakan**:
   - Melanjutkan WIP `23e0a99` tanpa menulis ulang `WorkModeBar.tsx`, mempertahankan pita menempel di bawah layar (`fixed bottom-0`) + `--workmode-offset` pada `ToastHost`.

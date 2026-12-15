@@ -1,21 +1,22 @@
 "use client";
 
 import { ArrowDown, ArrowUp } from "lucide-react";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from "motion/react";
+import { memo, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import {
   BatteryTimeline,
   type TimelineTaskMarker,
 } from "@/components/battery/BatteryTimeline";
 import type { EngineResult, HourRow, Zone } from "@/lib/engine/engine";
 import {
+  describeRedZoneOnset,
   formatHour,
   formatPct,
   summarizeBattery,
   topRowDrains,
   ZONE_LABEL,
 } from "@/lib/format";
-import { EASE_OUT } from "@/lib/motion";
+import { EASE_OUT, SPRING_SNAP } from "@/lib/motion";
 
 function computeChargeDelays(
   current: number[],
@@ -531,6 +532,34 @@ export function Battery24({
 
   const legendItems = isStage ? STAGE_LEGEND_ITEMS : LIGHT_LEGEND_ITEMS;
   const sleepStartIdx = displayedResult.rows.findIndex((r) => r.phase === "sleep");
+  const bedIdx = useMemo(() => {
+    if (sleepStartIdx >= 0) return sleepStartIdx;
+    const targetH = Math.floor(((bedTime % 24) + 24) % 24);
+    return displayedResult.rows.findIndex((r) => Math.floor(r.clock) === targetH);
+  }, [sleepStartIdx, displayedResult.rows, bedTime]);
+
+  const showNowMarker = currentIdx >= 0;
+  const showBedMarker = isFull && bedIdx >= 0;
+  const markersSameCell = showNowMarker && showBedMarker && currentIdx === bedIdx;
+  const markersClose =
+    showNowMarker &&
+    showBedMarker &&
+    !markersSameCell &&
+    Math.abs(currentIdx - bedIdx) <= 3;
+  const markersVeryClose =
+    showNowMarker &&
+    showBedMarker &&
+    !markersSameCell &&
+    Math.abs(currentIdx - bedIdx) <= 2;
+
+  const instanceId = useId();
+  const redSpan = useMemo(
+    () =>
+      isFull
+        ? describeRedZoneOnset(displayedResult, bedTime).bracketSpan
+        : null,
+    [isFull, displayedResult, bedTime],
+  );
 
   return (
     <div
@@ -582,44 +611,125 @@ export function Battery24({
 
       <div
         className={`relative ${
-          currentIdx >= 0 ? "pt-10" : "pt-1"
+          showNowMarker || showBedMarker ? "pt-10" : "pt-1"
         } overflow-visible`}
       >
-        {/* ④ Penunjuk “Sekarang”: label di atas + segitiga 8px & garis 2px satu sumbu tepat di pusat sel */}
-        {currentIdx >= 0 ? (
+        {/* ④ Penunjuk atas "Sekarang" & "Tidur": sejajar presisi dengan 24 sel (mr-2.5 menyisihkan tutup kutub) */}
+        {showNowMarker || showBedMarker ? (
           <div
             aria-hidden="true"
-            style={{
-              left: `${((currentIdx + 0.5) / 24) * 100}%`,
-            }}
-            className="absolute top-0 -translate-x-1/2 flex flex-col items-center pointer-events-none z-20"
+            className="pointer-events-none absolute top-0 left-0 right-2.5 h-10 z-20"
           >
-            <span
-              className={`text-[14px] font-medium leading-none whitespace-nowrap tabular mb-1 ${
-                currentIdx <= 1
-                  ? "translate-x-[28%]"
-                  : currentIdx >= 21
-                    ? "-translate-x-[28%]"
-                    : ""
-              } ${isStage ? "text-on-stage-2" : "text-ink"}`}
-            >
-              Sekarang {currentClock !== null ? formatHour(currentClock) : ""}
-            </span>
-            <svg
-              width="8"
-              height="6"
-              viewBox="0 0 8 6"
-              aria-hidden="true"
-              className="shrink-0"
-            >
-              <polygon
-                points="0,0 8,0 4,6"
-                fill={isStage ? "var(--on-stage)" : "var(--ink)"}
-              />
-            </svg>
-            <span
-              className={`w-[2px] h-3 ${isStage ? "bg-on-stage" : "bg-ink"}`}
-            />
+            {markersSameCell ? (
+              <div
+                style={{
+                  left: `${((currentIdx + 0.5) / 24) * 100}%`,
+                }}
+                className="absolute bottom-0 -translate-x-1/2 flex flex-col items-center"
+              >
+                <span
+                  className={`text-[14px] font-medium leading-none whitespace-nowrap tabular mb-1 ${
+                    currentIdx <= 1
+                      ? "translate-x-[34%]"
+                      : currentIdx >= 21
+                        ? "-translate-x-[34%]"
+                        : ""
+                  } ${isStage ? "text-on-stage" : "text-ink"}`}
+                >
+                  Sekarang · Tidur {formatHour(bedTime)}
+                </span>
+                <svg
+                  width="8"
+                  height="6"
+                  viewBox="0 0 8 6"
+                  aria-hidden="true"
+                  className="shrink-0"
+                >
+                  <polygon
+                    points="0,0 8,0 4,6"
+                    fill={isStage ? "var(--on-stage)" : "var(--ink)"}
+                  />
+                </svg>
+                <span
+                  className={`w-[2px] h-3 ${isStage ? "bg-on-stage" : "bg-ink"}`}
+                />
+              </div>
+            ) : (
+              <>
+                {showNowMarker ? (
+                  <div
+                    style={{
+                      left: `${((currentIdx + 0.5) / 24) * 100}%`,
+                    }}
+                    className="absolute bottom-0 -translate-x-1/2 flex flex-col items-center"
+                  >
+                    <span
+                      className={`text-[14px] font-medium leading-none whitespace-nowrap tabular mb-1 ${
+                        markersVeryClose
+                          ? currentIdx < bedIdx
+                            ? "-translate-x-[32%]"
+                            : "translate-x-[32%]"
+                          : currentIdx <= 1
+                            ? "translate-x-[28%]"
+                            : currentIdx >= 21
+                              ? "-translate-x-[28%]"
+                              : ""
+                      } ${isStage ? "text-on-stage-2" : "text-ink"}`}
+                    >
+                      {markersClose
+                        ? "Sekarang"
+                        : `Sekarang ${currentClock !== null ? formatHour(currentClock) : ""}`}
+                    </span>
+                    <svg
+                      width="8"
+                      height="6"
+                      viewBox="0 0 8 6"
+                      aria-hidden="true"
+                      className="shrink-0"
+                    >
+                      <polygon
+                        points="0,0 8,0 4,6"
+                        fill={isStage ? "var(--on-stage)" : "var(--ink)"}
+                      />
+                    </svg>
+                    <span
+                      className={`w-[2px] h-3 ${isStage ? "bg-on-stage" : "bg-ink"}`}
+                    />
+                  </div>
+                ) : null}
+
+                {showBedMarker ? (
+                  <div
+                    style={{
+                      left: `${((bedIdx + 0.5) / 24) * 100}%`,
+                    }}
+                    className="absolute bottom-0 -translate-x-1/2 flex flex-col items-center"
+                  >
+                    <span
+                      className={`text-[14px] font-medium leading-none whitespace-nowrap tabular mb-1 ${
+                        markersVeryClose
+                          ? bedIdx < currentIdx
+                            ? "-translate-x-[32%]"
+                            : "translate-x-[32%]"
+                          : bedIdx <= 1
+                            ? "translate-x-[28%]"
+                            : bedIdx >= 21
+                              ? "-translate-x-[32%]"
+                              : ""
+                      } ${isStage ? "text-on-stage-2" : "text-ink-2"}`}
+                    >
+                      <span className="sm:hidden">Tidur</span>
+                      <span className="hidden sm:inline">
+                        {markersClose ? "Tidur" : `Tidur ${formatHour(bedTime)}`}
+                      </span>
+                    </span>
+                    <span
+                      className={`w-[1.5px] h-4 ${isStage ? "bg-on-stage-2" : "bg-ink-2"}`}
+                    />
+                  </div>
+                ) : null}
+              </>
+            )}
           </div>
         ) : null}
 
@@ -722,6 +832,62 @@ export function Battery24({
             }`}
           />
         </div>
+
+        {/* Kurung bawah tipis "zona merah" sebelum tidur (DESIGN 9.5: meluncur mulus lewat layout FLIP) */}
+        <LayoutGroup id={instanceId}>
+          <AnimatePresence initial={false}>
+            {isFull && redSpan ? (
+              <motion.div
+                key="red-zone-track"
+                aria-hidden="true"
+                initial={reduced ? false : { opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={reduced ? undefined : { opacity: 0 }}
+                transition={
+                  reduced ? { duration: 0.01 } : { duration: 0.18, ease: EASE_OUT }
+                }
+                className="mt-1 mr-2.5 px-[6px] grid grid-cols-[repeat(24,minmax(0,1fr))] gap-[2px] sm:gap-1"
+              >
+                <motion.div
+                  key="red-zone-bracket"
+                  layout
+                  layoutId={`${instanceId}-red-zone-bracket`}
+                  transition={
+                    effectiveDragging || reduced
+                      ? { duration: 0.01 }
+                      : SPRING_SNAP
+                  }
+                  style={{
+                    gridColumn: `${redSpan.startIdx + 1} / ${redSpan.endIdx + 2}`,
+                  }}
+                  className={`flex flex-col min-w-0 ${
+                    redSpan.startIdx <= 1 &&
+                    redSpan.endIdx - redSpan.startIdx <= 2
+                      ? "items-start"
+                      : redSpan.endIdx >= 22 &&
+                          redSpan.endIdx - redSpan.startIdx <= 2
+                        ? "items-end"
+                        : "items-center"
+                  }`}
+                >
+                  <span
+                    className={`block w-full h-2 border-b border-x rounded-b-[2px] ${
+                      isStage ? "border-accent" : "border-accent-text"
+                    }`}
+                  />
+                  <motion.span
+                    layout="position"
+                    className={`mt-1 text-[14px] font-medium leading-none whitespace-nowrap ${
+                      isStage ? "text-accent" : "text-accent-text"
+                    }`}
+                  >
+                    zona merah
+                  </motion.span>
+                </motion.div>
+              </motion.div>
+            ) : null}
+          </AnimatePresence>
+        </LayoutGroup>
       </div>
 
       {/* ⑦ Skala jam bertingkat + ⑨ Penanda pil 36px */}

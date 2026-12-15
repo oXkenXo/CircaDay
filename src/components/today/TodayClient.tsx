@@ -37,7 +37,6 @@ import { Panel } from "@/components/ui/Panel";
 import { RollingNumber } from "@/components/ui/RollingNumber";
 import { Stage } from "@/components/ui/Stage";
 import {
-  buildPrimaryCauseSentence,
   sumFactorTotals,
   toEngineInput,
 } from "@/lib/adapters/toEngineInput";
@@ -60,10 +59,12 @@ import {
   DEFAULT_CONSTANTS,
   simulate,
   withConstants,
+  type Zone,
   zoneOf,
 } from "@/lib/engine/engine";
 import {
   currentClockWib,
+  describeRedZoneOnset,
   formatHour,
   formatPct,
   ZONE_LABEL,
@@ -93,6 +94,19 @@ import { WorkModeBar, WorkModeTrigger } from "@/components/today/WorkModeBar";
 import { useLiveEnergy } from "@/lib/hooks/useLiveEnergy";
 
 type MobileZone = "kondisimu" | "lakukan";
+
+function stageNowColorClass(zone: Zone): string {
+  switch (zone) {
+    case "Puncak":
+      return "text-stage-segar";
+    case "Stabil":
+      return "text-stage-cukup";
+    case "Rendah":
+      return "text-on-stage-2";
+    case "Kritis":
+      return "text-accent";
+  }
+}
 
 export function TodayClient() {
   const router = useRouter();
@@ -787,9 +801,10 @@ export function TodayClient() {
     return "Dengan simulasi ini";
   }, [whatIfSliders, originalLastCaffeine, effectiveLog.screen_off_time]);
 
-  const primaryCause = useMemo(
-    () => buildPrimaryCauseSentence(effectiveLog, baseResult, profile),
-    [effectiveLog, baseResult, profile],
+  const redZoneInfo = useMemo(
+    () =>
+      describeRedZoneOnset(shownResult, effectiveLog.target_bedtime, K),
+    [shownResult, effectiveLog.target_bedtime, K],
   );
 
   const activeName = (user?.fullName || displayName || "").trim();
@@ -838,10 +853,10 @@ export function TodayClient() {
   const live = useLiveEnergy(baseResult, !isFirstVisitEmpty && hydratedDays);
   const liveClock = live.clock ?? currentClock;
 
-  // FR-48: document.title memuat persen sekarang
+  // FR-48: document.title memuat persen sekarang dengan keterangan waktu
   useEffect(() => {
     if (isFirstVisitEmpty || !hydratedDays || live.zone === null) return;
-    document.title = `${Math.round(live.nowPct)}% · Hari ini — CircaDay`;
+    document.title = `${Math.round(live.nowPct)}% sekarang · Hari ini — CircaDay`;
     return () => {
       document.title = "Hari ini — CircaDay";
     };
@@ -1143,8 +1158,8 @@ export function TodayClient() {
                     <p className="text-[14px] text-ink-2 tabular">
                       {effectiveLog.fatigue_score !== null &&
                       effectiveLog.fatigue_time !== null
-                        ? `10 detik · di perangkat · lelah ${effectiveLog.fatigue_score}`
-                        : "10 detik · di perangkat"}
+                        ? `10 detik · lelah ${effectiveLog.fatigue_score}`
+                        : "10 detik"}
                     </p>
                   </div>
                 </div>
@@ -1173,8 +1188,8 @@ export function TodayClient() {
                     <p className="text-[14px] text-ink-2 tabular">
                       {effectiveLog.noise_category &&
                       effectiveLog.noise_time !== null
-                        ? `5 detik · di perangkat · ${effectiveLog.noise_category.toLowerCase()}`
-                        : "5 detik · di perangkat"}
+                        ? `5 detik · ${effectiveLog.noise_category.toLowerCase()}`
+                        : "5 detik"}
                     </p>
                   </div>
                 </div>
@@ -1344,6 +1359,8 @@ export function TodayClient() {
         visible={!isFirstVisitEmpty && stageOutOfView}
         result={shownResult}
         bedZone={shownZoneAtBed}
+        nowPct={live.zone !== null ? live.nowPct : null}
+        nowZone={live.zone}
         whatIfActive={whatIfActive}
         onToggleWhatIf={() => {
           handleToggleWhatIfAction();
@@ -1471,13 +1488,13 @@ export function TodayClient() {
                   <div className="col-span-4 md:col-span-5 lg:col-span-8 flex flex-col justify-between gap-3 min-w-0">
                     <div className="flex items-start justify-between gap-3">
                       <div
-                        className="min-w-0 flex-1 flex flex-col gap-1.5"
+                        className="min-w-0 flex-1 flex flex-col gap-2.5"
                         aria-live="polite"
                       >
                         <h1 className="sr-only">
                           {whatIfActive
-                            ? `${whatIfLeadClause}, energimu jadi ${formatPct(shownResult.energyAtBed)} saat tidur jam ${formatHour(effectiveLog.target_bedtime)}`
-                            : `${shortName ? `${shortName}, energimu` : "Energimu"} ${isUrgent ? "tinggal" : "masih"} ${formatPct(baseResult.energyAtBed)} saat tidur jam ${formatHour(effectiveLog.target_bedtime)}`}
+                            ? `${whatIfLeadClause}, perkiraan energi saat tidur jam ${formatHour(effectiveLog.target_bedtime)} jadi ${formatPct(shownResult.energyAtBed)}. ${live.zone !== null ? `Energimu sekarang ${formatPct(live.nowPct)}. ` : ""}${redZoneInfo.sentence}`
+                            : `${live.zone !== null ? `Energimu sekarang ${formatPct(live.nowPct)}. ` : ""}${shortName ? `${shortName}, perkiraan energi` : "Perkiraan energi"} saat tidur jam ${formatHour(effectiveLog.target_bedtime)} ${isUrgent ? "tinggal" : "masih"} ${formatPct(baseResult.energyAtBed)}. ${redZoneInfo.sentence}`}
                         </h1>
 
                         <AnimatePresence mode="popLayout" initial={false}>
@@ -1500,33 +1517,84 @@ export function TodayClient() {
                                   ? { duration: 0.01 }
                                   : { duration: 0.2, ease: EASE_OUT }
                               }
-                              className="flex flex-col gap-1.5"
+                              className="flex flex-col gap-2"
                             >
-                              <p className="text-stage-label text-on-stage-2">
-                                {whatIfLeadClause}, energimu saat tidur{" "}
-                                {formatHour(effectiveLog.target_bedtime)}
-                              </p>
-                              <div className="flex items-baseline gap-3 sm:gap-4 flex-wrap">
-                                <span
-                                  className={`text-stage-num ${
-                                    isCritical ? "text-accent" : "text-on-stage"
-                                  }`}
-                                >
-                                  <RollingNumber
-                                    value={String(shownBedPct)}
-                                    unit="%"
-                                    zoneKey={shownZoneAtBed}
-                                  />
-                                </span>
-                                <span className="text-[19px] font-medium leading-none text-on-stage">
-                                  {ZONE_LABEL[shownZoneAtBed]}
-                                </span>
+                              <div className="flex flex-wrap items-end gap-x-4 sm:gap-x-8 gap-y-3">
+                                {/* Angka 1: SAAT TIDUR */}
+                                <div className="flex flex-col gap-1.5 min-w-0">
+                                  <div className="flex flex-col gap-0.5">
+                                    <p className="text-[14px] font-medium text-on-stage-2 leading-snug">
+                                      {whatIfLeadClause}
+                                    </p>
+                                    <p className="text-stage-label font-semibold text-on-stage tabular">
+                                      Saat tidur nanti ·{" "}
+                                      {formatHour(effectiveLog.target_bedtime)}
+                                    </p>
+                                  </div>
+                                  <div className="flex items-baseline gap-2.5 sm:gap-4 flex-wrap">
+                                    <span
+                                      className={`text-stage-num ${
+                                        isCritical
+                                          ? "text-accent"
+                                          : "text-on-stage"
+                                      }`}
+                                    >
+                                      <RollingNumber
+                                        value={String(shownBedPct)}
+                                        unit="%"
+                                        zoneKey={shownZoneAtBed}
+                                      />
+                                    </span>
+                                    <span className="text-[17px] sm:text-[19px] font-medium leading-none text-on-stage">
+                                      {ZONE_LABEL[shownZoneAtBed]}
+                                    </span>
+                                  </div>
+                                </div>
+
+                                {/* Angka 2: SEKARANG */}
+                                <div className="flex flex-col gap-1.5 sm:border-l sm:border-stage-line sm:pl-7 pb-0.5 min-w-0">
+                                  <div className="flex flex-col gap-0.5">
+                                    <p className="text-[14px] font-medium text-on-stage-2 leading-snug">
+                                      Energimu sekarang
+                                    </p>
+                                    <p className="text-stage-label font-semibold text-on-stage tabular">
+                                      {live.clock !== null && liveClock !== null
+                                        ? `Sekarang · ${formatHour(liveClock)}`
+                                        : "Sekarang"}
+                                    </p>
+                                  </div>
+                                  <div className="flex items-baseline gap-2 flex-wrap">
+                                    <span
+                                      className={`font-display font-bold text-[28px] sm:text-[32px] leading-none tracking-[-0.03em] tabular ${
+                                        live.zone !== null
+                                          ? stageNowColorClass(live.zone)
+                                          : "text-on-stage-2"
+                                      }`}
+                                    >
+                                      {live.zone !== null ? (
+                                        <RollingNumber
+                                          value={String(Math.round(live.nowPct))}
+                                          unit="%"
+                                          zoneKey={live.zone}
+                                        />
+                                      ) : (
+                                        "—"
+                                      )}
+                                    </span>
+                                    {live.zone !== null ? (
+                                      <span className="text-[15px] sm:text-[16px] font-medium leading-none text-on-stage-2">
+                                        {ZONE_LABEL[live.zone]}
+                                      </span>
+                                    ) : null}
+                                  </div>
+                                </div>
                               </div>
-                              <p className="hidden md:block text-[15px] text-on-stage-2 max-w-[58ch] tabular">
+
+                              <p className="hidden md:block text-[15px] text-on-stage-2 max-w-[60ch] tabular">
                                 {energyDelta >= 0
-                                  ? `Naik ${energyDelta} poin dari ${formatPct(baseResult.energyAtBed)}.`
-                                  : `Turun ${Math.abs(energyDelta)} poin dari ${formatPct(baseResult.energyAtBed)}.`}{" "}
-                                {sleepDeltaText}
+                                  ? `Naik ${energyDelta} poin saat tidur dari ${formatPct(baseResult.energyAtBed)}.`
+                                  : `Turun ${Math.abs(energyDelta)} poin saat tidur dari ${formatPct(baseResult.energyAtBed)}.`}{" "}
+                                {sleepDeltaText} {redZoneInfo.sentence}
                               </p>
                             </motion.div>
                           ) : (
@@ -1548,33 +1616,83 @@ export function TodayClient() {
                                   ? { duration: 0.01 }
                                   : { duration: 0.2, ease: EASE_OUT }
                               }
-                              className="flex flex-col gap-1.5"
+                              className="flex flex-col gap-2"
                             >
-                              <p className="text-stage-label text-on-stage-2">
-                                {shortName
-                                  ? `${shortName}, energimu`
-                                  : "Energimu"}{" "}
-                                saat tidur{" "}
-                                {formatHour(effectiveLog.target_bedtime)}
-                              </p>
-                              <div className="flex items-baseline gap-3 sm:gap-4 flex-wrap">
-                                <span
-                                  className={`text-stage-num ${
-                                    isCritical ? "text-accent" : "text-on-stage"
-                                  }`}
-                                >
-                                  <RollingNumber
-                                    value={String(shownBedPct)}
-                                    unit="%"
-                                    zoneKey={shownZoneAtBed}
-                                  />
-                                </span>
-                                <span className="text-[19px] font-medium leading-none text-on-stage">
-                                  {ZONE_LABEL[shownZoneAtBed]}
-                                </span>
+                              <div className="flex flex-wrap items-end gap-x-4 sm:gap-x-8 gap-y-3">
+                                {/* Angka 1: SAAT TIDUR */}
+                                <div className="flex flex-col gap-1.5 min-w-0">
+                                  <div className="flex flex-col gap-0.5">
+                                    <p className="text-[14px] font-medium text-on-stage-2 leading-snug">
+                                      {shortName
+                                        ? `${shortName}, perkiraan energi`
+                                        : "Perkiraan energi"}
+                                    </p>
+                                    <p className="text-stage-label font-semibold text-on-stage tabular">
+                                      Saat tidur nanti ·{" "}
+                                      {formatHour(effectiveLog.target_bedtime)}
+                                    </p>
+                                  </div>
+                                  <div className="flex items-baseline gap-2.5 sm:gap-4 flex-wrap">
+                                    <span
+                                      className={`text-stage-num ${
+                                        isCritical
+                                          ? "text-accent"
+                                          : "text-on-stage"
+                                      }`}
+                                    >
+                                      <RollingNumber
+                                        value={String(shownBedPct)}
+                                        unit="%"
+                                        zoneKey={shownZoneAtBed}
+                                      />
+                                    </span>
+                                    <span className="text-[17px] sm:text-[19px] font-medium leading-none text-on-stage">
+                                      {ZONE_LABEL[shownZoneAtBed]}
+                                    </span>
+                                  </div>
+                                </div>
+
+                                {/* Angka 2: SEKARANG */}
+                                <div className="flex flex-col gap-1.5 sm:border-l sm:border-stage-line sm:pl-7 pb-0.5 min-w-0">
+                                  <div className="flex flex-col gap-0.5">
+                                    <p className="text-[14px] font-medium text-on-stage-2 leading-snug">
+                                      Energimu sekarang
+                                    </p>
+                                    <p className="text-stage-label font-semibold text-on-stage tabular">
+                                      {live.clock !== null && liveClock !== null
+                                        ? `Sekarang · ${formatHour(liveClock)}`
+                                        : "Sekarang"}
+                                    </p>
+                                  </div>
+                                  <div className="flex items-baseline gap-2 flex-wrap">
+                                    <span
+                                      className={`font-display font-bold text-[28px] sm:text-[32px] leading-none tracking-[-0.03em] tabular ${
+                                        live.zone !== null
+                                          ? stageNowColorClass(live.zone)
+                                          : "text-on-stage-2"
+                                      }`}
+                                    >
+                                      {live.zone !== null ? (
+                                        <RollingNumber
+                                          value={String(Math.round(live.nowPct))}
+                                          unit="%"
+                                          zoneKey={live.zone}
+                                        />
+                                      ) : (
+                                        "—"
+                                      )}
+                                    </span>
+                                    {live.zone !== null ? (
+                                      <span className="text-[15px] sm:text-[16px] font-medium leading-none text-on-stage-2">
+                                        {ZONE_LABEL[live.zone]}
+                                      </span>
+                                    ) : null}
+                                  </div>
+                                </div>
                               </div>
-                              <p className="hidden md:block text-[15px] text-on-stage-2 max-w-[58ch]">
-                                {primaryCause}
+
+                              <p className="hidden md:block text-[15px] text-on-stage-2 max-w-[60ch] tabular">
+                                {redZoneInfo.sentence}
                               </p>
                             </motion.div>
                           )}
@@ -1582,11 +1700,11 @@ export function TodayClient() {
                       </div>
                     </div>
 
-                    {/* Mobile: penyebab penuh */}
+                    {/* Mobile: sebab / selisih penuh */}
                     <p className="md:hidden text-[15px] text-on-stage-2 leading-[1.45] tabular">
                       {whatIfActive
-                        ? `${energyDelta >= 0 ? `Naik ${energyDelta}` : `Turun ${Math.abs(energyDelta)}`} poin dari ${formatPct(baseResult.energyAtBed)}. ${sleepDeltaText}`
-                        : primaryCause}
+                        ? `${energyDelta >= 0 ? `Naik ${energyDelta}` : `Turun ${Math.abs(energyDelta)}`} poin saat tidur dari ${formatPct(baseResult.energyAtBed)}. ${sleepDeltaText} ${redZoneInfo.sentence}`
+                        : redZoneInfo.sentence}
                     </p>
 
                     {/* A1: Tombol menyebut hasilnya ("Coba ubah kebiasaan" + keterangan "lihat bedanya di baterai") */}
@@ -1647,7 +1765,7 @@ export function TodayClient() {
                                       {sc.name}
                                     </span>
                                     <span className="text-[14px] font-medium text-ink-2 tabular shrink-0">
-                                      {Math.round(preview.energyAtBed)}%
+                                      {Math.round(preview.energyAtBed)}% saat tidur
                                     </span>
                                   </div>
                                   <MiniBattery result={preview} />
@@ -1705,28 +1823,6 @@ export function TodayClient() {
                         />
                       </div>
                     </ViewTransition>
-                  </div>
-
-                  {/* FR-48: baris "Energimu sekarang" — bergulir per menit tanpa reload */}
-                  <div className="col-span-4 md:col-span-8 lg:col-span-12 flex flex-wrap items-baseline justify-between gap-2 pt-2 border-t border-stage-line">
-                    <span className="text-[15px] text-on-stage-2">
-                      Energimu sekarang{" "}
-                      <strong className="font-medium text-on-stage tabular">
-                        {live.zone !== null ? (
-                          <RollingNumber value={String(Math.round(live.nowPct))} unit="%" />
-                        ) : (
-                          "—"
-                        )}
-                      </strong>
-                      {live.zone !== null ? (
-                        <span className="text-on-stage-2"> · {ZONE_LABEL[live.zone]}</span>
-                      ) : null}
-                    </span>
-                    <span className="text-[14px] text-on-stage-2 tabular">
-                      {live.clock !== null && liveClock !== null
-                        ? `Sekarang ${formatHour(liveClock)}`
-                        : ""}
-                    </span>
                   </div>
 
                   {/* Kolom 1–12: Baterai 24 sel penuh + garis waktu seret langsung */}

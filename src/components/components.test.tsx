@@ -10,6 +10,7 @@ import { LandingHero } from "@/components/landing/LandingHero";
 import { AmbientPlayer } from "@/components/recovery/AmbientPlayer";
 import { RecoveryClient } from "@/components/recovery/RecoveryClient";
 import { AccountPanel } from "@/components/settings/AccountPanel";
+import { CompactInstrumentBar } from "@/components/today/CompactInstrumentBar";
 import { WorkModeBar, WorkModeTrigger } from "@/components/today/WorkModeBar";
 import {
   AccentVector,
@@ -517,5 +518,84 @@ describe("Komponen UI: CharacterPlayground (Kenalan dengan tokohmu)", () => {
     fireEvent.click(momentBtns[1]);
     expect(momentBtns[1].getAttribute("aria-pressed")).toBe("true");
     expect(slider.getAttribute("aria-valuetext")).toContain("Malu");
+  });
+});
+
+describe("Komponen UI: Penanda Sekarang/Tidur, kurung zona merah, & CompactInstrumentBar", () => {
+  it("Battery24 stage-full menampilkan penanda Sekarang, Tidur, dan kurung zona merah bila ada sel Kehabisan", () => {
+    const begadangSim = simulate(DEFAULT_SCENARIOS[0].payload);
+
+    render(
+      <Battery24
+        result={begadangSim}
+        bedTime={0}
+        screenOffTime={23.5}
+        currentClock={14}
+        variant="stage-full"
+      />,
+    );
+
+    expect(screen.getByText(/Sekarang 14\.00/i)).toBeTruthy();
+    expect(screen.getAllByText(/Tidur/i).length).toBeGreaterThan(0);
+    expect(screen.getByText("zona merah")).toBeTruthy();
+  });
+
+  it("Battery24 stage-full menyembunyikan kurung zona merah bila tidak ada jam Kehabisan", () => {
+    const healthySim = simulate({
+      wakeHour: 6,
+      bedTime: 22,
+      sleepHours: 8,
+      targetSleepHours: 8,
+      chronotype: "normal",
+      caffeineSensitivity: "normal",
+      mentalState: "baik",
+      screenHours: 2,
+      screenIntensity: "rendah",
+      screenOffTime: 21,
+      caffeine: [{ time: 8, mg: 95 }],
+      tasks: [],
+      recovery: [{ time: 13, boost: 12 }],
+      noise: null,
+      fatigue: null,
+    });
+
+    render(
+      <Battery24
+        result={healthySim}
+        bedTime={22}
+        screenOffTime={21}
+        currentClock={11}
+        variant="stage-full"
+      />,
+    );
+
+    expect(screen.queryByText("zona merah")).toBeNull();
+  });
+
+  it("CompactInstrumentBar menampilkan label Sekarang dan Saat tidur beserta aria-label berwaktu", () => {
+    const begadangSim = simulate(DEFAULT_SCENARIOS[0].payload);
+
+    render(
+      <CompactInstrumentBar
+        visible
+        result={begadangSim}
+        bedZone="Kritis"
+        nowPct={46}
+        nowZone="Stabil"
+        whatIfActive={false}
+        onToggleWhatIf={vi.fn()}
+        onScrollToStage={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText("Sekarang")).toBeTruthy();
+    expect(screen.getByText("Saat tidur")).toBeTruthy();
+    expect(screen.getByText(/46/)).toBeTruthy();
+    expect(screen.getByText(/Kehabisan/)).toBeTruthy();
+    expect(
+      screen.getByRole("region", {
+        name: /sekarang 46%, saat tidur 4% Kehabisan/i,
+      }),
+    ).toBeTruthy();
   });
 });

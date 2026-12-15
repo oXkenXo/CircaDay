@@ -114,8 +114,8 @@ function HeroStage({
                       className="text-stage-segar font-medium"
                     >
                       {deltaPoints >= 0
-                        ? `Naik ${deltaPoints} poin dari ${Math.round(baseResult.energyAtBed)}%.`
-                        : `Turun ${Math.abs(deltaPoints)} poin dari ${Math.round(baseResult.energyAtBed)}%.`}
+                        ? `Naik ${deltaPoints} poin saat tidur dari ${Math.round(baseResult.energyAtBed)}%.`
+                        : `Turun ${Math.abs(deltaPoints)} poin saat tidur dari ${Math.round(baseResult.energyAtBed)}%.`}
                     </motion.span>
                   ) : null}
                 </AnimatePresence>

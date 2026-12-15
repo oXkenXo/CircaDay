@@ -101,7 +101,10 @@ export function CaraKerjaStage({ K }: { K: EngineConstants }) {
           aria-live="polite"
         >
           {allOn ? (
-            <span className="text-on-stage-2">Semua faktor aktif</span>
+            <span className="text-on-stage-2">
+              Semua faktor aktif · energi saat tidur{" "}
+              {Math.round(result.energyAtBed)}%
+            </span>
           ) : (
             <span className="text-stage-segar font-medium">
               {off.size} faktor dimatikan · energi saat tidur{" "}
