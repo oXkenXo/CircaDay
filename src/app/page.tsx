@@ -7,6 +7,7 @@ import { EnergyBalance } from "@/components/landing/EnergyBalance";
 import { LandingCtaButton } from "@/components/landing/LandingCtaButton";
 import { LandingFaq } from "@/components/landing/LandingFaq";
 import { LandingHero } from "@/components/landing/LandingHero";
+import { LandingFeatures } from "@/components/landing/LandingFeatures";
 import { LandingTopBar } from "@/components/landing/LandingTopBar";
 import { SensorFlowStage } from "@/components/landing/SensorFlowStage";
 import { WhatIfComparison } from "@/components/landing/WhatIfComparison";
@@ -51,46 +52,7 @@ export default function LandingPage() {
           {/* BAGIAN 1 (bg): Hero 5+7 + 1 baris alur anchor tanpa nomor */}
           <LandingHero />
 
-          {/* BAGIAN 2 (band lebar penuh): Kenalan dengan tokohmu (5+7) */}
-          <section
-            id="tokoh"
-            aria-labelledby="sec-tokoh"
-            className="bg-band border-y border-border py-16 lg:py-24"
-          >
-            <div className="mx-auto w-full max-w-[1200px] px-4 md:px-6 lg:px-8">
-              <div className="grid grid-cols-4 md:grid-cols-8 lg:grid-cols-12 gap-8 items-center">
-                <div className="col-span-4 md:col-span-8 lg:col-span-5 flex flex-col gap-4">
-                  <h2 id="sec-tokoh" className="text-page-title text-ink">
-                    Kenalan{" "}
-                    <span className="font-normal text-ink-2">
-                      dengan tokohmu
-                    </span>
-                  </h2>
-                  <p className="text-[16px] leading-[1.65] text-ink-2 max-w-[48ch]">
-                    Tokoh baterai 600 bit ini ikut bereaksi terhadap kondisi
-                    energimu sepanjang hari: stabil saat segar, kaget ketika
-                    energi turun tajam, dan lega setelah sesi pemulihan selesai.
-                  </p>
-                  <p className="text-[16px] leading-[1.65] text-ink-2 max-w-[48ch]">
-                    Di dalam aplikasi, tokoh ini hanya muncul di panggung utama
-                    Hari ini dan saat sesi Pemulihan agar perhatianmu tetap
-                    tertuju pada data.
-                  </p>
-                </div>
-
-                <div className="col-span-4 md:col-span-8 lg:col-span-7 min-w-0">
-                  <Stage
-                    ariaLabel="Pemilih ekspresi tokoh baterai CircaDay"
-                    className="!p-5 sm:!p-7"
-                  >
-                    <CharacterPlayground size={148} />
-                  </Stage>
-                </div>
-              </div>
-            </div>
-          </section>
-
-          {/* BAGIAN 3 (bg): Satu hari, 24 sel (12) */}
+          {/* BAGIAN 2 (bg): Satu hari, 24 sel (12) */}
           <section
             id="cara-kerja"
             aria-labelledby="sec-24sel"
@@ -116,7 +78,7 @@ export default function LandingPage() {
             </div>
           </section>
 
-          {/* BAGIAN 4 (band lebar penuh): Yang menguras dan mengisi sebagai neraca (4+8) */}
+          {/* BAGIAN 3 (band lebar penuh): Yang menguras dan mengisi sebagai neraca (4+8) */}
           <section
             id="neraca"
             aria-labelledby="sec-faktor"
@@ -137,8 +99,8 @@ export default function LandingPage() {
                     secara langsung.
                   </p>
                   <p className="text-[15px] leading-[1.6] text-ink-2 max-w-[40ch]">
-                    Setiap angka keluar dari konstanta mesin CircaDay yang sama
-                    seperti di simulator, bukan perkiraan kasar.
+                    Setiap angka dihitung dengan rumus yang sama seperti di
+                    simulator, bukan perkiraan kasar.
                   </p>
                 </div>
 
@@ -149,7 +111,7 @@ export default function LandingPage() {
             </div>
           </section>
 
-          {/* BAGIAN 5 (bg): Satu perubahan kecil (12) */}
+          {/* BAGIAN 4 (bg): Satu perubahan kecil (12) */}
           <section
             id="perubahan"
             aria-labelledby="sec-whatif"
@@ -171,11 +133,14 @@ export default function LandingPage() {
             </div>
           </section>
 
-          {/* BAGIAN 6 (band lebar penuh): Scan wajah 10 detik, cek bising 5 detik (7+5) */}
+          {/* BAGIAN 5 (band lebar penuh): Lalu apa yang kamu dapat — 3 fitur (7+5) */}
+          <LandingFeatures />
+
+          {/* BAGIAN 6 (bg): Scan wajah 10 detik, cek bising 5 detik (7+5) */}
           <section
             id="sensor"
             aria-labelledby="sec-sensor"
-            className="relative overflow-hidden bg-band border-y border-border py-16 lg:py-24"
+            className="relative overflow-hidden bg-bg py-16 lg:py-24"
           >
             {/* Vektor kreatif ruang sepi 2/2 (DESIGN 4.9): rasi-wajah di ruang kosong kanan bawah, di luar panggung & tidak di belakang teks */}
             <AccentVector
@@ -197,16 +162,21 @@ export default function LandingPage() {
                   </h2>
 
                   <p className="text-[16px] leading-[1.65] text-ink-2 max-w-[52ch]">
-                    Malas menebak sendiri seberapa lelah kamu hari ini? Model
-                    MediaPipe di browser membaca frekuensi kedipan mata dan
-                    tanda menguap selama 10 detik, sementara cek mikrofon
-                    mengukur tingkat bising ruangan selama 5 detik.
+                    Malas menebak sendiri seberapa lelah kamu hari ini? Scan
+                    wajah 10 detik membaca kedipan dan menguap dari kamera,
+                    langsung di browser, sementara cek mikrofon mengukur tingkat
+                    bising ruangan selama 5 detik.
                   </p>
 
                   <p className="text-[16px] leading-[1.65] text-ink-2 max-w-[52ch]">
                     Kamera dan mikrofon mati otomatis begitu selesai. Video dan
                     suara tidak pernah keluar dari perangkatmu, dan keduanya
                     opsional karena mode manual selalu tersedia.
+                  </p>
+
+                  <p className="text-[14px] leading-[1.55] text-ink-2 max-w-[52ch]">
+                    Teknologi di belakangnya: model MediaPipe untuk wajah dan Web
+                    Audio untuk suara, keduanya berjalan di perangkatmu.
                   </p>
 
                   <div className="flex flex-wrap items-center gap-3 pt-1">
@@ -249,7 +219,46 @@ export default function LandingPage() {
             </div>
           </section>
 
-          {/* BAGIAN 7 (bg): FAQ (4+8) + CTA akhir Stage lebar penuh dengan kutub baterai & TANPA tokoh */}
+          {/* BAGIAN 7 (band lebar penuh): Kenalan dengan tokohmu (5+7) — setelah sensor, sebelum FAQ */}
+          <section
+            id="tokoh"
+            aria-labelledby="sec-tokoh"
+            className="bg-band border-y border-border py-16 lg:py-24"
+          >
+            <div className="mx-auto w-full max-w-[1200px] px-4 md:px-6 lg:px-8">
+              <div className="grid grid-cols-4 md:grid-cols-8 lg:grid-cols-12 gap-8 items-center">
+                <div className="col-span-4 md:col-span-8 lg:col-span-5 flex flex-col gap-4">
+                  <h2 id="sec-tokoh" className="text-page-title text-ink">
+                    Kenalan{" "}
+                    <span className="font-normal text-ink-2">
+                      dengan tokohmu
+                    </span>
+                  </h2>
+                  <p className="text-[16px] leading-[1.65] text-ink-2 max-w-[48ch]">
+                    Tokoh baterai ini ikut bereaksi terhadap kondisi energimu
+                    sepanjang hari: stabil saat segar, kaget ketika energi turun
+                    tajam, dan lega setelah sesi pemulihan selesai.
+                  </p>
+                  <p className="text-[16px] leading-[1.65] text-ink-2 max-w-[48ch]">
+                    Di dalam aplikasi, tokoh ini hanya muncul di panggung utama
+                    Hari ini dan saat sesi Pemulihan agar perhatianmu tetap
+                    tertuju pada data.
+                  </p>
+                </div>
+
+                <div className="col-span-4 md:col-span-8 lg:col-span-7 min-w-0">
+                  <Stage
+                    ariaLabel="Pemilih ekspresi tokoh baterai CircaDay"
+                    className="!p-5 sm:!p-7"
+                  >
+                    <CharacterPlayground size={148} />
+                  </Stage>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* BAGIAN 8 (bg): FAQ (4+8) + CTA akhir Stage lebar penuh dengan kutub baterai & TANPA tokoh */}
           <section
             id="faq"
             aria-labelledby="sec-faq"

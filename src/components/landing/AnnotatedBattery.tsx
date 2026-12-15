@@ -366,7 +366,7 @@ export function AnnotatedBattery() {
         {/* Mobile: baterai horizontal ringkas + daftar penjelasan */}
         <div className="md:hidden flex flex-col gap-5">
           <div className="flex items-center" aria-hidden="true">
-            <div className="flex-1 h-16 rounded-[12px] bg-stage-well border-[1.5px] border-on-stage-2 p-1.5 flex gap-[2px]">
+            <div className="flex-1 h-16 rounded-[4px] bg-stage-well border-[1.5px] border-on-stage-2 p-1.5 flex gap-[2px]">
               {result.rows.map((row) => (
                 <span
                   key={row.h}
