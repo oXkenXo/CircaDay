@@ -596,10 +596,11 @@ Kesiapan tidur 70 · Lihat detail
 - **Mode "Gimana kalau":** penanda kopi dan HP off **bisa diseret** (spesifikasi seret = penanda kopi landing 8.0). Muncul penanda ketiga `Tidur siang`: balok selebar durasinya (0–30 menit) yang bisa diseret posisinya dan ditarik ujung kanannya untuk mengubah durasi. Ketiganya `role="slider"` (FR-22 tetap terpenuhi: tiga pengatur, bisa keyboard).
 - Penanda tidak boleh saling menutupi: jika jaraknya < 44px, yang belakangan pindah ke baris kedua garis waktu.
 
-#### Headline (FR-21)
-- Bentuk: `Energimu tinggal {energyAtBed}% saat tidur jam {bedTime}` (angka `accent-text` jika zona Kehabisan/Mulai lelah, `ink` jika Cukup/Segar). Zona Segar/Cukup: `Energimu masih {n}% saat tidur jam {jam}`. Dengan nama panggilan: 8.6.1.
-- Kalimat kedua = dua penguras terbesar dari `rows[].factors`, bahasa biasa, maks 2 baris.
-- Angka bergulir (aturan animasi no. 19).
+#### Headline & Penjelasan Zona Merah (FR-21, revisi uji pengguna 15 Des)
+- **Dua angka berlabel sejajar:** angka besar panggung adalah `energyAtBed` dengan label dua baris tegas di atasnya: baris keterangan singkat + **`Saat tidur nanti · {jamTidur}`** (`text-on-stage`, bukan `text-on-stage-2` pudar); di sebelahnya tampil **Energimu sekarang** berlabel **`Sekarang · {jamSekarang}`** berukuran **28–32px** bold (`Gabarito`) berwarna sesuai zona sekarang (`stage-segar`, `stage-cukup`, `on-stage-2`, atau `accent`). `<h1>` `sr-only` tetap menyebut keduanya beserta jamnya.
+- **Kalimat sebab mulai zona merah (`describeRedZoneOnset`):** di bawah pasangan angka, tampil satu kalimat menunjuk jam pertama baris terjaga yang masuk `Kehabisan` beserta penguras terbesarnya (mis. `Mulai Kehabisan sejak 16.00, terkuras paparan layar dan terjaga panjang.` atau `..., setelah kopi terakhir habis efeknya.`). Jika seluruh jam terjaga aman: `Energimu aman sampai tidur.`
+- **Penanda baterai `full`/`stage-full`:** di atas bodi 24 sel terdapat penanda **`Sekarang`** dan **`Tidur`** tepat di atas sel masing-masing (digabung bila jatuh di sel yang sama). Di bawah rentang sel `Kehabisan` sebelum tidur tampil kurung bawah tipis berlabel **`zona merah`** yang meluncur mulus melalui proyeksi `layout` Motion (`DESIGN.md` 9.5, tidak lompat).
+- Angka bergulir (`RollingNumber`, DESIGN 9.5). Dropdown "Contoh hari" selalu memberi keterangan `saat tidur` pada persentase pratinjau.
 
 #### Mode "Gimana kalau" (FR-22, README 4.10)
 - Toggle "Gimana kalau" aktif → pita hero mendapat garis putus-putus tipis di tepi atas baterai sebagai tanda "ini simulasi", penanda berubah jadi bisa diseret (ada pegangan kecil `grip-vertical` di sisinya), dan di bawah legenda muncul **satu baris**:
@@ -630,7 +631,7 @@ Temuan uji pengguna: "fiturnya banyak, tapi penyajiannya cuma ditumpuk ke bawah"
 │ ...headline, tokoh, baterai 24 sel, garis waktu, legenda...                              │
 └──────────────────────────────────────────────────────────────────────────────────────────┘
    saat di-scroll melewati panggung → INSTRUMEN RINGKAS sticky di bawah top bar (64px):
-   [24 sel mini] 33% Mulai lelah · Kesiapan tidur 70 · [Coba ubah kebiasaan]   (tanpa tokoh)
+   [24 sel mini] Sekarang 32% · Saat tidur 4% · Kehabisan · Kesiapan tidur 70   [Coba ubah kebiasaan]  (tanpa tokoh)
 
 ┌ kolom 1–5: KONDISIMU ──────────────────┐ ┌ kolom 6–12: LAKUKAN INI ──────────────────────┐
 │ Kondisimu  (judul zona, dua bobot)      │ │ Lakukan ini                                     │
@@ -646,10 +647,7 @@ Temuan uji pengguna: "fiturnya banyak, tapi penyajiannya cuma ditumpuk ke bawah"
   isi), bukan panel di dalam panel. Maks satu Panel utama per zona boleh bersudut terpotong (DESIGN 4.7).
 - Zona kiri lebih sempit (input), zona kanan lebih lebar (hasil). Keduanya `items-start`; zona kiri **sticky**
   (`top` = top bar + instrumen ringkas) bila lebih pendek dari kanan, sehingga input tetap terjangkau.
-- **Instrumen ringkas**: muncul mulus (meluncur turun + memudar) saat panggung keluar layar, hilang saat panggung
-  kembali. Angka & sel ikut berubah live saat input diubah (RollingNumber, transisi sel). Klik → scroll halus ke
-  panggung. Bukan panggung kedua (tinggi 64px, latar `stage`, tanpa tokoh), jadi aturan "maks 1 panggung per
-  lipatan" tetap terpenuhi.
+- **Instrumen ringkas (`CompactInstrumentBar`)**: muncul mulus (meluncur turun + memudar) saat panggung keluar layar, hilang saat panggung kembali. Menampilkan **dua nilai berlabel**: `Sekarang {nowPct}%` (berwarna zona sekarang) dan `Saat tidur {bedPct}% · {Zona}` + Kesiapan tidur. Di mobile (`<640px`), 24 sel mini boleh disembunyikan, namun label **`Saat tidur`** (atau ringkas `Tidur {bedPct}%` di lebar `<390px`) wajib tetap tampil bersama `Sekarang {nowPct}%`. Angka & sel ikut berubah live saat input diubah (`RollingNumber`, transisi sel). Klik → scroll halus ke panggung. Bukan panggung kedua (tinggi 64px, latar `stage`, tanpa tokoh), jadi aturan "maks 1 panggung per lipatan" tetap terpenuhi.
 - **Hubungan sebab-akibat terlihat**: mengubah nilai di Kondisimu → sel yang berubah di instrumen ringkas berkedip
   lembut sekali (M3) dan baris "Lakukan sekarang" yang terdampak ditandai `diperbarui` 1,2 detik.
 - **1024px**: tetap dua zona (5+7). **768px**: dua zona 6+6.
@@ -667,7 +665,7 @@ Temuan uji pengguna: "fiturnya banyak, tapi penyajiannya cuma ditumpuk ke bawah"
   - "Atur jadwal otomatis" **baru muncul jika ada ≥ 2 tugas belum selesai** (K7). Sebelum itu: `Tambah dua tugas atau lebih, nanti jadwalnya bisa disusun otomatis.` Hasil susunan: baris tersusun ulang dengan stagger, sub-judul "Digeser ke besok", label sumber, "Batalkan susunan".
 - **Saran untukmu (FR-26):** judul saran Gabarito 22px, 2–3 kalimat 17px, satu tombol sekunder yang berfungsi (mis. "Coba kopi lebih awal" → menyalakan Gimana kalau dengan penanda kopi di jam yang disarankan; "Mulai napas 30 detik" → `/recovery?protokol=…`). Label sumber + "Perbarui saran" (cache 10 menit).
 - **Kopi hari ini (FR-06):** baris entri (nama, mg rata kanan, jam, hapus 44px). **Tambah cepat**: 3 tombol sekunder kecil (tinggi 40px, area 44px) berisi 3 item katalog yang paling sering dipakai — satu ketukan menambah kopi di **jam sekarang** lalu animasi lengkung ke sel jamnya. "Lainnya…" membuka combobox katalog + "Isi sendiri". Di bawah: `Sisa kafein saat tidur 62 mg · Batas kopi 14.00` (satu baris).
-- **Cek kondisimu (FR-11/14):** di zona Kondisimu, dua baris bergaris (Scan wajah · Cek bising): ikon 24px, nama 17px/500, "10 detik · di perangkat" / "5 detik · di perangkat" + hasil terakhir 15px `ink-2`, tombol "Mulai scan" / "Mulai cek". **Isi ulang energi (FR-13)** pindah ke zona Lakukan ini.
+- **Cek kondisimu (FR-11/14):** di zona Kondisimu ("Cek kondisimu di perangkat"), baris bergaris untuk Scan wajah, Cek bising, dan Mode kerja: ikon 22px, nama 16px/500, subjudul ringkas `10 detik` / `10 detik · lelah 64` dan `5 detik` / `5 detik · bising` (tanpa mengulang `di perangkat` agar tidak pecah janggal di mobile kecil), tombol "Mulai scan" / "Mulai cek". **Isi ulang energi (FR-13)** pindah ke zona Lakukan ini.
 - **Mobile:** lihat "Tata letak tiga zona" di atas (segmen `Kondisimu | Lakukan ini`, bukan tumpukan).
 
 #### Kunjungan pertama: onboarding 30 detik (FR-46, tambahan 15 Des)
@@ -690,10 +688,9 @@ Masalah: pengguna baru langsung melihat baterai penuh + tugas yang tidak pernah 
 - Daftar tugas kosong secara bawaan: keadaan kosong `Belum ada tugas. Tambah satu, AI akan cari jam terbaiknya.` (tanpa ilustrasi).
 
 #### Energi sekarang, hidup (FR-48)
-- Di panggung, angka besar `Energimu sekarang 64%` dihitung dari kurva per menit (interpolasi linear antar jam), angka
-  bergulir saat berubah (DESIGN 9.5). Penunjuk "Sekarang" di garis waktu bergeser tiap menit.
-- Saat zona berganti (mis. masuk `Kehabisan`), tokoh berganti ekspresi dengan morf dan headline diperbarui; tanpa reload.
-- `document.title` = `64% · Hari ini — CircaDay`. Timer berhenti saat `visibilitychange` hidden; disinkron ulang saat kembali.
+- Di panggung, angka `Energimu sekarang` (28–32px berwarna zona sekarang) duduk sejajar di sebelah angka `Saat tidur nanti`, dihitung dari kurva per menit (interpolasi linear antar jam), angka bergulir saat berubah (DESIGN 9.5). Penunjuk "Sekarang" di atas sel baterai ikut bergeser tiap menit.
+- Saat zona berganti (mis. masuk `Kehabisan`), tokoh berganti ekspresi dengan morf dan keterangan diperbarui; tanpa reload.
+- `document.title` = `{nowPct}% sekarang · Hari ini — CircaDay`. Timer berhenti saat `visibilitychange` hidden; disinkron ulang saat kembali.
 - Penurunan terlihat nyata di layar = bukti "live" untuk juri.
 
 #### Pengingat (FR-36, naik ke P1)

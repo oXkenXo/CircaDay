@@ -1,4 +1,4 @@
-import type { EngineResult, HourRow, Load, Zone } from "@/lib/engine/engine";
+import { type EngineConstants, type EngineResult, type HourRow, type Load, type Zone, zoneOf } from "@/lib/engine/engine";
 
 const WIB_OFFSET_MS = 7 * 60 * 60 * 1000;
 
@@ -162,6 +162,149 @@ export function topRowDrains(row: HourRow): { label: string; value: number }[] {
     .filter((e) => e.value >= 0.3)
     .sort((a, b) => b.value - a.value)
     .slice(0, 2);
+}
+
+export interface RedZoneOnsetInfo {
+  /** Jam mulai baris terjaga pertama yang masuk zona Kritis (Kehabisan), atau null bila aman. */
+  firstCriticalClock: number | null;
+  /** Rentang indeks sel [startIdx, endIdx] (inklusif, 0..23) untuk kurung "zona merah" sebelum tidur. */
+  bracketSpan: { startIdx: number; endIdx: number } | null;
+  /** Satu kalimat sebab untuk ditampilkan di bawah angka panggung. */
+  sentence: string;
+}
+
+function drainCausePhrase(label: string, clock: number): string {
+  switch (label) {
+    case "Tugas":
+      return "beban tugas";
+    case "Layar":
+      return "paparan layar";
+    case "Bising":
+      return "ruangan bising";
+    case "Lelah":
+      return "tingkat lelah";
+    case "Dasar tubuh":
+      return clock >= 21 || clock < 4 ? "terjaga larut malam" : "terjaga panjang";
+    default:
+      return label.toLowerCase();
+  }
+}
+
+/**
+ * Mencari jam mulai zona Kehabisan (Kritis), rentang kurung "zona merah"
+ * sebelum tidur, dan satu kalimat penyebabnya dari hasil mesin.
+ */
+export function describeRedZoneOnset(
+  result: EngineResult,
+  bedTime?: number,
+  K?: EngineConstants,
+): RedZoneOnsetInfo {
+  const rows = result.rows;
+  let firstCriticalIdx = -1;
+  let peakCafBefore = 0;
+
+  for (let i = 0; i < rows.length; i++) {
+    const r = rows[i];
+    if (r.phase !== "awake") break;
+    if (r.zone === "Kritis") {
+      firstCriticalIdx = i;
+      break;
+    }
+    if (r.caffeineMg > peakCafBefore) {
+      peakCafBefore = r.caffeineMg;
+    }
+  }
+
+  let bracketSpan: { startIdx: number; endIdx: number } | null = null;
+  let endIdx = -1;
+  for (let i = rows.length - 1; i >= 0; i--) {
+    const r = rows[i];
+    if (r.phase === "awake" && r.zone === "Kritis") {
+      endIdx = i;
+      break;
+    }
+  }
+  if (endIdx >= 0) {
+    let startIdx = endIdx;
+    while (
+      startIdx > 0 &&
+      rows[startIdx - 1].phase === "awake" &&
+      rows[startIdx - 1].zone === "Kritis"
+    ) {
+      startIdx--;
+    }
+    bracketSpan = { startIdx, endIdx };
+  }
+
+  const bedIsCritical = zoneOf(result.energyAtBed, K) === "Kritis";
+
+  if (firstCriticalIdx < 0) {
+    if (bedIsCritical) {
+      let lastAwake: HourRow | undefined;
+      for (let i = rows.length - 1; i >= 0; i--) {
+        if (rows[i].phase === "awake") {
+          lastAwake = rows[i];
+          break;
+        }
+      }
+      const drains = lastAwake ? topRowDrains(lastAwake) : [];
+      const nonBase = drains.filter((d) => d.label !== "Dasar tubuh");
+      const top = nonBase[0] ?? drains[0];
+      const bedLabel = bedTime !== undefined ? ` ${formatHour(bedTime)}` : "";
+      const causePart =
+        top && lastAwake
+          ? `, terkuras ${drainCausePhrase(top.label, lastAwake.clock)}`
+          : "";
+      return {
+        firstCriticalClock: bedTime ?? null,
+        bracketSpan: null,
+        sentence: `Mulai Kehabisan menjelang tidur${bedLabel}${causePart}.`,
+      };
+    }
+
+    return {
+      firstCriticalClock: null,
+      bracketSpan: null,
+      sentence: "Energimu aman sampai tidur.",
+    };
+  }
+
+  const firstRow = rows[firstCriticalIdx];
+  const jam = formatHour(firstRow.clock);
+  const drains = topRowDrains(firstRow);
+  const nonBase = drains.filter((d) => d.label !== "Dasar tubuh");
+  const caffeineWoreOff =
+    peakCafBefore >= 40 && firstRow.caffeineMg <= peakCafBefore * 0.65;
+
+  let sentence: string;
+  if (
+    caffeineWoreOff &&
+    (drains[0]?.label === "Dasar tubuh" || nonBase.length === 0)
+  ) {
+    if (nonBase.length > 0 && nonBase[0].value >= 1.5) {
+      sentence = `Mulai Kehabisan sejak ${jam}, setelah kopi terakhir habis efeknya dan terkuras ${drainCausePhrase(nonBase[0].label, firstRow.clock)}.`;
+    } else {
+      sentence = `Mulai Kehabisan sejak ${jam}, setelah kopi terakhir habis efeknya.`;
+    }
+  } else {
+    const ordered =
+      nonBase.length > 0
+        ? [...nonBase, ...drains.filter((d) => d.label === "Dasar tubuh")]
+        : drains;
+    if (ordered.length >= 2) {
+      sentence = `Mulai Kehabisan sejak ${jam}, terkuras ${drainCausePhrase(ordered[0].label, firstRow.clock)} dan ${drainCausePhrase(ordered[1].label, firstRow.clock)}.`;
+    } else if (ordered.length === 1) {
+      sentence = `Mulai Kehabisan sejak ${jam}, terkuras ${drainCausePhrase(ordered[0].label, firstRow.clock)}.`;
+    } else {
+      sentence = `Mulai Kehabisan sejak ${jam}.`;
+    }
+  }
+
+  return {
+    firstCriticalClock: firstRow.clock,
+    bracketSpan,
+    sentence,
+  };
 }
 
 /** Jam kelipatan 15 menit (0, 0.25, ..., 23.75) untuk TimeInput. */
