@@ -7,10 +7,8 @@ import {
   ChevronRight,
   RotateCcw,
   ScanFace,
-  Wind,
 } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   useCallback,
@@ -953,9 +951,7 @@ export function TodayClient() {
             kind,
             label: `Geser kopi terakhir ke ${formatHour(Math.min(13, Math.floor(baseResult.caffeineCutoff)))}`,
             effectPreview:
-              coffeeGain > 0
-                ? `+${coffeeGain} poin saat tidur`
-                : `Kesiapan tidur lebih terjaga`,
+              coffeeGain > 0 ? `+${coffeeGain} poin` : "Tidur lebih siap",
             href: "/hari-ini",
             onWhatIf: () => handleInsightAction("caffeine_cutoff"),
           };
@@ -965,9 +961,7 @@ export function TodayClient() {
             kind,
             label: `Lepas layar jam ${formatHour((effectiveLog.target_bedtime + 23) % 24)}`,
             effectPreview:
-              screenGain > 0
-                ? `+${screenGain} kesiapan tidur`
-                : `Menjaga ritme menjelang tidur`,
+              screenGain > 0 ? `+${screenGain} tidur` : "Jaga ritme",
             href: "/hari-ini",
             onWhatIf: () => handleInsightAction("screen_off"),
           };
@@ -976,10 +970,7 @@ export function TodayClient() {
             key: "act-nap",
             kind,
             label: "Coba tidur siang 20 menit",
-            effectPreview:
-              napGain > 0
-                ? `+${napGain} poin saat tidur`
-                : "Membantu menahan penurunan sore",
+            effectPreview: napGain > 0 ? `+${napGain} poin` : "Tahan sore",
             href: "/hari-ini",
             onWhatIf: () => handleInsightAction("nap"),
           };
@@ -988,7 +979,7 @@ export function TodayClient() {
             key: "act-reschedule",
             kind,
             label: "Susun ulang jadwal tugas",
-            effectPreview: "Pindahkan tugas berat ke jam lebih segar",
+            effectPreview: "Cari jam segar",
             href: "/hari-ini#jadwal",
           };
         case "recovery":
@@ -998,9 +989,8 @@ export function TodayClient() {
             kind: "recovery",
             label: "Sesi pemulihan 30 detik",
             effectPreview:
-              recoveryBonusToday < K.R_harian_max
-                ? `+6 sampai +10% langsung ke baterai`
-                : "Menenangkan napas (bonus harian penuh)",
+              recoveryBonusToday < K.R_harian_max ? "+6–10%" : "Bonus penuh",
+            meta: `${recoveryBonusToday}/${K.R_harian_max}%`,
             href: "/recovery",
           };
       }
@@ -1279,6 +1269,7 @@ export function TodayClient() {
                   date={today}
                   tasks={todayTasks}
                   result={shownResult}
+                  currentClock={currentClock}
                   deferReasons={deferReasons}
                   scheduleNote={scheduleNote}
                   canUndo={canUndoSchedule}
@@ -1299,40 +1290,6 @@ export function TodayClient() {
                   onAutoSchedule={handleAutoSchedule}
                   onUndoSchedule={undoSchedule}
                 />
-              </div>
-
-              {/* Isi ulang energi 30 detik (pindah ke zona LAKUKAN INI sesuai FRONTEND 8.1) */}
-              <div className="pt-5 flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-start gap-3 min-w-0">
-                  <Wind
-                    size={22}
-                    strokeWidth={1.75}
-                    absoluteStrokeWidth
-                    className="text-ink shrink-0 mt-0.5"
-                    aria-hidden="true"
-                  />
-                  <div className="min-w-0">
-                    <h3 className="text-[16px] font-semibold tracking-[-0.01em] text-ink">
-                      Isi ulang energi 30 detik
-                    </h3>
-                    <p className="text-[14px] text-ink-2 tabular">
-                      Napas, mata, atau peregangan · bonus hari ini{" "}
-                      {recoveryBonusToday} dari {K.R_harian_max}%
-                    </p>
-                  </div>
-                </div>
-                <Link
-                  href="/recovery"
-                  className="btn-press btn-trim inline-flex items-center justify-center gap-1.5 h-10 px-4 rounded-full border border-border bg-surface hover:border-ink-2 text-[14px] font-medium text-ink no-underline whitespace-nowrap shrink-0 transition-colors"
-                >
-                  <span>Mulai sesi</span>
-                  <ChevronRight
-                    size={15}
-                    strokeWidth={1.75}
-                    absoluteStrokeWidth
-                    aria-hidden="true"
-                  />
-                </Link>
               </div>
 
               {/* FR-36: Pengingat (3 sakelar, satu store dengan /settings) */}
@@ -1537,7 +1494,7 @@ export function TodayClient() {
                                       {formatHour(effectiveLog.target_bedtime)}
                                     </p>
                                   </div>
-                                  <div className="flex items-baseline gap-2.5 sm:gap-4 flex-wrap">
+                                  <div className="flex items-baseline gap-1.5 sm:gap-2 flex-wrap">
                                     <span
                                       className={`text-stage-num ${
                                         isCritical
@@ -1569,7 +1526,7 @@ export function TodayClient() {
                                         : "Sekarang"}
                                     </p>
                                   </div>
-                                  <div className="flex items-baseline gap-2 flex-wrap">
+                                  <div className="flex items-baseline gap-1 flex-wrap">
                                     <span
                                       className={`font-display font-bold text-[28px] sm:text-[32px] leading-none tracking-[-0.03em] tabular ${
                                         live.zone !== null
@@ -1638,7 +1595,7 @@ export function TodayClient() {
                                       {formatHour(effectiveLog.target_bedtime)}
                                     </p>
                                   </div>
-                                  <div className="flex items-baseline gap-2.5 sm:gap-4 flex-wrap">
+                                  <div className="flex items-baseline gap-1.5 sm:gap-2 flex-wrap">
                                     <span
                                       className={`text-stage-num ${
                                         isCritical
@@ -1670,7 +1627,7 @@ export function TodayClient() {
                                         : "Sekarang"}
                                     </p>
                                   </div>
-                                  <div className="flex items-baseline gap-2 flex-wrap">
+                                  <div className="flex items-baseline gap-1 flex-wrap">
                                     <span
                                       className={`font-display font-bold text-[28px] sm:text-[32px] leading-none tracking-[-0.03em] tabular ${
                                         live.zone !== null

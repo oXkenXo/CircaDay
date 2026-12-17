@@ -25,6 +25,8 @@ export interface ActNowAction {
   kind: ActNowKind;
   label: string;
   effectPreview: string;
+  /** Angka ringkas tambahan opsional di kanan (mis. "0/40%" untuk bonus pemulihan harian). */
+  meta?: string;
   href: string;
   onWhatIf?: () => void;
 }
@@ -37,7 +39,7 @@ interface ActNowCardProps {
 
 /**
  * Baris "Lakukan sekarang" di zona LAKUKAN INI (A5, FRONTEND.md 8.1):
- * - 1–3 tindakan teratas dengan pratinjau efek nyata dari mesin ("+14 poin saat tidur", dst.).
+ * - 1–3 tindakan teratas, satu baris ringkas (min-h 48px) dengan efek singkat di kanan ("+4 poin", "+6–10%").
  * - Menampilkan tanda "diperbarui" selama 1,2 detik saat input di KONDISIMU berubah.
  * - Baris bergaris rambut di dalam wadah zona, bukan kartu bertumpuk.
  */
@@ -48,7 +50,7 @@ export function ActNowCard({
   const reduced = useReducedMotion();
 
   return (
-    <div id="lakukan-sekarang" className="flex flex-col gap-3.5">
+    <div id="lakukan-sekarang" className="flex flex-col gap-2.5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <div className="flex items-baseline gap-2.5">
           <h3 className="text-[16px] font-semibold tracking-[-0.01em] text-ink">
@@ -73,15 +75,15 @@ export function ActNowCard({
             ) : null}
           </AnimatePresence>
         </div>
-
       </div>
 
-      <ul className="divide-y divide-border border-y border-border">
+      <ul className="divide-y divide-border border-t border-border">
         {actions.map((a, i) => {
           const Icon = ACTION_ICON[a.kind];
+          const isPositive = a.effectPreview.trim().startsWith("+");
           const inner = (
             <>
-              <span className="flex items-center gap-3 min-w-0 flex-1">
+              <span className="flex items-center gap-2.5 min-w-0 flex-1">
                 <Icon
                   size={18}
                   strokeWidth={1.75}
@@ -89,27 +91,39 @@ export function ActNowCard({
                   className="text-ink shrink-0"
                   aria-hidden="true"
                 />
-                <span className="flex flex-col min-w-0">
-                  <span className="text-[16px] font-medium text-ink truncate">
-                    {a.label}
-                  </span>
-                  <span className="text-[14px] text-ink-2 tabular">
-                    {a.effectPreview}
-                  </span>
+                <span
+                  title={a.label}
+                  className="text-[16px] font-medium text-ink truncate"
+                >
+                  {a.label}
                 </span>
               </span>
-              <ChevronRight
-                size={16}
-                strokeWidth={1.75}
-                absoluteStrokeWidth
-                className="text-ink-2 group-hover:text-ink group-hover:translate-x-0.5 transition-transform shrink-0"
-                aria-hidden="true"
-              />
+              <span className="flex items-center gap-2 shrink-0 tabular">
+                <span
+                  className={`text-[14px] whitespace-nowrap ${
+                    isPositive ? "font-medium text-cell-segar" : "text-ink-2"
+                  }`}
+                >
+                  {a.effectPreview}
+                </span>
+                {a.meta ? (
+                  <span className="hidden sm:inline text-[14px] text-ink-2 whitespace-nowrap">
+                    {a.meta}
+                  </span>
+                ) : null}
+                <ChevronRight
+                  size={16}
+                  strokeWidth={1.75}
+                  absoluteStrokeWidth
+                  className="text-ink-2 group-hover:text-ink group-hover:translate-x-0.5 transition-transform shrink-0"
+                  aria-hidden="true"
+                />
+              </span>
             </>
           );
 
           const rowCls =
-            `${i === 0 ? "bg-band " : ""}group flex items-center justify-between gap-3 w-full min-h-[56px] py-2.5 px-2 -mx-2 rounded-[4px] text-left hover:bg-band transition-colors no-underline cursor-pointer`;
+            `${i === 0 ? "bg-band " : ""}group flex items-center justify-between gap-2.5 w-full min-h-[48px] py-2 px-2 -mx-2 rounded-[4px] text-left hover:bg-band transition-colors no-underline cursor-pointer`;
 
           return (
             <li key={a.key}>

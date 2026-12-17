@@ -1,0 +1,36 @@
+{
+  "phase": "sebelum",
+  "heights": {
+    "375": {
+      "kondisimu": 925,
+      "lakukanIni": 1586,
+      "overflow": 0
+    },
+    "792": {
+      "kondisimu": 747,
+      "lakukanIni": 1594,
+      "diffPct": 113.4,
+      "breakdown": {
+        "lakukanSekarang": 292,
+        "saran": 273,
+        "jadwal": 603
+      },
+      "overflow": -15,
+      "dupRecoveryHeading": true
+    },
+    "1440": {
+      "kondisimu": 747,
+      "lakukanIni": 1314,
+      "diffPct": 75.9,
+      "breakdown": {
+        "lakukanSekarang": 248,
+        "saran": 189,
+        "jadwal": 526
+      },
+      "overflow": 0,
+      "dupRecoveryHeading": true
+    }
+  },
+  "checks": {},
+  "consoleErrors": []
+}

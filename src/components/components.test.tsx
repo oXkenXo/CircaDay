@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Battery24 } from "@/components/battery/Battery24";
 import { Character, type CharacterExpression } from "@/components/battery/Character";
@@ -12,6 +12,9 @@ import { RecoveryClient } from "@/components/recovery/RecoveryClient";
 import { AccountPanel } from "@/components/settings/AccountPanel";
 import { CompactInstrumentBar } from "@/components/today/CompactInstrumentBar";
 import { WorkModeBar, WorkModeTrigger } from "@/components/today/WorkModeBar";
+import { ActNowCard } from "@/components/today/ActNowCard";
+import { InsightPanel } from "@/components/today/InsightPanel";
+import { TaskListPanel } from "@/components/today/TaskListPanel";
 import {
   AccentVector,
   type AccentVectorVariant,
@@ -633,5 +636,109 @@ describe("Komponen UI: Penanda Sekarang/Tidur, kurung zona merah, & CompactInstr
         name: /sekarang 46%, saat tidur 4% Kehabisan/i,
       }),
     ).toBeTruthy();
+  });
+});
+
+describe("Komponen UI: Zona Lakukan ini ringkas (ActNowCard, InsightPanel, TaskListPanel)", () => {
+  it("ActNowCard merender 1 baris per langkah dengan efek pendek positif berwarna segar", () => {
+    render(
+      <ActNowCard
+        caffeineCutoffLabel="19.00"
+        actions={[
+          {
+            key: "a1",
+            kind: "recovery",
+            label: "Sesi pemulihan 30 detik",
+            effectPreview: "+6–10%",
+            meta: "0/40%",
+            href: "/recovery",
+          },
+        ]}
+      />,
+    );
+    expect(screen.getByText("Sesi pemulihan 30 detik")).toBeTruthy();
+    const effect = screen.getByText("+6–10%");
+    expect(effect.className).toContain("text-cell-segar");
+    expect(screen.getByText("0/40%")).toBeTruthy();
+  });
+
+  it("InsightPanel bawaan hanya menampilkan judul + Selengkapnya, lalu membuka isi & tombol aksi", () => {
+    const onAction = vi.fn();
+    render(
+      <InsightPanel
+        insight={{
+          headline: "Geser kopi lebih awal",
+          recommendation: "Minum terakhir jam 13.00 membantu tidur lebih nyenyak.",
+          suggestedAction: "caffeine_cutoff",
+        }}
+        source="fallback"
+        loading={false}
+        rateLimitSeconds={0}
+        embedded
+        onAction={onAction}
+        onRefresh={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText("Geser kopi lebih awal")).toBeTruthy();
+    expect(screen.queryByText(/tidur lebih nyenyak/i)).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Selengkapnya" }));
+    expect(screen.getByText(/tidur lebih nyenyak/i)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Perbarui saran" })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Tutup" }));
+    expect(screen.queryByText(/tidur lebih nyenyak/i)).toBeNull();
+  });
+
+  it("TaskListPanel bawaan tampil 3 tugas belum selesai terdekat dan melipat sisanya di Lihat semua", async () => {
+    const sim = simulate(DEFAULT_SCENARIOS[0].payload);
+    const sampleTasks = [
+      { id: "1", log_date: "2026-12-17", title: "Tugas 09", mental_load: "heavy" as const, scheduled_hour: 9, is_completed: false, is_deferred: false, updated_at: "2026-12-17T00:00:00Z" },
+      { id: "2", log_date: "2026-12-17", title: "Tugas selesai", mental_load: "medium" as const, scheduled_hour: 10, is_completed: true, is_deferred: false, updated_at: "2026-12-17T00:00:00Z" },
+      { id: "3", log_date: "2026-12-17", title: "Tugas 13", mental_load: "heavy" as const, scheduled_hour: 13, is_completed: false, is_deferred: false, updated_at: "2026-12-17T00:00:00Z" },
+      { id: "4", log_date: "2026-12-17", title: "Tugas 15", mental_load: "medium" as const, scheduled_hour: 15, is_completed: false, is_deferred: false, updated_at: "2026-12-17T00:00:00Z" },
+      { id: "5", log_date: "2026-12-17", title: "Tugas 19", mental_load: "light" as const, scheduled_hour: 19, is_completed: false, is_deferred: false, updated_at: "2026-12-17T00:00:00Z" },
+    ];
+
+    render(
+      <TaskListPanel
+        date="2026-12-17"
+        tasks={sampleTasks}
+        result={sim}
+        currentClock={11}
+        deferReasons={{}}
+        scheduleNote={null}
+        canUndo={false}
+        scheduleSource={null}
+        scheduling={false}
+        rateLimitSeconds={0}
+        embedded
+        onAdd={vi.fn()}
+        onToggle={vi.fn()}
+        onDelete={vi.fn()}
+        onAutoSchedule={vi.fn()}
+        onUndoSchedule={vi.fn()}
+      />,
+    );
+
+    // 3 tugas terdekat dari jam 11.00 = 13, 15, 19; tugas 09 & selesai terlipat
+    expect(screen.getByText("Tugas 13")).toBeTruthy();
+    expect(screen.getByText("Tugas 15")).toBeTruthy();
+    expect(screen.getByText("Tugas 19")).toBeTruthy();
+    expect(screen.queryByText("Tugas selesai")).toBeNull();
+    expect(screen.queryByText("Tugas 09")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Lihat semua (5)" }));
+    expect(screen.getByText("Tugas selesai")).toBeTruthy();
+    expect(screen.getByText("Tugas 09")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Tutup" }));
+    expect(
+      screen.getByRole("button", { name: "Lihat semua (5)" }).getAttribute("aria-expanded"),
+    ).toBe("false");
+    await waitFor(() => {
+      expect(screen.queryByText("Tugas selesai")).toBeNull();
+    });
   });
 });

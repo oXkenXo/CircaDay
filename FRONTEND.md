@@ -656,11 +656,12 @@ Temuan uji pengguna: "fiturnya banyak, tapi penyajiannya cuma ditumpuk ke bawah"
 ┌ kolom 1–5: KONDISIMU ──────────────────┐ ┌ kolom 6–12: LAKUKAN INI ──────────────────────┐
 │ Kondisimu  (judul zona, dua bobot)      │ │ Lakukan ini                                     │
 │ Yang kamu isi di sini mengubah baterai. │ │ Saran dari baterai hari ini.                    │
-│ ─ Kalimat hari ini (kalimat isian)      │ │ ─ Lakukan sekarang: 1–3 tindakan + pratinjau    │
-│ ─ Kopi hari ini (daftar + tambah cepat) │ │   efek ("+6 poin saat tidur")                   │
-│ ─ Cek kondisimu: Scan wajah · Cek bising│ │ ─ Saran untukmu (Dari AI / Saran lokal)         │
-│   (baris, bukan kartu)                  │ │ ─ Jadwal hari ini (tugas + Atur jadwal otomatis)│
-│                                         │ │ ─ Isi ulang energi 30 detik → /recovery         │
+│ ─ Kalimat hari ini (kalimat isian)      │ │ ─ Lakukan sekarang: 1–3 langkah 1 baris         │
+│ ─ Kopi hari ini (daftar + tambah cepat) │ │   + efek pendek di kanan ("+4 poin", "+6–10%")  │
+│ ─ Cek kondisimu: Scan wajah · Cek bising│ │ ─ Saran untukmu: judul 16px + "Selengkapnya"    │
+│   · Mode kerja (baris, bukan kartu)     │ │ ─ Jadwal hari ini: 3 tugas terdekat + "Lihat    │
+│                                         │ │   semua (N)" + Tambah tugas & Atur otomatis     │
+│                                         │ │ ─ Pengingat (dilipat, 3 sakelar)                │
 └─────────────────────────────────────────┘ └─────────────────────────────────────────────────┘
 ```
 - **Dua zona = dua wadah**, bukan banyak kartu. Isi tiap zona adalah **baris bergaris rambut** (sub-judul 17/600 +
@@ -679,13 +680,13 @@ Temuan uji pengguna: "fiturnya banyak, tapi penyajiannya cuma ditumpuk ke bawah"
   muncul di sini") alih-alih panel-panel kosong.
 
 - **Jadwal hari ini (FR-07, FR-25):**
-  - Saat diam hanya satu input (K6): `Tambah tugas…` sebaris. Setelah mulai mengetik, di kanan input muncul segmented beban (Ringan/Sedang/Berat, bawaan Sedang) dan pemilih jam opsional; Enter menyimpan.
-  - Baris tugas: checkbox, judul (maks 2 baris), beban (teks `ink-2`), jam (rata kanan). Klik baris = edit sebaris; menu `…` untuk hapus.
-  - Tugas yang punya jam juga muncul sebagai **tick kecil persegi** di garis waktu baterai pada jamnya (uniform connectedness). Tugas berat di jam Kehabisan: tick `accent` + teks `Jam ini energimu sedang habis.` di barisnya.
-  - "Atur jadwal otomatis" **baru muncul jika ada ≥ 2 tugas belum selesai** (K7). Sebelum itu: `Tambah dua tugas atau lebih, nanti jadwalnya bisa disusun otomatis.` Hasil susunan: baris tersusun ulang dengan stagger, sub-judul "Digeser ke besok", label sumber, "Batalkan susunan".
-- **Saran untukmu (FR-26):** judul saran Gabarito 22px, 2–3 kalimat 17px, satu tombol sekunder yang berfungsi (mis. "Coba kopi lebih awal" → menyalakan Gimana kalau dengan penanda kopi di jam yang disarankan; "Mulai napas 30 detik" → `/recovery?protokol=…`). Label sumber + "Perbarui saran" (cache 10 menit).
+  - Bawaan menampilkan **3 tugas berikutnya yang belum selesai**, diurutkan dari jam terdekat terhadap jam sekarang (1 baris `truncate` per tugas); tugas selebihnya, tugas selesai, dan tugas yang digeser ke besok dilipat di balik tombol teks `Lihat semua (N)` / `Tutup` (animasi tinggi mulus `AnimatePresence` + `EASE_OUT`, mati saat reduced motion).
+  - Saat diam hanya satu baris input `Tambah tugas, tekan Enter…` sebaris dengan tombol `Atur jadwal otomatis` (K6 & K7: tombol tampil bila ada ≥ 2 tugas belum selesai). Setelah mulai mengetik, muncul tombol Simpan + segmented beban (Ringan/Sedang/Berat, bawaan Sedang) dan pemilih jam opsional.
+  - Baris tugas: checkbox, judul (1 baris `truncate`, tooltip judul penuh), beban (`ink-2`), jam (rata kanan), hapus. Tugas yang punya jam juga muncul sebagai **tick kecil persegi** di garis waktu baterai pada jamnya (uniform connectedness). Tugas berat di jam Kehabisan menampilkan `Jam ini energimu sedang habis.`.
+- **Saran untukmu (FR-26):** bawaan ringkas — judul saran 16px + tombol teks `Selengkapnya` (plus label sumber `Dari AI` / `Saran lokal`). Saat dibuka dengan animasi tinggi mulus, tampil paragraf penjelasan, tombol aksi sekunder, dan `Perbarui saran` (cache 10 menit). Status memuat dan keadaan tanpa saran tetap berfungsi.
+- **Lakukan sekarang:** 1 baris per langkah (`min-h 48px`), judul 16px di kiri (`truncate`), efek singkat di kanan (`+4 poin`, `+6–10%`, `14px tabular`, warna segar bila positif; untuk `Sesi pemulihan 30 detik` disertai angka bonus `0/40%` di `sm+` tanpa blok duplikat "Isi ulang energi 30 detik" terpisah). Baris pertama berlatar `band` tipis.
 - **Kopi hari ini (FR-06):** baris entri (nama, mg rata kanan, jam, hapus 44px). **Tambah cepat**: 3 tombol sekunder kecil (tinggi 40px, area 44px) berisi 3 item katalog yang paling sering dipakai — satu ketukan menambah kopi di **jam sekarang** lalu animasi lengkung ke sel jamnya. "Lainnya…" membuka combobox katalog + "Isi sendiri". Di bawah: `Sisa kafein saat tidur 62 mg · Batas kopi 14.00` (satu baris).
-- **Cek kondisimu (FR-11/14):** di zona Kondisimu ("Cek kondisimu di perangkat"), baris bergaris untuk Scan wajah, Cek bising, dan Mode kerja: ikon 22px, nama 16px/500, subjudul ringkas `10 detik` / `10 detik · lelah 64` dan `5 detik` / `5 detik · bising` (tanpa mengulang `di perangkat` agar tidak pecah janggal di mobile kecil), tombol "Mulai scan" / "Mulai cek". **Isi ulang energi (FR-13)** pindah ke zona Lakukan ini.
+- **Cek kondisimu (FR-11/14):** di zona Kondisimu ("Cek kondisimu di perangkat"), baris bergaris untuk Scan wajah, Cek bising, dan Mode kerja: ikon 22px, nama 16px/500, subjudul ringkas `10 detik` / `10 detik · lelah 64` dan `5 detik` / `5 detik · bising` (tanpa mengulang `di perangkat` agar tidak pecah janggal di mobile kecil), tombol "Mulai scan" / "Mulai cek". **Isi ulang energi (FR-13)** diakses lewat langkah "Sesi pemulihan 30 detik" di `Lakukan sekarang` (tanpa blok duplikat terpisah).
 - **Mobile:** lihat "Tata letak tiga zona" di atas (segmen `Kondisimu | Lakukan ini`, bukan tumpukan).
 
 #### Kunjungan pertama: onboarding 30 detik (FR-46, tambahan 15 Des)

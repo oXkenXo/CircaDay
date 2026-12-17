@@ -116,6 +116,20 @@ Diperbarui di akhir setiap sesi kerja (manusia atau AI). Urutan: status ringkas 
 
 ## Log harian
 
+### 2026-12-17 (H4) — Zona Lakukan ini ringkas: lipat jadwal & saran, 1 baris Lakukan sekarang, hapus duplikat (Antigravity / Gemini)
+- **Dikerjakan**:
+  - **Hapus duplikat (`TodayClient.tsx`)**: Menghapus blok "Isi ulang energi 30 detik" terpisah di zona Lakukan ini; langkah "Sesi pemulihan 30 detik" tetap di `Lakukan sekarang` dengan angka bonus harian ringkas (`0/40%`) di kanan (`sm+`).
+  - **Lakukan sekarang (`ActNowCard.tsx`, `TodayClient.tsx`)**: Dirampingkan jadi 1 baris per langkah (`min-h 48px`), judul 16px `truncate` di kiri, efek pendek di kanan (`+4 poin`, `+6–10%`, 14px tabular, warna `text-cell-segar` bila positif), menghapus subjudul abu-abu & garis ganda bawah; baris pertama tetap berlatar `band` tipis.
+  - **Jadwal hari ini (`TaskListPanel.tsx`)**: Bawaan menampilkan 3 tugas berikutnya yang belum selesai diurutkan dari jam terdekat (`currentClock`), 1 baris `truncate`; sisa tugas & tugas selesai dilipat di balik tombol teks `Lihat semua (N)` / `Tutup` (`AnimatePresence` + `height: auto` + `EASE_OUT`, mati saat reduced motion). Input `Tambah tugas` & tombol `Atur jadwal otomatis` tetap terlihat sebaris.
+  - **Saran untukmu (`InsightPanel.tsx`)**: Bawaan menampilkan judul saran 16px + tombol teks `Selengkapnya` (label sumber tetap); saat dibuka meluncur halus menampilkan paragraf, tombol aksi, dan `Perbarui saran`.
+  - **Unit test & docs**: Menambah 3 unit test komponen di `src/components/components.test.tsx`; memperbarui `FRONTEND.md` 8.1; screenshot sebelum/sesudah & laporan tinggi disimpan di `docs/epics/EPIC/lakukan-ringkas/`.
+- **Verifikasi**: `npx tsc --noEmit` (0), `npm run lint` (0), `npx vitest run` (**179/179 lulus**, 14 file), `npm run build` (**24/24 rute**). Pengukuran tinggi `#kondisimu` vs `#lakukan-ini`:
+  - `1440px`: `747px` vs `1314px → 764px` (selisih **+2,3%**, target ≤ 800px & ≤ 15% lolos).
+  - `792px`: `747px` vs `1594px → 782px` (selisih **+4,7%**, target ≤ 800px & ≤ 15% lolos).
+  - `375px`: `925px` vs `1586px → 826px` (`overflow: 0`).
+  - Lipatan "Selengkapnya" (`764 → 884 → 764px`) & "Lihat semua (6)" (`764 → 897 → 764px`) mulus, Tur Betra langkah "Langkah paling berdampak" (`#lakukan-ini`) tersorot presisi (`aligned: true`), `consoleErrors: []`.
+- **Next step**: Siap menuju code freeze 18 Des 12.00 WIB.
+
 ### 2026-12-17 (H4) — Pra-code-freeze: sembunyikan `/dev/baterai`, jepit label `Sekarang`/`Tidur`, & migrasi `middleware.ts` → `proxy.ts` (Antigravity / Gemini)
 - **Dikerjakan**:
   - **Perbaikan 1 (`/dev/baterai`)**: Menambahkan `if (process.env.NODE_ENV === "production") notFound();` di `src/app/dev/baterai/page.tsx` (tetap aktif di `npm run dev`); grep `src/**` memastikan 0 tautan publik ke `/dev/baterai`.

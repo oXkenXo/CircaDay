@@ -1,0 +1,63 @@
+{
+  "phase": "sesudah",
+  "heights": {
+    "375": {
+      "kondisimu": 925,
+      "lakukanIni": 826,
+      "overflow": 0
+    },
+    "792": {
+      "kondisimu": 747,
+      "lakukanIni": 782,
+      "diffPct": 4.7,
+      "breakdown": {
+        "lakukanSekarang": 183,
+        "saran": 83,
+        "jadwal": 233
+      },
+      "overflow": -15,
+      "dupRecoveryHeading": false
+    },
+    "1440": {
+      "kondisimu": 747,
+      "lakukanIni": 764,
+      "diffPct": 2.3,
+      "breakdown": {
+        "lakukanSekarang": 183,
+        "saran": 66,
+        "jadwal": 233
+      },
+      "overflow": 0,
+      "dupRecoveryHeading": false
+    }
+  },
+  "checks": {
+    "expandCollapse": {
+      "hBefore": 808,
+      "selBtnFound": true,
+      "hAfterInsight": 884,
+      "hAfterCloseInsight": 764,
+      "lihatLabel": "Lihat semua (6)",
+      "hAfterTasks": 897,
+      "hAfterCloseTasks": 764
+    },
+    "betraTour": {
+      "stepIndex": 4,
+      "dialogHasTitle": true,
+      "lakukanRect": {
+        "top": 30,
+        "left": 639,
+        "width": 649,
+        "height": 764
+      },
+      "spotlightRect": {
+        "top": 29,
+        "left": 623,
+        "width": 673,
+        "height": 774
+      },
+      "aligned": true
+    }
+  },
+  "consoleErrors": []
+}
