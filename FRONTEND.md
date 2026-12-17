@@ -12,7 +12,7 @@ desain tiap halaman, dan cara membangunnya**.
 ## Daftar isi
 0. [Sebelum mulai](#0-sebelum-mulai)
 1. [Stack & struktur folder](#1-stack--struktur-folder)
-2. [Aturan animasi (20)](#2-aturan-animasi-20) · [2.1 Efek khusus](#21-efek-khusus-dari-daftar-10-efek-yang-tidak-ditambahkan-ai-kecuali-diminta)
+2. [Aturan animasi (20)](#2-aturan-animasi-20) · [2.1 Efek khusus](#21-efek-khusus-dari-daftar-10-efek-yang-tidak-ditambahkan-ai-kecuali-diminta) · [2.2 Mikrointeraksi (11)](#22-mikrointeraksi-11--tambahan-17-des)
 3. [Indikator AI slop yang dilarang (20)](#3-indikator-ai-slop-yang-dilarang-20)
 4. [Aturan UI (10)](#4-aturan-ui-10)
 5. [Tips praktis tampilan (20)](#5-tips-praktis-tampilan-20) · [5.1 Poles sebelum rilis (17)](#51-poles-sebelum-rilis-17) · [5.2 Aturan tipografi (10)](#52-aturan-tipografi-10)
@@ -157,6 +157,26 @@ Hanya efek yang **menjelaskan data atau menghidupkan tokoh** yang dipakai. Semua
 | Pergantian musim | **Diadaptasi** | Diwakili tema malam setelah HP off (bagian 14). Pergantian tema tetap instan, tanpa animasi sapuan. |
 | Galaxy hover, sky tear, ASCII reveal, video ribbon, swimming pixel animals | **Tidak dipakai** | Dekoratif, tidak menjelaskan data, menambah beban JS/GPU, dan bertentangan dengan konsep tenang (DESIGN.md bagian 1). |
 | Halftone hover | **Tidak dipakai** | Termasuk efek dithering/grain (indikator slop no. 20). |
+
+### 2.2 Mikrointeraksi (11) — tambahan 17 Des
+Dari daftar "11 More Microinteractions". Sama seperti 2.1: hanya yang **memberi umpan balik atas tindakan** atau
+**menjelaskan perubahan data** yang dipakai. Semua memakai token gerak DESIGN 9, mati saat `prefers-reduced-motion`,
+dan tidak boleh ada yang kaku (DESIGN 9.5). Kolom Status: **Ada** = sudah di kode (cukup dicek), **P2** = boleh
+ditambah hanya jika A–D lulus dan tidak mengganggu code freeze.
+
+| # | Mikrointeraksi | Keputusan | Penerapan di CircaDay | Status |
+|---|---|---|---|---|
+| 1 | Pergantian tema | **Dipakai** | Siang ↔ Malam lewat View Transition radial clip-path dari tombol tema (`applyThemeToDocument`), bukan `html * { transition }`. | Ada |
+| 2 | Indikator progres | **Dipakai** | Onboarding: 3 bar yang terisi meluncur (bukan "1/3"). Scan wajah & cek Mode kerja: cincin hitung mundur. Sesi pemulihan: "Langkah 2 dari 3" + bar. Tur Betra: titik langkah yang memanjang. | Ada |
+| 3 | Transisi skeleton | **Dipakai** | Skeleton berbentuk sama dengan isi akhir, `band` polos tanpa shimmer, lalu crossfade ke isi tanpa geser tata letak (DESIGN 9). Panggung /hari-ini tidak boleh kosong ±2 detik. | Ada |
+| 4 | Umpan balik input | **Dipakai** | Token kalimat hari ini menyala saat dipilih; angka berubah dengan `RollingNumber`; galat form muncul meluncur di bawah kolom + fokus pindah ke galat; tombol menekan (`btn-press`). Tanpa getar (shake) berlebihan. | Ada |
+| 5 | Overscroll elastis | **Diadaptasi** | Bukan untuk gulir halaman (biarkan bawaan browser). Dipakai pada **penanda yang diseret** di garis waktu: diseret melewati batas jam, penanda melawan sedikit (rubber band, maks 8px) lalu kembali ke batas dengan pegas `snap`, sehingga terasa ada ujungnya, bukan macet. | P2 |
+| 6 | Aksi usap | **Diadaptasi** | Mobile: usap kiri/kanan mengganti segmen Kondisimu \| Lakukan ini. Usap kiri pada baris tugas = tombol hapus muncul (tetap ada tombol hapus biasa + toast Batalkan). | Segmen ada; tugas P2 |
+| 7 | Tahan untuk konfirmasi | **Diadaptasi** | Hanya untuk aksi merusak tanpa ketik konfirmasi: **"Hapus semua data" untuk tamu** dan "Hapus data contoh" — tahan 1 detik, cincin terisi, lepas = batal. Akun login tetap wajib ketik `HAPUS` (`deleteUserDataSchema`). Ada alternatif keyboard (Enter ditahan / tombol konfirmasi biasa di dialog). | P2 |
+| 8 | Toolbar mengambang | **Diadaptasi** | Tidak ada toolbar seleksi teks. Satu-satunya bilah mengambang: pita Mode kerja di bawah layar (ikon jeda/stop). Tidak ditambah lagi. | Ada |
+| 9 | Umpan balik partikel | **Diadaptasi** | Bukan konfeti. Saat bonus pemulihan masuk: bit LED sel naik berurutan dari bawah + "+8%" muncul di atas tokoh, lalu pudar sebagai grup (5.1 no. 8). | Ada (cek) |
+| 10 | Tumpukan multi-pilihan | **Tidak dipakai** | CircaDay tidak punya pilih-banyak (tugas diolah satu per satu). Menambahnya = fitur di luar PRD. | — |
+| 11 | Transisi keadaan kosong | **Dipakai** | Onboarding: baterai kosong bergaris putus-putus terisi sel demi sel sesuai jawaban. Daftar tugas kosong → tugas pertama masuk dengan `AnimatePresence`, teks kosong memudar keluar (tidak berganti mendadak). | Ada |
 
 ---
 

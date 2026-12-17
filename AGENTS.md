@@ -57,6 +57,7 @@ Kalau pemasangan gagal atau tool-mu tidak mendukung skill, berhenti dan beri tah
   - Judul memakai **tipografi editorial dua bobot** (`bold text-ink` + `normal text-ink-2`). **Tanpa nomor indeks bagian** (`01`, `04`; revisi 14 Des).
   - Hindari elemen muncul mendadak saat tombol diklik (wajib `AnimatePresence` + transisi mulus); `<select>` wajib `appearance-none` + `ChevronDown` Lucide di `right-3.5`.
   - **Tidak ada yang kaku** (DESIGN 9.5): setiap perubahan keadaan bergerak, termasuk indikator pilihan yang meluncur (`layoutId`), morf ekspresi tokoh + air, angka bergulir. Animasi peraga di landing (scan wajah, bar bising) **terus bergerak**, berhenti hanya di luar viewport, tab tersembunyi, atau reduced motion.
+  - **Poles, slop, dan mikrointeraksi**: setiap halaman lolos FRONTEND §3 (20 indikator slop), §5.1 (17 poles), dan §2.2 (11 mikrointeraksi: yang "Ada" dicek, yang "P2" hanya jika sempat).
   - **Transisi antar halaman** wajib `<ViewTransition>` bawaan React/Next 16 dengan elemen bersama dan arah navigasi (DESIGN 9.6).
   - Transisi tema Siang ↔ Malam wajib memakai **GPU Radial Clip-Path View Transition** (`applyThemeToDocument` dengan `startViewTransition` + `flushSync`, **bukan** `html * { transition }` yang lag).
 - Ikuti prioritas P0 → P1 → P2 dan aturan pemotongan README 13.1. Jangan menambah fitur di luar PRD tanpa mencatatnya di DECISIONS.
