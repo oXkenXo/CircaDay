@@ -74,7 +74,7 @@ export const TOUR_STEPS: TourStep[] = [
     id: "privasi",
     target: "#cek-kondisi",
     title: "Kamera cuma sebentar",
-    body: "Scan wajah dan Mode kerja menyalakan kamera sekitar 10 detik, lalu mati. Videonya tidak pernah keluar dari perangkatmu.",
+    body: "Scan wajah & postur menyalakan kamera sekitar 10 detik, lalu mati. Videonya tidak pernah keluar dari perangkatmu.",
     expression: "Malu",
     zone: "Rendah",
     fill: 40,

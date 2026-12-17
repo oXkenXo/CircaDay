@@ -107,7 +107,7 @@ export default function CaraKerjaPage() {
               untuk refleksi, bukan ukuran klinis.
             </li>
             <li>
-              Kepala menunduk dan jarak layar di Mode kerja dibaca dari landmark
+              Kepala menunduk dan jarak layar di Scan wajah &amp; postur dibaca dari landmark
               wajah, bukan ukuran klinis.
             </li>
           </ul>

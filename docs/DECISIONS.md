@@ -5,6 +5,12 @@ Format: tanggal · keputusan · alasan · dampak.
 
 ---
 
+### 2026-12-17 · Mode kerja (FR-49) dilepas dari UI
+
+- **Keputusan**: Tombol dan bar Mode kerja tidak lagi dipasang di `/hari-ini` (commit Ihsan `5123be3`, disetujui pemilik). Deteksi kepala menunduk & jarak layar pindah ke "Scan wajah & postur".
+- **Alasan**: Satu pintu kamera lebih mudah dipahami dan diuji sebelum code freeze.
+- **Dampak**: `WorkModeBar.tsx`, `workMode.ts`, `workModeStore.ts` tetap ada di kode (dan tesnya) tetapi tidak dirender. Teks `/cara-kerja` dan tur Betra disesuaikan. FR-49 dianggap dipotong sesuai README 13.1.
+
 ### 2026-12-17 · Tambah pengingat 3 waktu makan (Sarapan, Makan siang, Makan malam) & 2 pengingat ramalan di baris "Ingatkan aku"
 - **Keputusan**:
   1. Memperluas `ReminderKindId` (`src/lib/stores/reminderStore.ts`) menjadi **8 jenis**: `coffee`, `critical`, `screenOff`, **`breakfast`** (bawaan `07.00`), **`lunch`** (bawaan `12.00`), **`dinner`** (bawaan `19.00`), **`taskStart`** (10 menit sebelum tiap tugas berat terjadwal), dan **`nap`** (30 menit sebelum zona Rendah/Kritis pertama sebelum 16.00). Masing-masing slot makan punya sakelar + jam sendiri di `reminderStore` persist (`breakfastHour`, `lunchHour`, `dinnerHour`).
