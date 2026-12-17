@@ -220,10 +220,10 @@ describe("Komponen UI: AmbientPlayer (A7)", () => {
     ).toBeTruthy();
   });
 
-  it("merender RecoveryClient dengan vektor orbit, tanpa nomor indeks 01, dan memulai Napas kotak dengan Langkah 1 dari 4 (LANGKAH B)", () => {
+  it("merender RecoveryClient tanpa vektor pojok dan tanpa nomor indeks 01, lalu memulai Napas kotak dengan Langkah 1 dari 4 (LANGKAH B)", () => {
     const { container } = render(<RecoveryClient />);
 
-    expect(container.querySelector('[data-accent-vector="orbit"]')).toBeTruthy();
+    expect(container.querySelector('[data-accent-vector]')).toBeNull();
     expect(screen.getByText(/Pilih sesi/i)).toBeTruthy();
     expect(screen.queryByText("01")).toBeNull();
 
@@ -239,22 +239,22 @@ describe("Komponen UI: AmbientPlayer (A7)", () => {
 });
 
 describe("Komponen UI: HistoryClient (LANGKAH C)", () => {
-  it("keadaan kosong merender tokoh Malu + vektor skala-jam + ajakan Isi hari ini", () => {
+  it("keadaan kosong merender tokoh Malu di panggung tanpa vektor pojok + ajakan Isi hari ini", () => {
     const { container } = render(<HistoryClient />);
 
-    expect(container.querySelector('[data-accent-vector="skala-jam"]')).toBeTruthy();
+    expect(container.querySelector('[data-accent-vector]')).toBeNull();
     expect(container.querySelector("clipPath")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Isi hari ini" })).toBeTruthy();
   });
 
-  it("keadaan terisi merender peta 7x24 tanpa tokoh dan tooltip saat sel diketuk", () => {
+  it("keadaan terisi merender peta 7x24 tanpa tokoh dan tanpa vektor pojok, lalu tooltip saat sel diketuk", () => {
     const seed = generateDemoSeed(todayIsoWib());
     useDayStore.setState({ logs: seed.logs, hasSavedFirstCheckin: true });
     useTaskStore.setState({ tasks: seed.tasks });
 
     const { container } = render(<HistoryClient />);
 
-    expect(container.querySelector('[data-accent-vector="skala-jam"]')).toBeTruthy();
+    expect(container.querySelector('[data-accent-vector]')).toBeNull();
     // Tidak ada Character (tidak ada clipPath) di keadaan terisi
     expect(container.querySelector("clipPath")).toBeNull();
     const cells = container.querySelectorAll('[data-heatmap-cell="true"]');

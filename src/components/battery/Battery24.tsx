@@ -310,7 +310,7 @@ const BatteryCell = memo(function BatteryCell({
           tabIndex={isFocused ? 0 : -1}
           aria-label={`Jam ${formatHour(activeRow.clock)}, energi ${Math.round(activeRow.energy)}%, ${zoneText.toLowerCase()}`}
           aria-pressed={isSelected}
-          initial={{ opacity: 0, scaleY: 0.65 }}
+          initial={{ opacity: 0.45, scaleY: 0.88 }}
           animate={{ opacity: 1, scaleY: 1 }}
           transition={{
             duration: 0.18,

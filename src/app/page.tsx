@@ -124,10 +124,11 @@ export default function LandingPage() {
             aria-labelledby="sec-sensor"
             className="relative overflow-hidden bg-bg py-16 lg:py-24"
           >
-            {/* Vektor kreatif ruang sepi 2/2 (DESIGN 4.9): rasi-wajah di ruang kosong kanan bawah, di luar panggung & tidak di belakang teks */}
+            {/* Vektor berjangkar 2/2 (DESIGN 4.9 revisi 15 Des): gelombang-suara mengalir dari tepi kiri layar tepat ke tepi kiri panggung sensor */}
             <AccentVector
-              variant="rasi-wajah"
-              className="hidden lg:block absolute right-6 xl:right-14 bottom-4 w-[176px] xl:w-[196px] z-0"
+              variant="gelombang-suara"
+              layout="bleed-right"
+              className="hidden xl:block absolute left-0 top-[34%] w-[max(0px,calc(50vw-600px+32px))] overflow-hidden z-0"
             />
             <div className="relative z-10 mx-auto w-full max-w-[1200px] px-4 md:px-6 lg:px-8">
               <div className="grid grid-cols-4 md:grid-cols-8 lg:grid-cols-12 gap-8 items-center">

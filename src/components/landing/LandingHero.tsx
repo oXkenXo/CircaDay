@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, MoveHorizontal } from "lucide-react";
+import { MoveHorizontal } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { useEffect, useMemo, useState, ViewTransition } from "react";
@@ -265,11 +265,6 @@ export function LandingHero() {
       aria-labelledby="landing-h1"
       className="relative overflow-hidden bg-bg pt-4 pb-6 sm:pt-8 sm:pb-8 lg:min-h-[calc(100svh-80px)] lg:flex lg:items-center lg:py-10"
     >
-      {/* Vektor kreatif ruang sepi 1/2 (DESIGN 4.9): kurva sirkadian di ruang kosong kanan bawah, di luar panggung & tidak di belakang teks */}
-      <AccentVector
-        variant="sirkadian"
-        className="hidden lg:block absolute right-6 xl:right-12 bottom-2 w-[320px] xl:w-[360px] z-0"
-      />
       <div className="relative z-10 mx-auto w-full max-w-[1200px] px-4 md:px-6 lg:px-8 flex flex-col gap-6 lg:gap-8">
         {/* Satu grid: mobile satu kolom dengan urutan teks → panggung; desktop 5/7 */}
         <div className="grid grid-cols-4 md:grid-cols-8 lg:grid-cols-12 gap-5 lg:gap-8 items-center">
@@ -335,49 +330,55 @@ export function LandingHero() {
           </div>
         </div>
 
-        {/* Satu baris alur KONDISIMU → ENERGIMU → LAKUKAN INI (tautan anchor tanpa nomor indeks, bukan kartu) */}
+        {/* Baris alur KONDISIMU → ENERGIMU → LAKUKAN INI berjangkar pada kurva sirkadian (DESIGN 4.9) */}
         <nav
           aria-label="Alur singkat memakai CircaDay"
-          className="pt-5 border-t border-border"
+          className="relative pt-3 border-t border-border md:border-t-0 md:pt-0"
         >
-          <ol className="flex flex-col md:flex-row md:items-center gap-2 md:gap-5 text-[15px] text-ink-2">
-            <li className="flex flex-wrap items-baseline gap-x-2">
+          {/* Kurva sirkadian 24 jam selebar kontainer — 3 titik langkah duduk tepat di atas kurva, label bersih di bawahnya */}
+          <div className="hidden md:block relative h-11 mb-2" aria-hidden="true">
+            <AccentVector
+              variant="sirkadian"
+              layout="flow-track"
+              className="w-full"
+            />
+            <span className="absolute left-[10px] top-[30px] -translate-y-1/2 w-2.5 h-2.5 rounded-full bg-cell-segar ring-4 ring-bg" />
+            <span className="absolute left-[calc(33.333%+14px)] top-[12px] -translate-y-1/2 w-2.5 h-2.5 rounded-full bg-ink ring-4 ring-bg" />
+            <span className="absolute left-[calc(66.666%+16px)] top-[30px] -translate-y-1/2 w-2.5 h-2.5 rounded-full bg-accent ring-4 ring-bg" />
+          </div>
+
+          <ol className="grid grid-cols-1 md:grid-cols-3 gap-3 md:gap-6 text-[15px] text-ink-2">
+            <li className="flex flex-col gap-0.5 md:pl-2">
               <a
                 href="#sensor"
-                className="font-medium text-ink link-clean"
+                className="font-medium text-ink link-clean self-start"
               >
                 Ceritakan harimu
               </a>
-              <span className="text-[14px] text-ink-2">
-                (isi rutinitas atau scan wajah 10 detik)
+              <span className="text-[14px] text-ink-2 leading-[1.45]">
+                Isi rutinitas atau scan wajah 10 detik
               </span>
             </li>
-            <li className="hidden md:flex items-center text-ink-2/60" aria-hidden="true">
-              <ArrowRight size={15} strokeWidth={1.75} absoluteStrokeWidth />
-            </li>
-            <li className="flex flex-wrap items-baseline gap-x-2">
+            <li className="flex flex-col gap-0.5 md:pl-3">
               <a
                 href="#cara-kerja"
-                className="font-medium text-ink link-clean"
+                className="font-medium text-ink link-clean self-start"
               >
                 Lihat baterai 24 jam
               </a>
-              <span className="text-[14px] text-ink-2">
-                (dan coba ubah kebiasaan)
+              <span className="text-[14px] text-ink-2 leading-[1.45]">
+                Coba ubah jam kopi dan tidurmu
               </span>
             </li>
-            <li className="hidden md:flex items-center text-ink-2/60" aria-hidden="true">
-              <ArrowRight size={15} strokeWidth={1.75} absoluteStrokeWidth />
-            </li>
-            <li className="flex flex-wrap items-baseline gap-x-2">
+            <li className="flex flex-col gap-0.5 md:pl-4">
               <a
                 href="#dapat"
-                className="font-medium text-ink link-clean"
+                className="font-medium text-ink link-clean self-start"
               >
                 Lakukan sarannya
               </a>
-              <span className="text-[14px] text-ink-2">
-                (jadwal AI, pemulihan 30 detik)
+              <span className="text-[14px] text-ink-2 leading-[1.45]">
+                Jadwal AI dan pemulihan 30 detik
               </span>
             </li>
           </ol>

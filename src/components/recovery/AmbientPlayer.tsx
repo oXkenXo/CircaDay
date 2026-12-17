@@ -162,12 +162,17 @@ export function AmbientPlayer() {
       id="suara-latar"
       aria-label="Suara latar fokus"
       data-paused={!isPlaying || !tabVisible || reduced ? "true" : undefined}
-      className="rounded-[4px] bg-surface border border-border px-4 sm:px-5 py-4 flex flex-col gap-3.5"
+      className="rounded-[4px] bg-surface border border-border shadow-[var(--shadow-panel)] px-4 sm:px-6 py-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 lg:gap-6"
     >
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <span className="text-[15px] font-medium text-ink">Suara latar</span>
+      <div className="flex flex-wrap items-center justify-between lg:justify-start gap-3 lg:gap-5 shrink-0">
+        <div className="flex flex-col gap-0.5">
+          <span className="text-[15px] font-medium text-ink">Suara latar</span>
+          <span className="text-[14px] text-ink-2">
+            Diputar lokal di browser saat kamu bekerja
+          </span>
+        </div>
 
-        <div className="flex items-center gap-2.5 w-full sm:w-[210px] shrink-0">
+        <div className="flex items-center gap-2.5 w-full sm:w-[200px] shrink-0">
           <button
             type="button"
             onClick={handleToggleMute}
@@ -202,7 +207,7 @@ export function AmbientPlayer() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 lg:flex-1 lg:max-w-[600px]">
         {TRACKS.map((track) => {
           const isSelected = activeTrack === track.id;
           const playingThis = isSelected && isPlaying;

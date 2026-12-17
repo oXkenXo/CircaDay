@@ -17,12 +17,24 @@ interface AccentVectorProps {
   variant: AccentVectorVariant;
   /** Permukaan tempat vektor duduk: terang (garis `border`) atau gelap (garis `stage-line`). */
   surface?: "light" | "stage";
+  /**
+   * Mode tata letak khusus:
+   * - `default`: SVG standar mengikuti proporsi alami.
+   * - `flow-track`: kurva `sirkadian` lebar penuh yang menghubungkan 3 titik langkah alur hero.
+   * - `bleed-right`: `gelombang-suara` merapat dari tepi kiri layar membesar menuju tepi panggung kanan.
+   */
+  layout?: "default" | "flow-track" | "bleed-right";
   className?: string;
 }
 
 const SOUND_BARS = [
   14, 22, 18, 34, 48, 30, 56, 72, 44, 86, 62, 78, 46, 60, 34, 48, 28, 36, 20,
   16, 12,
+] as const;
+
+// Amplitudo yang membesar perlahan dari tepi kiri layar menuju tepi kiri panggung sensor
+const BLEED_SOUND_BARS = [
+  12, 18, 16, 26, 22, 34, 46, 32, 54, 68, 48, 76, 60, 86, 70, 92, 64, 80,
 ] as const;
 
 const DIAL_TICKS = Array.from({ length: 24 }, (_, i) => {
@@ -92,6 +104,7 @@ const FACE_EDGES: readonly [number, number][] = [
 export function AccentVector({
   variant,
   surface = "light",
+  layout = "default",
   className = "",
 }: AccentVectorProps) {
   const reduced = useReducedMotion();
@@ -120,7 +133,10 @@ export function AccentVector({
     return () => obs.disconnect();
   }, [reduced]);
 
-  const strokeLine = surface === "stage" ? "var(--stage-line)" : "var(--border)";
+  const strokeLine =
+    surface === "stage"
+      ? "var(--stage-line)"
+      : "color-mix(in srgb, var(--ink-2) 45%, var(--border))";
   const accentPrimary =
     surface === "stage" ? "var(--stage-segar)" : "var(--cell-segar)";
   const accentWarn = "var(--accent)";
@@ -133,6 +149,61 @@ export function AccentVector({
   const renderSvg = () => {
     switch (variant) {
       case "sirkadian":
+        if (layout === "flow-track") {
+          return (
+            <svg
+              viewBox="0 0 1200 44"
+              fill="none"
+              preserveAspectRatio="none"
+              className="w-full h-11 block"
+              shapeRendering="geometricPrecision"
+            >
+              {/* Garis sumbu 24 jam halus */}
+              <motion.line
+                x1="0"
+                y1="22"
+                x2="1200"
+                y2="22"
+                stroke={strokeLine}
+                strokeWidth="1"
+                strokeDasharray="3 6"
+                initial={reduced ? false : { pathLength: 0, opacity: 0 }}
+                animate={
+                  drawn
+                    ? { pathLength: 1, opacity: 0.7 }
+                    : { pathLength: 0, opacity: 0 }
+                }
+                transition={drawTransition}
+              />
+              {/* Kurva sirkadian lebar penuh menghubungkan 3 langkah: naik pagi → puncak siang → turun malam */}
+              <motion.path
+                d="M 0 30 C 160 30, 260 12, 420 12 C 580 12, 680 30, 820 30 C 980 30, 1080 18, 1200 20"
+                stroke={strokeLine}
+                strokeWidth="1.5"
+                strokeLinecap="round"
+                vectorEffect="non-scaling-stroke"
+                initial={reduced ? false : { pathLength: 0 }}
+                animate={drawn ? { pathLength: 1 } : { pathLength: 0 }}
+                transition={drawTransition}
+              />
+              {/* Gema gelombang tipis */}
+              <motion.path
+                d="M 0 35 C 160 35, 260 18, 420 18 C 580 18, 680 35, 820 35 C 980 35, 1080 24, 1200 26"
+                stroke={strokeLine}
+                strokeWidth="1"
+                opacity="0.45"
+                vectorEffect="non-scaling-stroke"
+                initial={reduced ? false : { pathLength: 0 }}
+                animate={drawn ? { pathLength: 1 } : { pathLength: 0 }}
+                transition={
+                  reduced
+                    ? { duration: 0.01 }
+                    : { duration: 1.15, delay: 0.1, ease: EASE_OUT }
+                }
+              />
+            </svg>
+          );
+        }
         return (
           <svg
             viewBox="0 0 420 132"
@@ -358,6 +429,59 @@ export function AccentVector({
         );
 
       case "gelombang-suara":
+        if (layout === "bleed-right") {
+          return (
+            <svg
+              viewBox="0 0 216 116"
+              fill="none"
+              className="w-full h-auto block"
+              shapeRendering="geometricPrecision"
+            >
+              <line
+                x1="0"
+                y1="58"
+                x2="216"
+                y2="58"
+                stroke={strokeLine}
+                strokeWidth="1"
+                opacity="0.55"
+              />
+              {BLEED_SOUND_BARS.map((h, idx) => {
+                const x = 6 + idx * 12;
+                const y1 = 58 - h / 2;
+                const y2 = 58 + h / 2;
+                const isPeak = idx === 15;
+                return (
+                  <motion.line
+                    key={idx}
+                    x1={x}
+                    y1={y1}
+                    x2={x}
+                    y2={y2}
+                    stroke={isPeak ? accentPrimary : strokeLine}
+                    strokeWidth={isPeak ? "1.6" : "1.35"}
+                    strokeLinecap="round"
+                    opacity={isPeak ? 0.72 : 0.4 + (idx / BLEED_SOUND_BARS.length) * 0.55}
+                    initial={reduced ? false : { pathLength: 0 }}
+                    animate={drawn ? { pathLength: 1 } : { pathLength: 0 }}
+                    transition={
+                      reduced
+                        ? { duration: 0.01 }
+                        : { duration: 0.9, delay: idx * 0.028, ease: EASE_OUT }
+                    }
+                  />
+                );
+              })}
+              <circle
+                cx={6 + 15 * 12}
+                cy={58 - 92 / 2 - 6}
+                r="2.6"
+                fill={accentPrimary}
+                opacity="0.72"
+              />
+            </svg>
+          );
+        }
         return (
           <svg
             viewBox="0 0 240 116"

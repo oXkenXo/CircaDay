@@ -13,7 +13,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Battery24, MiniBattery } from "@/components/battery/Battery24";
 import { Character } from "@/components/battery/Character";
 import type { TrendPoint } from "@/components/history/TrendChart";
-import { AccentVector } from "@/components/ui/AccentVector";
 import { Button } from "@/components/ui/Button";
 import { Panel } from "@/components/ui/Panel";
 import { RollingNumber } from "@/components/ui/RollingNumber";
@@ -336,104 +335,127 @@ export function HistoryClient() {
   const highlightedDate = activeCell?.date ?? hoveredArchiveDate;
 
   // =========================================================================
-  // KEADAAN KOSONG (DESIGN 8.4: 1 tokoh Malu 112px + vektor skala-jam + ajakan)
+  // KEADAAN KOSONG (DESIGN 8.4: 1 tokoh Malu 112px di panggung + pratinjau grid 7×24 kosong)
   // =========================================================================
   if (entries.length === 0) {
+    const emptyDays = ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"];
     return (
       <div className="relative overflow-x-clip">
         <div className="mx-auto w-full max-w-[1200px] px-4 md:px-6 lg:px-8 pt-6 lg:pt-10 pb-16 flex flex-col gap-8">
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div className="flex flex-col gap-1">
-              <h1 className="text-page-title text-ink">
-                Riwayat <span className="font-normal text-ink-2">energi</span>
-              </h1>
-              <p className="text-[15px] text-ink-2 max-w-[54ch]">
-                Catatan pola energi harianmu selama 7 sampai 30 hari terakhir.
-              </p>
-            </div>
-            <AccentVector
-              variant="skala-jam"
-              className="hidden md:block w-[112px] shrink-0"
-            />
+          <div className="flex flex-col gap-1">
+            <h1 className="text-page-title text-ink">
+              Riwayat <span className="font-normal text-ink-2">energi</span>
+            </h1>
+            <p className="text-[15px] text-ink-2 max-w-[54ch]">
+              Catatan pola energi harianmu selama 7 sampai 30 hari terakhir.
+            </p>
           </div>
 
-          <Panel className="!p-8 sm:!p-12">
-            <div className="flex flex-col md:flex-row items-center justify-between gap-8 max-w-[820px] mx-auto">
-              <div className="shrink-0">
-                <Character
-                  zone="Stabil"
-                  fill={55}
-                  size={112}
-                  expression="Malu"
-                  blinking
-                />
-              </div>
-
-              <div className="flex flex-col items-start gap-4 flex-1 min-w-0">
-                <div className="flex flex-col gap-1.5">
-                  <h2 className="text-section-title text-ink">
-                    Belum ada catatan harian{" "}
-                    <span className="font-normal text-ink-2">
-                      untuk ditampilkan
-                    </span>
-                  </h2>
-                  <p className="text-[16px] text-ink-2 leading-[1.6] max-w-[48ch]">
-                    Isi kondisimu hari ini dulu, atau muat data contoh 7 hari
-                    supaya peta energi dan trennya langsung terlihat.
-                  </p>
+          <Stage
+            ariaLabel="Riwayat energi belum memiliki catatan"
+            offsetBlock
+            className="!p-6 sm:!p-8 lg:!p-10"
+          >
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+              <div className="lg:col-span-7 flex flex-col sm:flex-row items-start sm:items-center gap-6">
+                <div className="shrink-0">
+                  <Character
+                    zone="Stabil"
+                    fill={55}
+                    size={112}
+                    expression="Malu"
+                    blinking
+                    onStage
+                  />
                 </div>
 
-                <div className="flex flex-wrap items-center gap-3 pt-1">
-                  <Link
-                    href="/hari-ini"
-                    className="btn-press btn-trim inline-flex items-center justify-center h-12 px-6 rounded-full bg-ink text-on-ink font-medium text-[15px] no-underline whitespace-nowrap"
-                  >
-                    Isi hari ini
-                  </Link>
-                  <Button
-                    variant="secondary"
-                    onClick={() => setDemoConfirmOpen(true)}
-                  >
-                    Pakai data contoh 7 hari
-                  </Button>
+                <div className="flex flex-col items-start gap-4 min-w-0">
+                  <div className="flex flex-col gap-1.5">
+                    <h2 className="text-section-title text-on-stage">
+                      Belum ada catatan harian{" "}
+                      <span className="font-normal text-on-stage-2">
+                        untuk ditampilkan
+                      </span>
+                    </h2>
+                    <p className="text-[16px] text-on-stage-2 leading-[1.6] max-w-[46ch]">
+                      Isi kondisimu hari ini dulu, atau muat data contoh 7 hari
+                      supaya peta energi dan trennya langsung terlihat.
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-3 pt-1">
+                    <Link
+                      href="/hari-ini"
+                      className="btn-press btn-trim inline-flex items-center justify-center h-12 px-6 rounded-full bg-on-stage text-stage font-medium text-[15px] no-underline whitespace-nowrap"
+                    >
+                      Isi hari ini
+                    </Link>
+                    <Button
+                      variant="secondary"
+                      surface="stage"
+                      onClick={() => setDemoConfirmOpen(true)}
+                    >
+                      Pakai data contoh 7 hari
+                    </Button>
+                  </div>
+                </div>
+              </div>
+
+              {/* Pratinjau kisi peta energi 7×24 belum terisi — memberi konteks visual tanpa data palsu */}
+              <div
+                aria-hidden="true"
+                className="lg:col-span-5 rounded-[4px] bg-stage-well border border-stage-line p-4 flex flex-col gap-2"
+              >
+                <div className="flex items-center justify-between text-[14px] text-on-stage-2 pb-1">
+                  <span>Pratinjau peta 7 hari</span>
+                  <span className="tabular">0/7 hari</span>
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  {emptyDays.map((day) => (
+                    <div key={day} className="flex items-center gap-2">
+                      <span className="w-7 text-[14px] text-on-stage-2/60 shrink-0">
+                        {day}
+                      </span>
+                      <div className="flex-1 grid grid-cols-12 gap-1">
+                        {Array.from({ length: 12 }, (_, idx) => (
+                          <span
+                            key={idx}
+                            className="h-3.5 rounded-[2px] border border-dashed border-stage-line/70 bg-stage/40"
+                          />
+                        ))}
+                      </div>
+                    </div>
+                  ))}
                 </div>
               </div>
             </div>
-          </Panel>
+          </Stage>
         </div>
       </div>
     );
   }
 
   // =========================================================================
-  // KEADAAN TERISI (TANPA TOKOH — DESIGN 8.4; VEKTOR skala-jam DI SAMPING JUDUL)
+  // KEADAAN TERISI (TANPA TOKOH — DESIGN 8.4; TANPA VEKTOR POJOK — DESIGN 4.9)
   // =========================================================================
   return (
     <div className="relative overflow-x-clip">
       <div className="mx-auto w-full max-w-[1200px] px-4 md:px-6 lg:px-8 pt-6 lg:pt-10 pb-16 flex flex-col gap-8 lg:gap-10">
-        {/* Baris kepala + vektor skala-jam di ruang sepi samping judul + filter 7/30 + Unduh CSV */}
+        {/* Baris kepala + filter 7/30 + Unduh CSV */}
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-6 min-w-0">
-            <div className="flex flex-col gap-1 min-w-0">
-              <div className="flex items-baseline gap-3 flex-wrap">
-                <h1 className="text-page-title text-ink">
-                  Riwayat{" "}
-                  <span className="font-normal text-ink-2">energi</span>
-                </h1>
-                {isDemoMode ? (
-                  <span className="text-[14px] text-ink-2">Data contoh</span>
-                ) : null}
-              </div>
-              <p className="text-[15px] text-ink-2 max-w-[52ch]">
-                Pola energi harianmu selama 7 sampai 30 hari terakhir.
-              </p>
+          <div className="flex flex-col gap-1 min-w-0">
+            <div className="flex items-baseline gap-3 flex-wrap">
+              <h1 className="text-page-title text-ink">
+                Riwayat{" "}
+                <span className="font-normal text-ink-2">energi</span>
+              </h1>
+              {isDemoMode ? (
+                <span className="text-[14px] text-ink-2">Data contoh</span>
+              ) : null}
             </div>
-
-            {/* Vektor kreatif ruang sepi (DESIGN 4.9): skala-jam ringkas di samping judul, di luar wadah */}
-            <AccentVector
-              variant="skala-jam"
-              className="hidden xl:block w-[104px] shrink-0"
-            />
+            <p className="text-[15px] text-ink-2 max-w-[52ch]">
+              Pola energi harianmu selama 7 sampai 30 hari terakhir.
+            </p>
           </div>
 
           <div className="flex items-center justify-between sm:justify-end gap-2.5 w-full sm:w-auto shrink-0">

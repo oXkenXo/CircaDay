@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { AccentVector } from "@/components/ui/AccentVector";
 import { PageTransition } from "@/components/shell/PageTransition";
 import { SensorFlowStage } from "@/components/landing/SensorFlowStage";
 
@@ -25,8 +24,8 @@ export default function PrivacyPage() {
   return (
     <PageTransition>
       <div className="mx-auto w-full max-w-[1200px] px-4 md:px-6 lg:px-8 pt-8 lg:pt-12 pb-20 text-ink">
-        <div className="relative">
-          <div className="flex flex-col gap-3 max-w-[64ch]">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-end">
+          <div className="lg:col-span-7 flex flex-col gap-3 max-w-[64ch]">
             <h1 className="text-page-title text-ink">
               Privasi{" "}
               <span className="font-normal text-ink-2">
@@ -40,10 +39,26 @@ export default function PrivacyPage() {
             </p>
           </div>
 
-          {/* Vektor kreatif di ruang sepi (DESIGN 4.9) — samping judul, di luar wadah */}
-          <div className="hidden md:block absolute right-0 top-0 w-[240px]">
-            <AccentVector variant="jejak-bit" />
-          </div>
+          <dl className="lg:col-span-5 grid grid-cols-3 gap-4 pt-4 lg:pt-0 border-t lg:border-t-0 lg:border-l border-border lg:pl-6 tabular">
+            <div>
+              <dt className="text-[14px] text-ink-2">Video diunggah</dt>
+              <dd className="font-display font-bold text-[22px] text-ink leading-tight mt-0.5">
+                0 byte
+              </dd>
+            </div>
+            <div>
+              <dt className="text-[14px] text-ink-2">Sensor lokal</dt>
+              <dd className="font-display font-bold text-[22px] text-ink leading-tight mt-0.5">
+                100%
+              </dd>
+            </div>
+            <div>
+              <dt className="text-[14px] text-ink-2">Hapus data</dt>
+              <dd className="font-display font-bold text-[22px] text-ink leading-tight mt-0.5">
+                1 klik
+              </dd>
+            </div>
+          </dl>
         </div>
 
         {/* Ringkasan visual alur sensor & privasi (reuse dari landing, terus bergerak) */}

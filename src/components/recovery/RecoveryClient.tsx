@@ -23,7 +23,6 @@ import {
 import { Character } from "@/components/battery/Character";
 import { AmbientPlayer } from "@/components/recovery/AmbientPlayer";
 import { PrivacyConsentView } from "@/components/sensors/PrivacyModal";
-import { AccentVector } from "@/components/ui/AccentVector";
 import { Button } from "@/components/ui/Button";
 import { Panel } from "@/components/ui/Panel";
 import { RollingNumber } from "@/components/ui/RollingNumber";
@@ -1290,10 +1289,6 @@ export function RecoveryClient() {
   if (phase === "done" && selected) {
     return (
       <div className="relative overflow-x-clip">
-        <AccentVector
-          variant="orbit"
-          className="hidden xl:block absolute right-8 bottom-8 w-[180px] z-0"
-        />
         <div className="relative z-10 mx-auto max-w-[760px] px-4 md:px-6 py-10 lg:py-16">
         <Stage ariaLabel="Sesi pemulihan selesai" batteryTerminal>
           <div className="flex flex-col items-center text-center gap-6 py-4">
@@ -1416,17 +1411,11 @@ export function RecoveryClient() {
   }
 
   // =========================================================================
-  // KEADAAN AWAL: SPLIT 5+7 + VEKTOR ORBIT RUANG SEPI + AMBIENT PLAYER A7
+  // KEADAAN AWAL: SPLIT 5+7 SEIMBANG + STRIP SUARA LATAR 12 KOLOM (A7)
   // =========================================================================
   return (
     <div className="relative overflow-x-clip">
-      {/* Vektor kreatif ruang sepi (DESIGN 4.9): orbit murni di ruang kosong kiri luar panggung (tidak menumpuk kartu) */}
-      <AccentVector
-        variant="orbit"
-        className="hidden xl:block absolute left-3 bottom-6 w-[132px] z-0"
-      />
-
-      <div className="relative z-10 mx-auto w-full max-w-[1200px] px-4 md:px-6 lg:px-8 pt-6 lg:pt-10 pb-16 flex flex-col gap-8">
+      <div className="relative z-10 mx-auto w-full max-w-[1200px] px-4 md:px-6 lg:px-8 pt-6 lg:pt-10 pb-16 flex flex-col gap-6 lg:gap-8">
         <div className="grid grid-cols-4 md:grid-cols-8 lg:grid-cols-12 gap-6 lg:gap-8 items-stretch">
           {/* Kiri 5 kolom: Kepala halaman + Panggung meter bonus 10 sel LED + 1 Tokoh */}
           <div className="col-span-4 md:col-span-8 lg:col-span-5 flex flex-col gap-5">
@@ -1590,8 +1579,8 @@ export function RecoveryClient() {
             </Stage>
           </div>
 
-          {/* Kanan 7 kolom: Daftar sesi tanpa nomor indeks + Strip suara latar A7 */}
-          <div className="col-span-4 md:col-span-8 lg:col-span-7 flex flex-col gap-5 justify-between">
+          {/* Kanan 7 kolom: Daftar sesi tanpa nomor indeks — sejajar impas dengan panggung kiri */}
+          <div className="col-span-4 md:col-span-8 lg:col-span-7 flex flex-col">
             <Panel id="daftar-protokol" className="flex-1 flex flex-col">
               <div className="flex flex-col gap-4 flex-1">
                 <h2 className="text-section-title text-ink">
@@ -1667,11 +1656,11 @@ export function RecoveryClient() {
                 </ul>
               </div>
             </Panel>
-
-            {/* Strip Suara latar manusiawi dari A7 */}
-            <AmbientPlayer />
           </div>
         </div>
+
+        {/* Strip Suara latar lebar penuh 12 kolom di bawah baris utama agar kedua kolom atas seimbang */}
+        <AmbientPlayer />
 
         {/* Modal privasi FR-10 sebelum izin kamera/mikrofon + status menyiapkan & error kamera */}
         <Sheet

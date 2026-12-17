@@ -116,6 +116,24 @@ Diperbarui di akhir setiap sesi kerja (manusia atau AI). Urutan: status ringkas 
 
 ## Log harian
 
+### 2026-12-17 (H4) — Penataan Ulang Vektor Berjangkar (DESIGN 4.9) & Keseimbangan Halaman Sepi (Antigravity / Gemini)
+- **Dikerjakan**:
+  - Menyelaraskan seluruh `AccentVector` ke peta **DESIGN.md §4.9 revisi 15 Des** (wajib berjangkar, tanpa vektor melayang di pojok, tanpa menyilang huruf):
+    - **Landing Hero (`LandingHero.tsx`, `AccentVector.tsx`)**: Menghapus `sirkadian` melayang di pojok kanan bawah yang menabrak teks langkah 3; menggantinya dengan jalur kurva `sirkadian` lebar penuh (`layout="flow-track"`) yang menghubungkan 3 titik langkah (`Ceritakan harimu` → `Lihat baterai 24 jam` → `Lakukan sarannya`) dengan label bersih di bawah kurva. Juga menaikkan `initial` opacity sel `Battery24.tsx` (`0.45`) agar tidak tampak kosong pada cat pertama SSR.
+    - **Landing `#sensor` (`src/app/page.tsx`)**: Menghapus `rasi-wajah` melayang di pojok kanan bawah; menggantinya dengan `gelombang-suara` (`layout="bleed-right"`) yang mengalir dari tepi kiri layar dan berhenti tepat di tepi kiri panggung sensor.
+    - **`/auth` (`AuthClient.tsx`)**: Memindahkan `sel-terurai` dari belakang judul `"Masuk ke CircaDay"` turun ke area puncak bukit `LandscapeBackdrop` di bagian bawah panel kiri.
+    - **`404` (`src/app/not-found.tsx`)**: Memindahkan `sel-terurai` dari pojok kanan atas yang terpisah agar melingkupi dasar tokoh `Malu` di tengah (seolah tumpah dari baterai).
+    - **`/recovery`, `/history`, `/privacy`**: Menghapus vektor melayang di pojok (`orbit`, `skala-jam`, `jejak-bit`) sesuai peta DESIGN 4.9.
+  - Mengisi ruang kosong/hambar tanpa menambah slop:
+    - **`/recovery` (`RecoveryClient.tsx`, `AmbientPlayer.tsx`)**: Menyejajarkan panggung kiri & daftar sesi kanan (`items-stretch` impas atas-bawah) dan memindahkan `Suara latar` menjadi strip lebar penuh 12 kolom di bawahnya (menghilangkan lubang kosong kiri bawah).
+    - **`/history` kosong (`HistoryClient.tsx`)**: Mengganti panel polos menjadi panggung gelap 12 kolom dengan tokoh `Malu` (`onStage`) + kisi pratinjau peta 7 hari belum terisi (`0/7 hari`).
+    - **`/privacy` (`src/app/privacy/page.tsx`)**: Menyeimbangkan kepala halaman 12 kolom dengan ringkasan 3 fakta tipografis (`0 byte`, `100%`, `1 klik`).
+    - **`/cara-kerja` (`src/app/cara-kerja/page.tsx`)**: Menata bagian bacaan ke grid 12 kolom dengan daftar isi sticky kiri 3/12 + bacaan 9/12 (menghilangkan ruang kosong lebar di sisi kanan).
+    - **`/settings` (`SettingsClient.tsx`)**: Melengkapi panggung pratinjau sticky kanan dengan `Rata-rata energi`, `Paruh waktu kafein`, dan ringkasan profil aktif.
+  - Menyesuaikan 2 assertion test lama (`orbit`/`skala-jam`) di `src/components/components.test.tsx`.
+- **Verifikasi**: `npx tsc --noEmit` (0), `npm run lint` (0), `npx vitest run` (**221/221**, 22 file), `npm run build` (**27/27 rute**), 0 overflow horizontal di 375px pada 7 rute, verifikasi screenshot sebelum/sesudah (Malam & Siang).
+- **Next step**: Commit & push ke `origin/fe/auto-malam` agar Vercel langsung memperbarui preview produksi.
+
 ### 2026-12-17 (H4) — Perbaikan Visual Tema Siang (Light Mode) (Antigravity / Gemini)
 - **Dikerjakan**:
   - Memperbaiki Betra (`Character.tsx` saat `onStage`) agar selalu memakai permukaan `stage-well` dan garis/wajah `on-stage` di tema Siang (tidak lagi tampil seperti stiker putih menyilaukan di atas panggung gelap).

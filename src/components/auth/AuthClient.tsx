@@ -290,7 +290,7 @@ export function AuthClient() {
               </p>
             </div>
 
-            <ul className="relative z-10 flex flex-col gap-3 text-[15px] text-ink leading-[1.55] pb-16 lg:pb-24">
+            <ul className="relative z-10 flex flex-col gap-3 text-[15px] text-ink leading-[1.55] pb-28 sm:pb-36 lg:pb-40">
               <li>
                 Catatan tamu di perangkat ini langsung digabung saat kamu masuk.
               </li>
@@ -303,7 +303,8 @@ export function AuthClient() {
               </li>
             </ul>
 
-            <div className="absolute right-5 top-5 hidden sm:block w-[200px] opacity-90">
+            {/* Vektor berjangkar (DESIGN 4.9 revisi 15 Des): sel baterai berserakan di puncak bukit lanskap, bebas dari teks */}
+            <div className="pointer-events-none absolute right-5 bottom-[64px] hidden sm:block w-[210px] opacity-80 z-[1]">
               <AccentVector variant="sel-terurai" />
             </div>
 

@@ -659,7 +659,7 @@ export function SettingsClient() {
               />
             </div>
 
-            <dl className="grid grid-cols-2 gap-3 pt-3 border-t border-stage-line text-[14px] tabular">
+            <dl className="grid grid-cols-2 gap-x-3 gap-y-4 pt-3 border-t border-stage-line text-[14px] tabular">
               <div>
                 <dt className="text-on-stage-2">Batas kopi</dt>
                 <dd className="text-[16px] font-medium text-on-stage">
@@ -674,7 +674,31 @@ export function SettingsClient() {
                   />
                 </dd>
               </div>
+              <div>
+                <dt className="text-on-stage-2">Rata-rata energi</dt>
+                <dd className="text-[16px] font-medium text-on-stage">
+                  <RollingNumber
+                    value={String(Math.round(previewSim.avgEnergy))}
+                    unit="%"
+                  />
+                </dd>
+              </div>
+              <div>
+                <dt className="text-on-stage-2">Paruh waktu kafein</dt>
+                <dd className="text-[16px] font-medium text-on-stage">
+                  {formatNumberId(previewSim.halfLifeEff, 1)} jam
+                </dd>
+              </div>
             </dl>
+
+            <div className="rounded-[4px] bg-stage-well border border-stage-line px-3.5 py-2.5 text-[14px] text-on-stage-2 leading-[1.5]">
+              Profil aktif:{" "}
+              <span className="text-on-stage font-medium">
+                tipe {CHRONOTYPE_LABEL[profile.chronotype]} · kafein{" "}
+                {SENSITIVITY_LABEL[profile.caffeineSensitivity]} · target{" "}
+                {formatNumberId(profile.targetSleepHours, 1)} jam
+              </span>
+            </div>
 
             <AnimatePresence initial={false}>
               {hasPreviewChanged ? (
