@@ -1531,6 +1531,7 @@ export function TodayClient() {
                                         value={String(shownBedPct)}
                                         unit="%"
                                         zoneKey={shownZoneAtBed}
+                                        className="[&>span:last-child]:-mr-[0.68em]"
                                       />
                                     </span>
                                     <span className="text-[17px] sm:text-[19px] font-medium leading-none text-on-stage">
@@ -1564,6 +1565,7 @@ export function TodayClient() {
                                           value={String(Math.round(live.nowPct))}
                                           unit="%"
                                           zoneKey={live.zone}
+                                          className="[&>span:last-child]:-mr-[0.18em]"
                                         />
                                       ) : (
                                         "—"
@@ -1632,6 +1634,7 @@ export function TodayClient() {
                                         value={String(shownBedPct)}
                                         unit="%"
                                         zoneKey={shownZoneAtBed}
+                                        className="[&>span:last-child]:-mr-[0.68em]"
                                       />
                                     </span>
                                     <span className="text-[17px] sm:text-[19px] font-medium leading-none text-on-stage">
@@ -1665,6 +1668,7 @@ export function TodayClient() {
                                           value={String(Math.round(live.nowPct))}
                                           unit="%"
                                           zoneKey={live.zone}
+                                          className="[&>span:last-child]:-mr-[0.18em]"
                                         />
                                       ) : (
                                         "—"

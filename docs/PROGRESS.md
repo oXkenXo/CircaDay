@@ -116,6 +116,12 @@ Diperbarui di akhir setiap sesi kerja (manusia atau AI). Urutan: status ringkas 
 
 ## Log harian
 
+### 2026-12-17 (H4) — Rapatkan label zona ke angka di panggung `/hari-ini` (Antigravity / Gemini)
+- **Dikerjakan**:
+  - `src/components/today/TodayClient.tsx`: Memastikan baris angka "Saat tidur nanti" memakai `gap-1.5 sm:gap-2` dan "Energimu sekarang" memakai `gap-1` pada kedua varian panggung (biasa & "Coba ubah kebiasaan"), serta menambahkan margin kanan negatif khusus panggung pada unit `%` (`[&>span:last-child]:-mr-[0.68em]` untuk angka panggung utama dan `[&>span:last-child]:-mr-[0.18em]` untuk angka sekarang) tanpa mengubah `RollingNumber.tsx` di halaman lain.
+- **Verifikasi**: `npx tsc --noEmit` (0), `npm run lint` (0), `npx vitest run` (**179/179 lulus**), `npm run build` (**24/24 rute**). Screenshot sebelum/sesudah di `docs/epics/EPIC/stage-gap/` untuk `1440px` & `375px` (normal, mode "Coba ubah kebiasaan", dan tema malam): label zona tetap sejajar baseline (`sameLine: true`, `wrapped: false`), rapat tanpa tabrakan dengan `%`.
+- **Next step**: Siap code freeze 18 Des 12.00 WIB.
+
 ### 2026-12-17 (H4) — Audit poles (§5.1), slop (§3), dan mikrointeraksi (§2.2) lintas 8 halaman sebelum code freeze (Antigravity / Gemini)
 - **Dikerjakan**:
   - **Audit menyeluruh 8 halaman** (`/`, `/hari-ini`, `/recovery`, `/history`, `/settings`, `/cara-kerja`, `/auth`, `404`) lewat analisis kode statis & Chrome CDP produksi (`1440px`, `360px`, dan `prefers-reduced-motion: reduce`).
