@@ -11,7 +11,24 @@ import { Slider } from "@/components/ui/Slider";
 import { TimeInput } from "@/components/ui/TimeInput";
 import { ValueToken } from "@/components/ui/ValueToken";
 import { WhyButton } from "@/components/ui/WhyButton";
-import type { MentalState, ScreenIntensity } from "@/lib/engine/engine";
+import {
+  DEFAULT_CONSTANTS,
+  type EngineConstants,
+  type MentalState,
+  type ScreenIntensity,
+} from "@/lib/engine/engine";
+import {
+  type ActivityKind,
+  defaultActivityClock,
+  findActivityEntry,
+  NAP_DURATION_OPTIONS,
+  NAP_INERTIA_NOTE_THRESHOLD_MIN,
+  napBoost,
+  removeActivityRecovery,
+  upsertActivityRecovery,
+  WALK_DURATION_OPTIONS,
+  walkBoost,
+} from "@/lib/activityBoost";
 import {
   formatHour,
   formatNumberId,
@@ -25,6 +42,8 @@ interface TodaySentencePanelProps {
   log: DailyLogRecord;
   showDefaultHint: boolean;
   embedded?: boolean;
+  /** Konstanta mesin aktif untuk menghitung batas tidur siang & kuota harian. */
+  K?: EngineConstants;
   /** Field yang belum pernah diisi pengguna (dari onboarding) → tampil "belum diisi" (FR-46). */
   unfilledFields?: ("screen" | "screenOff" | "mental")[];
   onPatch: (patch: Partial<DailyLogRecord>) => void;
@@ -32,7 +51,15 @@ interface TodaySentencePanelProps {
   onOpenFullSheet: () => void;
 }
 
-type OpenToken = "wake" | "sleep" | "screen" | "screenOff" | "mental" | null;
+type OpenToken =
+  | "wake"
+  | "sleep"
+  | "screen"
+  | "screenOff"
+  | "mental"
+  | "nap"
+  | "walk"
+  | null;
 
 /**
  * Panel “Kalimat hari ini” (FR-05 & FR-08, FRONTEND.md 8.1 & DESIGN.md 10):
@@ -42,6 +69,7 @@ export function TodaySentencePanel({
   log,
   showDefaultHint,
   embedded = false,
+  K = DEFAULT_CONSTANTS,
   unfilledFields = [],
   onPatch,
   onJournalChange,
@@ -50,6 +78,72 @@ export function TodaySentencePanel({
   const reduced = useReducedMotion();
   const [openToken, setOpenToken] = useState<OpenToken>(null);
   const [journalOpen, setJournalOpen] = useState(Boolean(log.journal_text));
+  const [napError, setNapError] = useState<string | null>(null);
+  const [walkError, setWalkError] = useState<string | null>(null);
+
+  const napEntry = findActivityEntry(log.recovery_entries, "nap");
+  const walkEntry = findActivityEntry(log.recovery_entries, "walk");
+
+  const handleAddActivity = (kind: ActivityKind) => {
+    const time = defaultActivityClock(kind, log.wake_hour, log.target_bedtime);
+    const minutes = kind === "nap" ? 20 : 15;
+    const res = upsertActivityRecovery(log.recovery_entries, {
+      kind,
+      time,
+      minutes,
+      wakeHour: log.wake_hour,
+      bedTime: log.target_bedtime,
+      K,
+    });
+    if (!res.ok) {
+      if (kind === "nap") setNapError(res.error);
+      else setWalkError(res.error);
+      return;
+    }
+    if (kind === "nap") setNapError(null);
+    else setWalkError(null);
+    onPatch({
+      recovery_entries: res.entries,
+      recovery_count: res.entries.length,
+    });
+  };
+
+  const handleUpdateActivity = (
+    kind: ActivityKind,
+    nextTime: number,
+    nextMinutes: number,
+  ) => {
+    const res = upsertActivityRecovery(log.recovery_entries, {
+      kind,
+      time: nextTime,
+      minutes: nextMinutes,
+      wakeHour: log.wake_hour,
+      bedTime: log.target_bedtime,
+      K,
+    });
+    if (!res.ok) {
+      if (kind === "nap") setNapError(res.error);
+      else setWalkError(res.error);
+      return;
+    }
+    if (kind === "nap") setNapError(null);
+    else setWalkError(null);
+    onPatch({
+      recovery_entries: res.entries,
+      recovery_count: res.entries.length,
+    });
+  };
+
+  const handleRemoveActivity = (kind: ActivityKind) => {
+    const nextEntries = removeActivityRecovery(log.recovery_entries, kind);
+    if (kind === "nap") setNapError(null);
+    else setWalkError(null);
+    setOpenToken(null);
+    onPatch({
+      recovery_entries: nextEntries,
+      recovery_count: nextEntries.length,
+    });
+  };
 
   const sleepRounded = Math.round(log.sleep_hours * 2) / 2;
   const isUnfilled = (f: "screen" | "screenOff" | "mental") =>
@@ -327,9 +421,313 @@ export function TodaySentencePanel({
                 </Popover.Content>
               </Popover.Portal>
             </Popover.Root>
-            .
           </span>
+          <AnimatePresence initial={false}>
+            {napEntry ? (
+              <motion.span
+                key="sentence-nap"
+                layout={reduced ? undefined : "position"}
+                initial={reduced ? false : { opacity: 0, y: 4 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={reduced ? undefined : { opacity: 0, y: -4 }}
+                transition={
+                  reduced ? { duration: 0.01 } : { duration: 0.2, ease: EASE_OUT }
+                }
+                className="inline"
+              >
+                ,{" "}
+                <Popover.Root
+                  open={openToken === "nap"}
+                  onOpenChange={(o) => {
+                    setOpenToken(o ? "nap" : null);
+                    if (!o) setNapError(null);
+                  }}
+                >
+                  <Popover.Trigger asChild>
+                    <ValueToken selected={openToken === "nap"} className="hit">
+                      tidur siang {napEntry.minutes ?? 20} menit
+                    </ValueToken>
+                  </Popover.Trigger>
+                  <Popover.Portal>
+                    <Popover.Content
+                      align="start"
+                      sideOffset={8}
+                      className="z-50 w-[min(340px,calc(100vw-32px))] rounded-[4px] bg-surface border border-border shadow-float p-4 flex flex-col gap-3.5"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[15px] font-medium text-ink inline-flex items-center gap-1.5">
+                          Tidur siang
+                          <WhyButton factor="tidur-siang" label="tidur siang" />
+                        </span>
+                        <span className="text-[14px] font-medium text-positive-text tabular">
+                          +{napEntry.boost}%
+                        </span>
+                      </div>
+
+                      <div className="flex flex-col gap-1.5">
+                        <span className="text-[14px] text-ink-2">Durasi</span>
+                        <SegmentedControl<number>
+                          ariaLabel="Durasi tidur siang"
+                          value={napEntry.minutes ?? 20}
+                          onChange={(mins) =>
+                            handleUpdateActivity("nap", napEntry.time, mins)
+                          }
+                          options={NAP_DURATION_OPTIONS.map((m) => ({
+                            value: m,
+                            label: `${m}m`,
+                          }))}
+                          className="w-full [&>button]:flex-1 [&>button]:px-1.5 [&>button]:text-[14px]"
+                        />
+                      </div>
+
+                      <AnimatePresence initial={false}>
+                        {(napEntry.minutes ?? 20) > NAP_INERTIA_NOTE_THRESHOLD_MIN ? (
+                          <motion.p
+                            key="nap-inertia-note"
+                            initial={reduced ? false : { opacity: 0, height: 0 }}
+                            animate={{ opacity: 1, height: "auto" }}
+                            exit={reduced ? undefined : { opacity: 0, height: 0 }}
+                            transition={
+                              reduced
+                                ? { duration: 0.01 }
+                                : { duration: 0.18, ease: EASE_OUT }
+                            }
+                            className="text-[14px] text-ink-2 leading-[1.5] overflow-hidden"
+                          >
+                            Lebih dari 30 menit bisa bikin pusing saat bangun; 10–20 menit paling segar.
+                          </motion.p>
+                        ) : null}
+                      </AnimatePresence>
+
+                      <TimeInput
+                        id="tok-nap-time"
+                        label="Jam tidur siang"
+                        value={napEntry.time}
+                        onChange={(t) =>
+                          handleUpdateActivity("nap", t, napEntry.minutes ?? 20)
+                        }
+                      />
+
+                      {napError ? (
+                        <p
+                          role="alert"
+                          className="text-[14px] text-accent-text leading-[1.45]"
+                        >
+                          {napError}
+                        </p>
+                      ) : null}
+
+                      <p className="text-[14px] text-ink-2 leading-[1.45] tabular">
+                        {napEntry.boost < napBoost(napEntry.minutes ?? 20, K)
+                          ? `Terjepit sisa kuota harian · ikut batas bonus harian (${K.R_harian_max}%).`
+                          : `Ikut batas bonus harian (${K.R_harian_max}%).`}
+                      </p>
+
+                      <div className="pt-2 border-t border-border flex items-center justify-between gap-2">
+                        <Button
+                          variant="text"
+                          onClick={() => handleRemoveActivity("nap")}
+                          className="!text-accent-text !px-0"
+                        >
+                          Hapus
+                        </Button>
+                        <Button
+                          variant="secondary"
+                          onClick={() => setOpenToken(null)}
+                          className="!h-10 !px-4 text-[14px]"
+                        >
+                          Selesai
+                        </Button>
+                      </div>
+                    </Popover.Content>
+                  </Popover.Portal>
+                </Popover.Root>{" "}
+                jam{" "}
+                <ValueToken
+                  selected={openToken === "nap"}
+                  onClick={() =>
+                    setOpenToken((prev) => (prev === "nap" ? null : "nap"))
+                  }
+                  className="hit"
+                >
+                  {formatHour(napEntry.time)}
+                </ValueToken>
+              </motion.span>
+            ) : null}
+          </AnimatePresence>
+          <AnimatePresence initial={false}>
+            {walkEntry ? (
+              <motion.span
+                key="sentence-walk"
+                layout={reduced ? undefined : "position"}
+                initial={reduced ? false : { opacity: 0, y: 4 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={reduced ? undefined : { opacity: 0, y: -4 }}
+                transition={
+                  reduced ? { duration: 0.01 } : { duration: 0.2, ease: EASE_OUT }
+                }
+                className="inline"
+              >
+                ,{" "}
+                <Popover.Root
+                  open={openToken === "walk"}
+                  onOpenChange={(o) => {
+                    setOpenToken(o ? "walk" : null);
+                    if (!o) setWalkError(null);
+                  }}
+                >
+                  <Popover.Trigger asChild>
+                    <ValueToken selected={openToken === "walk"} className="hit">
+                      jalan kaki {walkEntry.minutes ?? 15} menit
+                    </ValueToken>
+                  </Popover.Trigger>
+                  <Popover.Portal>
+                    <Popover.Content
+                      align="start"
+                      sideOffset={8}
+                      className="z-50 w-[min(340px,calc(100vw-32px))] rounded-[4px] bg-surface border border-border shadow-float p-4 flex flex-col gap-3.5"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[15px] font-medium text-ink">
+                          Jalan kaki / olahraga ringan
+                        </span>
+                        <span className="text-[14px] font-medium text-positive-text tabular">
+                          +{walkEntry.boost}%
+                        </span>
+                      </div>
+
+                      <div className="flex flex-col gap-1.5">
+                        <span className="text-[14px] text-ink-2">Durasi</span>
+                        <SegmentedControl<number>
+                          ariaLabel="Durasi jalan kaki"
+                          value={walkEntry.minutes ?? 15}
+                          onChange={(mins) =>
+                            handleUpdateActivity("walk", walkEntry.time, mins)
+                          }
+                          options={WALK_DURATION_OPTIONS.map((m) => ({
+                            value: m,
+                            label: `${m}m`,
+                          }))}
+                          className="w-full [&>button]:flex-1 [&>button]:px-2 [&>button]:text-[14px]"
+                        />
+                      </div>
+
+                      <TimeInput
+                        id="tok-walk-time"
+                        label="Jam jalan kaki"
+                        value={walkEntry.time}
+                        onChange={(t) =>
+                          handleUpdateActivity("walk", t, walkEntry.minutes ?? 15)
+                        }
+                      />
+
+                      {walkError ? (
+                        <p
+                          role="alert"
+                          className="text-[14px] text-accent-text leading-[1.45]"
+                        >
+                          {walkError}
+                        </p>
+                      ) : null}
+
+                      <p className="text-[14px] text-ink-2 leading-[1.45] tabular">
+                        {walkEntry.boost < walkBoost(walkEntry.minutes ?? 15)
+                          ? `Terjepit sisa kuota harian · ikut batas bonus harian (${K.R_harian_max}%).`
+                          : `Ikut batas bonus harian (${K.R_harian_max}%).`}
+                      </p>
+
+                      <div className="pt-2 border-t border-border flex items-center justify-between gap-2">
+                        <Button
+                          variant="text"
+                          onClick={() => handleRemoveActivity("walk")}
+                          className="!text-accent-text !px-0"
+                        >
+                          Hapus
+                        </Button>
+                        <Button
+                          variant="secondary"
+                          onClick={() => setOpenToken(null)}
+                          className="!h-10 !px-4 text-[14px]"
+                        >
+                          Selesai
+                        </Button>
+                      </div>
+                    </Popover.Content>
+                  </Popover.Portal>
+                </Popover.Root>{" "}
+                jam{" "}
+                <ValueToken
+                  selected={openToken === "walk"}
+                  onClick={() =>
+                    setOpenToken((prev) => (prev === "walk" ? null : "walk"))
+                  }
+                  className="hit"
+                >
+                  {formatHour(walkEntry.time)}
+                </ValueToken>
+              </motion.span>
+            ) : null}
+          </AnimatePresence>
+          .
         </p>
+
+        {/* Chip opsional kecil (4px, bukan tombol besar) untuk Tidur siang & Jalan kaki */}
+        <AnimatePresence initial={false}>
+          {!napEntry || !walkEntry ? (
+            <motion.div
+              key="activity-chips"
+              layout={reduced ? undefined : "position"}
+              initial={reduced ? false : { opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: "auto" }}
+              exit={reduced ? undefined : { opacity: 0, height: 0 }}
+              transition={
+                reduced ? { duration: 0.01 } : { duration: 0.18, ease: EASE_OUT }
+              }
+              className="flex flex-wrap items-center gap-2"
+            >
+              <AnimatePresence initial={false}>
+                {!napEntry ? (
+                  <motion.button
+                    key="chip-nap"
+                    type="button"
+                    layout={reduced ? undefined : "position"}
+                    initial={reduced ? false : { opacity: 0, scale: 0.96 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    exit={reduced ? undefined : { opacity: 0, scale: 0.94 }}
+                    transition={
+                      reduced
+                        ? { duration: 0.01 }
+                        : { duration: 0.16, ease: EASE_OUT }
+                    }
+                    onClick={() => handleAddActivity("nap")}
+                    className="btn-press hit inline-flex items-center min-h-11 px-3 rounded-[4px] border border-dashed border-border bg-surface hover:border-ink-2 hover:bg-band text-[14px] font-medium text-ink-2 hover:text-ink cursor-pointer transition-colors"
+                  >
+                    + Tidur siang
+                  </motion.button>
+                ) : null}
+                {!walkEntry ? (
+                  <motion.button
+                    key="chip-walk"
+                    type="button"
+                    layout={reduced ? undefined : "position"}
+                    initial={reduced ? false : { opacity: 0, scale: 0.96 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    exit={reduced ? undefined : { opacity: 0, scale: 0.94 }}
+                    transition={
+                      reduced
+                        ? { duration: 0.01 }
+                        : { duration: 0.16, ease: EASE_OUT }
+                    }
+                    onClick={() => handleAddActivity("walk")}
+                    className="btn-press hit inline-flex items-center min-h-11 px-3 rounded-[4px] border border-dashed border-border bg-surface hover:border-ink-2 hover:bg-band text-[14px] font-medium text-ink-2 hover:text-ink cursor-pointer transition-colors"
+                  >
+                    + Jalan kaki
+                  </motion.button>
+                ) : null}
+              </AnimatePresence>
+            </motion.div>
+          ) : null}
+        </AnimatePresence>
 
         {/* FR-46: field yang belum diisi ditandai + nilai netral dijelaskan */}
         <AnimatePresence initial={false}>

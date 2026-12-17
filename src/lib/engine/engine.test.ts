@@ -83,7 +83,7 @@ describe("aturan PRD v2.1", () => {
     expect(placed).toEqual([[2, "heavy"], [2, "light"], [1, "medium"], [3, "light"], [4, "heavy"]]);
   });
 
-  it("pemulihan di jam yang sama dijumlahkan dan dibatasi 40 per hari", () => {
+  it("pemulihan di jam yang sama dijumlahkan dan dibatasi R_harian_max (20) per hari", () => {
     const r = simulate(cases.jam_bentrok_dan_tanpa_jam.input);
     const total = r.rows.filter((x) => x.phase === "awake")
       .reduce((s, x) => s + Math.max(0, x.boost - Math.min(4, 0.02 * x.caffeineMg, 0.6 * x.drain)), 0);

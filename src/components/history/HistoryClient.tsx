@@ -1031,6 +1031,31 @@ function DayArchiveDetail({
         </div>
       ) : null}
 
+      {log.recovery_entries.length > 0 ? (
+        <div className="pt-3 border-t border-border">
+          <h3 className="text-[15px] font-medium text-ink mb-2">
+            Pemulihan &amp; aktivitas
+          </h3>
+          <ul className="flex flex-col gap-1.5 text-[14px] text-ink-2 tabular">
+            {log.recovery_entries.map((r, idx) => (
+              <li key={idx} className="flex justify-between gap-2">
+                <span>
+                  {r.kind === "nap"
+                    ? `Tidur siang ${r.minutes ?? 20} menit`
+                    : r.kind === "walk"
+                      ? `Jalan kaki ${r.minutes ?? 15} menit`
+                      : "Sesi pemulihan"}
+                </span>
+                <span>
+                  {r.boost > 0 ? `+${r.boost}%` : "Relaksasi"} ·{" "}
+                  {formatHour(r.time)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+
       {tasks.length > 0 ? (
         <div className="pt-3 border-t border-border">
           <h3 className="text-[15px] font-medium text-ink mb-2">Tugas</h3>

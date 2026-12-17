@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { Stage } from "@/components/ui/Stage";
 import { fallbackSchedule } from "@/lib/ai/fallback/schedule";
+import { DEFAULT_RECOVERY_PROTOCOLS } from "@/lib/cms/fallback";
 import { EASE_OUT } from "@/lib/motion";
 import {
   type EngineInput,
@@ -149,6 +150,10 @@ export function LandingFeatures() {
   }, [week]);
 
   const meterFill = Math.round((fillStep / 10) * 100);
+  const maxRecoveryBoost = useMemo(
+    () => Math.max(...DEFAULT_RECOVERY_PROTOCOLS.map((p) => p.energy_boost), 6),
+    [],
+  );
 
   return (
     <section
@@ -222,7 +227,7 @@ export function LandingFeatures() {
                     Isi ulang energi 30 detik
                   </span>
                   <span className="text-[14px] text-stage-segar tabular font-medium">
-                    +{Math.max(2, Math.round((meterFill / 100) * 12))}% ·
+                    +{Math.max(1, Math.round((meterFill / 100) * maxRecoveryBoost))}% ·
                     langkah {Math.min(3, Math.ceil(fillStep / 4))} dari 3
                   </span>
                 </div>

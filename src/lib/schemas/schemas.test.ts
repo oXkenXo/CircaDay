@@ -74,6 +74,41 @@ describe("dailyLog.ts & task.ts", () => {
     ).toBe(true);
   });
 
+  it("memvalidasi recovery_entries: verified default true, tolak total boost > R_harian_max (20)", () => {
+    const legacy = dailyLogSchema.safeParse({
+      ...VALID_DAILY_LOG,
+      recovery_entries: [{ time: 10, boost: 5, protocol_id: "rec-1" }],
+    });
+    expect(legacy.success).toBe(true);
+    if (legacy.success) {
+      expect(legacy.data.recovery_entries[0].verified).toBe(true);
+      expect(legacy.data.recovery_entries[0].kind).toBe("session");
+    }
+
+    const withActivities = dailyLogSchema.safeParse({
+      ...VALID_DAILY_LOG,
+      recovery_entries: [
+        { time: 13, boost: 8, kind: "nap", minutes: 20 },
+        { time: 16, boost: 4, kind: "walk", minutes: 15 },
+      ],
+    });
+    expect(withActivities.success).toBe(true);
+    if (withActivities.success) {
+      expect(withActivities.data.recovery_entries[0].kind).toBe("nap");
+      expect(withActivities.data.recovery_entries[0].minutes).toBe(20);
+      expect(withActivities.data.recovery_entries[1].kind).toBe("walk");
+    }
+
+    const overCap = dailyLogSchema.safeParse({
+      ...VALID_DAILY_LOG,
+      recovery_entries: [
+        { time: 10, boost: 12, verified: true },
+        { time: 14, boost: 10, verified: true },
+      ],
+    });
+    expect(overCap.success).toBe(false);
+  });
+
   it("menolak tidur 2 jam (< 3) dan jurnal 281 karakter", () => {
     const lowSleep = dailyLogSchema.safeParse({ ...VALID_DAILY_LOG, sleep_hours: 2 });
     expect(lowSleep.success).toBe(false);

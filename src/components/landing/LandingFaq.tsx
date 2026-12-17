@@ -16,7 +16,7 @@ const FAQ = [
   },
   {
     q: "Seberapa akurat perhitungannya?",
-    a: "CircaDay memakai model heuristik terbuka dengan konstanta yang transparan, dan hasil scan wajah bersifat indikatif. Tujuannya membantu refleksi kebiasaan harian, bukan menggantikan alat ukur klinis.",
+    a: "CircaDay memakai model heuristik terbuka dengan konstanta yang transparan, dan hasil scan wajah menjadi sinyal untuk refleksi, bukan ukuran klinis.",
   },
   {
     q: "Apakah CircaDay ini alat medis?",

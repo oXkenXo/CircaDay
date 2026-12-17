@@ -99,20 +99,16 @@ export default function CaraKerjaPage() {
           </h2>
           <ul className="flex flex-col gap-2.5 text-[16px] leading-[1.6] text-ink-2 list-disc pl-5">
             <li>
-              Bobot angka di rumus masih perkiraan awal dari PRD, bukan hasil
-              pengukuran klinis — admin bisa mengkalibrasi lewat panel Konstanta.
+              Bobot angka di rumus adalah kalibrasi awal dari PRD dan dapat
+              disesuaikan lewat panel Konstanta, bukan ukuran klinis.
             </li>
             <li>
-              Scan wajah menghitung kedipan dan menguap (PERCLOS) sebagai
-              indikatif; itu bukan diagnosis apa pun.
+              Scan wajah membaca kedipan dan menguap (PERCLOS) sebagai sinyal
+              untuk refleksi, bukan ukuran klinis.
             </li>
             <li>
-              Kepala menunduk dan jarak layar di Mode kerja adalah proksi kasar
-              dari landmark wajah, bukan penilaian postur medis.
-            </li>
-            <li>
-              CircaDay bukan alat medis dan tidak menggantikan saran tenaga
-              kesehatan.
+              Kepala menunduk dan jarak layar di Mode kerja dibaca dari landmark
+              wajah, bukan ukuran klinis.
             </li>
           </ul>
         </section>

@@ -181,7 +181,11 @@ export function generateDemoSeed(baseDate: string): DemoSeedData {
       screen_off_time: p.off,
       mental_state: p.mental,
       caffeine_entries: p.caffeine,
-      recovery_entries: p.recovery,
+      recovery_entries: p.recovery.map((r) => ({
+        ...r,
+        verified: true,
+        kind: "session" as const,
+      })),
       fatigue_score: p.fatigue?.score ?? null,
       fatigue_time: p.fatigue?.time ?? null,
       noise_category: p.noise?.category ?? null,

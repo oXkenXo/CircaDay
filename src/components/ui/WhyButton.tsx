@@ -60,4 +60,5 @@ const FACTOR_LABELS: Record<FactorId, string> = {
   layar: "Layar malam",
   bising: "Bising",
   kelelahan: "Kelelahan",
+  "tidur-siang": "Tidur siang & aktivitas ringan",
 };

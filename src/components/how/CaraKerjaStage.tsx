@@ -29,7 +29,7 @@ const CONTOH_INPUT: EngineInput = {
   screenOffTime: 23,
   caffeine: [{ time: 16, mg: 95 }],
   tasks: [{ hour: 14, load: "heavy" }],
-  recovery: [],
+  recovery: [{ time: 13, boost: 8 }],
   noise: { time: 10, category: "Bising" },
   fatigue: { time: 11, score: 65 },
 };
@@ -84,6 +84,9 @@ export function CaraKerjaStage({ K }: { K: EngineConstants }) {
     }
     if (off.has("kelelahan")) {
       inp = { ...inp, fatigue: null };
+    }
+    if (off.has("tidur-siang")) {
+      inp = { ...inp, recovery: [] };
     }
 
     return simulate(inp, constants);

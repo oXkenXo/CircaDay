@@ -46,18 +46,9 @@ describe("proxy.ts RBAC proteksi /admin (FR-03)", () => {
     expect(res.headers.get("location")).toBeNull();
   });
 
-  it("mengalihkan / ke /hari-ini (307) jika cookie cd_seen=1 dan tanpa ?tentang=1", async () => {
-    const req = new NextRequest("http://localhost:3000/", {
-      headers: { cookie: "cd_seen=1" },
-    });
-    const res = await proxy(req);
-    expect(res.status).toBe(307);
-    expect(res.headers.get("location")).toBe("http://localhost:3000/hari-ini");
-  });
-
-  it("tetap membuka landing jika /?tentang=1 walau cookie cd_seen=1 ada", async () => {
+  it("selalu membuka landing (/) walau pengunjung lama membawa cookie cd_seen=1", async () => {
     mockGetUser.mockResolvedValue({ data: { user: null }, error: null });
-    const req = new NextRequest("http://localhost:3000/?tentang=1", {
+    const req = new NextRequest("http://localhost:3000/", {
       headers: { cookie: "cd_seen=1" },
     });
     const res = await proxy(req);

@@ -147,7 +147,7 @@ export function OnboardingQuestions({
             })}
           </div>
           <span className="text-[14px] text-on-stage-2">
-            Kasar saja, latar belakangmu bisa diubah nanti.
+            Perkiraan awal saja, bisa diubah kapan pun nanti.
           </span>
         </div>
       ),

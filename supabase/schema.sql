@@ -147,7 +147,7 @@ create table if not exists public.cms_recovery_protocols (
   id           uuid primary key default gen_random_uuid(),
   title        text unique not null,
   category     text not null check (category in ('neck', 'eye', 'breathing')),
-  sensor_type  text not null check (sensor_type in ('camera', 'mic', 'timer')),
+  sensor_type  text not null check (sensor_type in ('camera', 'camera_pose', 'mic', 'timer')),
   duration_sec int not null default 30 check (duration_sec between 10 and 300),
   energy_boost int not null check (energy_boost between 0 and 15),
   steps        jsonb not null default '[]'::jsonb check (jsonb_typeof(steps) = 'array'),
@@ -330,29 +330,31 @@ insert into public.cms_caffeine_presets (name, caffeine_mg, icon_name, sort_orde
 on conflict do nothing;
 
 insert into public.cms_recovery_protocols (title, category, sensor_type, duration_sec, energy_boost, sort_order, steps) values
-  ('Peregangan leher', 'neck', 'camera', 30, 12, 1, '[
+  ('Peregangan leher', 'neck', 'camera', 30, 5, 1, '[
      {"text": "Tengokkan kepala perlahan ke kanan", "check": {"type": "yaw", "min_deg": 20}, "hold_sec": 3},
      {"text": "Tengokkan kepala perlahan ke kiri",  "check": {"type": "yaw", "max_deg": -20}, "hold_sec": 3},
      {"text": "Tundukkan kepala, dagu ke dada",      "check": {"type": "pitch", "min_deg": 20}, "hold_sec": 3},
      {"text": "Kembali tegak dan tarik napas",       "check": {"type": "timer"}, "hold_sec": 5}
    ]'::jsonb),
-  ('Senam mata 20-20-20', 'eye', 'camera', 30, 10, 2, '[
+  ('Senam mata 20-20-20', 'eye', 'camera', 30, 4, 2, '[
      {"text": "Lirik ke kiri tanpa menggerakkan kepala",  "check": {"type": "blendshape", "name": "eyeLookOut", "min": 0.5}, "hold_sec": 2},
      {"text": "Lirik ke kanan tanpa menggerakkan kepala", "check": {"type": "blendshape", "name": "eyeLookIn",  "min": 0.5}, "hold_sec": 2},
      {"text": "Lirik ke atas",                            "check": {"type": "blendshape", "name": "eyeLookUp",  "min": 0.5}, "hold_sec": 2},
      {"text": "Pejamkan mata dengan rileks",              "check": {"type": "blendshape", "name": "eyeBlink",   "min": 0.7}, "hold_sec": 5},
      {"text": "Pandang benda sejauh 6 meter",             "check": {"type": "timer"}, "hold_sec": 10}
    ]'::jsonb),
-  ('Napas kotak 4-4-4-4', 'breathing', 'mic', 32, 12, 3, '[
+  ('Napas kotak 4-4-4-4', 'breathing', 'mic', 32, 5, 3, '[
      {"text": "Tarik napas lewat hidung", "check": {"type": "timer"}, "hold_sec": 4},
      {"text": "Tahan",                    "check": {"type": "timer"}, "hold_sec": 4},
      {"text": "Hembuskan ke arah mikrofon", "check": {"type": "mic_exhale", "min_db_above_baseline": 10}, "hold_sec": 4},
      {"text": "Tahan",                    "check": {"type": "timer"}, "hold_sec": 4}
    ]'::jsonb),
-  ('Jeda berdiri dan regangkan badan', 'neck', 'timer', 30, 10, 4, '[
-     {"text": "Berdiri dan rentangkan kedua tangan ke atas", "check": {"type": "timer"}, "hold_sec": 10},
-     {"text": "Putar bahu ke belakang lima kali",           "check": {"type": "timer"}, "hold_sec": 10},
-     {"text": "Jalan di tempat",                             "check": {"type": "timer"}, "hold_sec": 10}
+  ('Regangkan badan', 'neck', 'camera_pose', 30, 6, 4, '[
+     {"text": "Rentangkan kedua tangan ke atas",   "check": {"type": "arms_up"}, "hold_sec": 5},
+     {"text": "Condongkan badan ke kanan",         "check": {"type": "side_bend", "dir": "right", "min_deg": 15}, "hold_sec": 3},
+     {"text": "Condongkan badan ke kiri",          "check": {"type": "side_bend", "dir": "left",  "min_deg": 15}, "hold_sec": 3},
+     {"text": "Angkat bahu ke telinga, 5 kali",    "check": {"type": "shoulder_shrug_reps", "count": 5}, "hold_sec": 14},
+     {"text": "Tarik napas dalam, turunkan tangan","check": {"type": "timer"}, "hold_sec": 5}
    ]'::jsonb)
 on conflict do nothing;
 
@@ -374,7 +376,7 @@ insert into public.cms_scenarios (slug, name, description, payload, sort_order) 
 on conflict (slug) do nothing;
 
 insert into public.app_config (key, value, description) values
-  ('engine_constants', $j${"k_tidur":10.0,"E0_min":25.0,"B_dasar":2.5,"P_sirk":1.5,"P_larut":1.5,"dip_start":13,"dip_len":3,"late_start":22,"late_len":6,"w_layar":1.0,"I_layar":{"rendah":0.5,"sedang":1.0,"tinggi":1.5},"w_tugas":{"light":1.5,"medium":3.0,"heavy":5.0},"P_bising":{"Tenang":0.0,"Sedang":0.5,"Bising":1.5},"dur_bising":3,"w_lelah":0.02,"dur_lelah":4,"H":5.0,"s_k":{"rendah":0.8,"normal":1.0,"tinggi":1.4},"w_kafein":0.02,"cap_kafein":4.0,"rasio_kafein":0.6,"R_nap":0.4,"R_nap_max":12.0,"R_harian_max":40.0,"R_tidur":12.5,"q_min_kafein":300.0,"q_max_turun":0.6,"w_kt":0.3,"P_layar_30":10.0,"P_layar_0":20.0,"m_mental":{"baik":1.0,"biasa":1.05,"tertekan":1.2},"shift":{"morning":-1,"normal":0,"night":2},"zona_puncak":70.0,"zona_stabil":40.0,"zona_rendah":25.0,"kafein_aman_tidur":50.0,"kafein_acuan_cutoff":100.0}$j$::jsonb, 'Konstanta mesin energi (PRD Tabel 7)'),
+  ('engine_constants', $j${"k_tidur":10.0,"E0_min":25.0,"B_dasar":2.5,"P_sirk":1.5,"P_larut":1.5,"dip_start":13,"dip_len":3,"late_start":22,"late_len":6,"w_layar":1.0,"I_layar":{"rendah":0.5,"sedang":1.0,"tinggi":1.5},"w_tugas":{"light":1.5,"medium":3.0,"heavy":5.0},"P_bising":{"Tenang":0.0,"Sedang":0.5,"Bising":1.5},"dur_bising":3,"w_lelah":0.02,"dur_lelah":4,"H":5.0,"s_k":{"rendah":0.8,"normal":1.0,"tinggi":1.4},"w_kafein":0.02,"cap_kafein":4.0,"rasio_kafein":0.6,"R_nap":0.4,"R_nap_max":12.0,"R_harian_max":20.0,"R_tidur":12.5,"q_min_kafein":300.0,"q_max_turun":0.6,"w_kt":0.3,"P_layar_30":10.0,"P_layar_0":20.0,"m_mental":{"baik":1.0,"biasa":1.05,"tertekan":1.2},"shift":{"morning":-1,"normal":0,"night":2},"zona_puncak":70.0,"zona_stabil":40.0,"zona_rendah":25.0,"kafein_aman_tidur":50.0,"kafein_acuan_cutoff":100.0}$j$::jsonb, 'Konstanta mesin energi (PRD Tabel 7)'),
   ('ai_rate_limit_per_min', $j$10$j$::jsonb, 'Maks. permintaan AI per menit per IP'),
   ('ai_daily_cap', $j$500$j$::jsonb, 'Batas panggilan AI global per hari'),
   ('ai_timeout_ms', $j$5000$j$::jsonb, 'Batas waktu panggilan Gemini sebelum fallback')

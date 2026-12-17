@@ -305,7 +305,7 @@ export function AdminClient() {
           category: "neck",
           sensor_type: "timer",
           duration_sec: 30,
-          energy_boost: 10,
+          energy_boost: 5,
           steps: [
             {
               text: "Regangkan bahu perlahan",

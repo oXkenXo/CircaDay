@@ -147,7 +147,7 @@ create table if not exists public.cms_recovery_protocols (
   id           uuid primary key default gen_random_uuid(),
   title        text unique not null,
   category     text not null check (category in ('neck', 'eye', 'breathing')),
-  sensor_type  text not null check (sensor_type in ('camera', 'mic', 'timer')),
+  sensor_type  text not null check (sensor_type in ('camera', 'camera_pose', 'mic', 'timer')),
   duration_sec int not null default 30 check (duration_sec between 10 and 300),
   energy_boost int not null check (energy_boost between 0 and 15),
   steps        jsonb not null default '[]'::jsonb check (jsonb_typeof(steps) = 'array'),
@@ -330,29 +330,31 @@ insert into public.cms_caffeine_presets (name, caffeine_mg, icon_name, sort_orde
 on conflict do nothing;
 
 insert into public.cms_recovery_protocols (title, category, sensor_type, duration_sec, energy_boost, sort_order, steps) values
-  ('Peregangan leher', 'neck', 'camera', 30, 12, 1, '[
+  ('Peregangan leher', 'neck', 'camera', 30, 5, 1, '[
      {"text": "Tengokkan kepala perlahan ke kanan", "check": {"type": "yaw", "min_deg": 20}, "hold_sec": 3},
      {"text": "Tengokkan kepala perlahan ke kiri",  "check": {"type": "yaw", "max_deg": -20}, "hold_sec": 3},
      {"text": "Tundukkan kepala, dagu ke dada",      "check": {"type": "pitch", "min_deg": 20}, "hold_sec": 3},
      {"text": "Kembali tegak dan tarik napas",       "check": {"type": "timer"}, "hold_sec": 5}
    ]'::jsonb),
-  ('Senam mata 20-20-20', 'eye', 'camera', 30, 10, 2, '[
+  ('Senam mata 20-20-20', 'eye', 'camera', 30, 4, 2, '[
      {"text": "Lirik ke kiri tanpa menggerakkan kepala",  "check": {"type": "blendshape", "name": "eyeLookOut", "min": 0.5}, "hold_sec": 2},
      {"text": "Lirik ke kanan tanpa menggerakkan kepala", "check": {"type": "blendshape", "name": "eyeLookIn",  "min": 0.5}, "hold_sec": 2},
      {"text": "Lirik ke atas",                            "check": {"type": "blendshape", "name": "eyeLookUp",  "min": 0.5}, "hold_sec": 2},
      {"text": "Pejamkan mata dengan rileks",              "check": {"type": "blendshape", "name": "eyeBlink",   "min": 0.7}, "hold_sec": 5},
      {"text": "Pandang benda sejauh 6 meter",             "check": {"type": "timer"}, "hold_sec": 10}
    ]'::jsonb),
-  ('Napas kotak 4-4-4-4', 'breathing', 'mic', 32, 12, 3, '[
+  ('Napas kotak 4-4-4-4', 'breathing', 'mic', 32, 5, 3, '[
      {"text": "Tarik napas lewat hidung", "check": {"type": "timer"}, "hold_sec": 4},
      {"text": "Tahan",                    "check": {"type": "timer"}, "hold_sec": 4},
      {"text": "Hembuskan ke arah mikrofon", "check": {"type": "mic_exhale", "min_db_above_baseline": 10}, "hold_sec": 4},
      {"text": "Tahan",                    "check": {"type": "timer"}, "hold_sec": 4}
    ]'::jsonb),
-  ('Jeda berdiri dan regangkan badan', 'neck', 'timer', 30, 10, 4, '[
-     {"text": "Berdiri dan rentangkan kedua tangan ke atas", "check": {"type": "timer"}, "hold_sec": 10},
-     {"text": "Putar bahu ke belakang lima kali",           "check": {"type": "timer"}, "hold_sec": 10},
-     {"text": "Jalan di tempat",                             "check": {"type": "timer"}, "hold_sec": 10}
+  ('Regangkan badan', 'neck', 'camera_pose', 30, 6, 4, '[
+     {"text": "Rentangkan kedua tangan ke atas",   "check": {"type": "arms_up"}, "hold_sec": 5},
+     {"text": "Condongkan badan ke kanan",         "check": {"type": "side_bend", "dir": "right", "min_deg": 15}, "hold_sec": 3},
+     {"text": "Condongkan badan ke kiri",          "check": {"type": "side_bend", "dir": "left",  "min_deg": 15}, "hold_sec": 3},
+     {"text": "Angkat bahu ke telinga, 5 kali",    "check": {"type": "shoulder_shrug_reps", "count": 5}, "hold_sec": 14},
+     {"text": "Tarik napas dalam, turunkan tangan","check": {"type": "timer"}, "hold_sec": 5}
    ]'::jsonb)
 on conflict do nothing;
 

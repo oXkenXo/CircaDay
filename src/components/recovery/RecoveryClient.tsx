@@ -12,7 +12,14 @@ import {
 } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { Character } from "@/components/battery/Character";
 import { AmbientPlayer } from "@/components/recovery/AmbientPlayer";
 import { PrivacyConsentView } from "@/components/sensors/PrivacyModal";
@@ -44,9 +51,31 @@ import {
   openMicStream,
 } from "@/lib/sensors/mediaStream";
 import { computeDbfs } from "@/lib/sensors/noise";
+import { createPoseLandmarker } from "@/lib/sensors/poseLandmarker";
 import {
+  createShrugRepState,
+  drawPoseOverlay,
+  getPoseCoachingCue,
+  type PoseOverlayColors,
+  readPoseOverlayColors,
+  type ShrugRepState,
+  updateShrugRepState,
+} from "@/lib/sensors/poseVerify";
+import {
+  computeRecoveryBonus,
+  formatRecoveryCompletion,
+  formatRecoveryPreview,
+  type RecoveryBonusResult,
+} from "@/lib/recoveryBonus";
+import {
+  createCameraHoldState,
+  createExhaleTrackerState,
+  type ExhaleTrackerState,
+  isCameraTargetPresent,
   isStepConditionMet,
   type SensorReading,
+  updateCameraHoldState,
+  updateExhaleTracker,
 } from "@/lib/sensors/recoveryVerify";
 import { useCmsStore } from "@/lib/stores/cmsStore";
 import { createDefaultDailyLog, useDayStore } from "@/lib/stores/dayStore";
@@ -55,6 +84,10 @@ import { useStatusStore } from "@/lib/stores/statusStore";
 import { useTaskStore } from "@/lib/stores/taskStore";
 
 type SessionPhase = "idle" | "consent" | "loading" | "running" | "done";
+
+const subscribeNoop = () => () => {};
+const getClientTrue = () => true;
+const getServerFalse = () => false;
 
 function ProtocolIcon({
   category,
@@ -96,9 +129,13 @@ function ProtocolIcon({
 }
 
 function sensorLabel(sensor: CmsRecoveryProtocol["sensor_type"]): string {
-  if (sensor === "camera") return "Kamera";
+  if (sensor === "camera" || sensor === "camera_pose") return "Kamera";
   if (sensor === "mic") return "Mikrofon";
   return "Pengatur waktu";
+}
+
+function isCameraSensor(sensor: CmsRecoveryProtocol["sensor_type"]): boolean {
+  return sensor === "camera" || sensor === "camera_pose";
 }
 
 function breathingPhaseWord(
@@ -178,6 +215,21 @@ export function RecoveryClient() {
     return idx >= 0 ? idx : 0;
   }, [cms.recoveryProtocols, doneProtocolIds]);
 
+  const isClient = useSyncExternalStore(
+    subscribeNoop,
+    getClientTrue,
+    getServerFalse,
+  );
+  const [clockTick, setClockTick] = useState(0);
+  useEffect(() => {
+    const id = setInterval(() => setClockTick((t) => t + 1), 30_000);
+    return () => clearInterval(id);
+  }, []);
+  const nowClock = useMemo(() => {
+    void clockTick;
+    return isClient ? currentClockWib() : 12;
+  }, [isClient, clockTick]);
+
   const [selected, setSelected] = useState<CmsRecoveryProtocol | null>(null);
   const [phase, setPhase] = useState<SessionPhase>("idle");
   const [manualMode, setManualMode] = useState(false);
@@ -185,8 +237,13 @@ export function RecoveryClient() {
   const [stepIdx, setStepIdx] = useState(0);
   const [holdProgressSec, setHoldProgressSec] = useState(0);
   const [conditionMet, setConditionMet] = useState(false);
+  const [cameraResetNotice, setCameraResetNotice] = useState(false);
+  const [shrugReps, setShrugReps] = useState(0);
+  const [poseCue, setPoseCue] = useState("Menyiapkan deteksi postur…");
   const [exhaleIntensity, setExhaleIntensity] = useState(0);
   const [completedBoost, setCompletedBoost] = useState(0);
+  const [completedBonusResult, setCompletedBonusResult] =
+    useState<RecoveryBonusResult | null>(null);
   const [completedAtClock, setCompletedAtClock] = useState(0);
   const [energyBeforeSession, setEnergyBeforeSession] = useState(0);
   const [doneShownEnergy, setDoneShownEnergy] = useState(0);
@@ -200,10 +257,44 @@ export function RecoveryClient() {
   const readingRef = useRef<SensorReading>({});
   const landmarkerRef = useRef<{ close?: () => void } | null>(null);
   const phaseRef = useRef<SessionPhase>(phase);
+  const stepIdxRef = useRef(stepIdx);
+  const effectiveManualRef = useRef(false);
+  const reducedRef = useRef(Boolean(reduced));
+  const shrugStateRef = useRef<ShrugRepState>(createShrugRepState());
+  const exhaleStateRef = useRef<ExhaleTrackerState>(createExhaleTrackerState());
+  const poseCueRef = useRef(poseCue);
+  const poseColorsRef = useRef<PoseOverlayColors>(readPoseOverlayColors());
 
   useEffect(() => {
     phaseRef.current = phase;
   }, [phase]);
+
+  useEffect(() => {
+    stepIdxRef.current = stepIdx;
+    // Reset pelacak repetisi bahu & hembusan berkelanjutan tiap pindah langkah
+    shrugStateRef.current = createShrugRepState();
+    exhaleStateRef.current = createExhaleTrackerState();
+  }, [stepIdx]);
+
+  useEffect(() => {
+    reducedRef.current = Boolean(reduced);
+  }, [reduced]);
+
+  // Sinkronkan warna overlay kerangka dengan token CSS saat tema berubah (tanpa hex di komponen)
+  useEffect(() => {
+    poseColorsRef.current = readPoseOverlayColors();
+    if (typeof MutationObserver === "undefined" || typeof document === "undefined") {
+      return;
+    }
+    const obs = new MutationObserver(() => {
+      poseColorsRef.current = readPoseOverlayColors();
+    });
+    obs.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-theme"],
+    });
+    return () => obs.disconnect();
+  }, []);
 
   const cleanupSensors = useCallback(() => {
     if (rafRef.current !== null) {
@@ -272,27 +363,43 @@ export function RecoveryClient() {
       // Kamera/mikrofon WAJIB sudah mati sebelum layar selesai muncul (FR-12 & FRONTEND.md 8.2)
       cleanupSensors();
       const clock = currentClockWib();
-      const effectiveBoost = Math.min(protocol.energy_boost, remainingCap);
+      const isManual =
+        effectiveManualRef.current || protocol.sensor_type === "timer";
+      const bonusResult = computeRecoveryBonus({
+        entries: log.recovery_entries,
+        protocol,
+        nowClock: clock,
+        wakeHour: log.wake_hour,
+        bedTime: log.target_bedtime,
+        manual: isManual,
+        K,
+      });
       const before = Math.round(simResult.energyAtBed);
       setEnergyBeforeSession(before);
       setDoneShownEnergy(before);
       addRecovery(today, {
         time: clock,
-        boost: effectiveBoost,
-        protocol_id: protocol.id.includes("-") ? undefined : protocol.id,
+        boost: bonusResult.boost,
+        protocol_id: protocol.id,
+        verified: !isManual,
       });
-      setCompletedBoost(effectiveBoost);
+      setCompletedBoost(bonusResult.boost);
+      setCompletedBonusResult(bonusResult);
       setCompletedAtClock(clock);
       setPhase("done");
-      showToast(
-        effectiveBoost > 0
-          ? `Bonus energi +${effectiveBoost}% ditambahkan.`
-          : "Sesi selesai. Bonus harian sudah mencapai batas 40%.",
+      const completion = formatRecoveryCompletion(
+        bonusResult,
+        protocol.title,
+        K.R_harian_max,
       );
+      showToast(completion.toast);
     },
     [
       cleanupSensors,
-      remainingCap,
+      log.recovery_entries,
+      log.wake_hour,
+      log.target_bedtime,
+      K,
       simResult.energyAtBed,
       addRecovery,
       today,
@@ -303,14 +410,23 @@ export function RecoveryClient() {
   const beginRunning = useCallback(
     async (protocol: CmsRecoveryProtocol, useManual: boolean) => {
       cleanupSensors();
-      setManualMode(useManual);
+      let effectiveManual = useManual || protocol.sensor_type === "timer";
+      effectiveManualRef.current = effectiveManual;
+      setManualMode(effectiveManual);
       setStepIdx(0);
+      stepIdxRef.current = 0;
       setHoldProgressSec(0);
       setConditionMet(false);
+      setCameraResetNotice(false);
+      setShrugReps(0);
+      shrugStateRef.current = createShrugRepState();
+      exhaleStateRef.current = createExhaleTrackerState();
+      setPoseCue("Badanmu belum terlihat, mundur sedikit");
+      poseCueRef.current = "Badanmu belum terlihat, mundur sedikit";
+      poseColorsRef.current = readPoseOverlayColors();
       setHideVideo(false);
       setEnergyBeforeSession(Math.round(simResult.energyAtBed));
 
-      let effectiveManual = useManual || protocol.sensor_type === "timer";
       if (!effectiveManual) {
         setPhase("loading");
       }
@@ -348,24 +464,31 @@ export function RecoveryClient() {
                 const ts = Math.max(lastDetectTs + 1, Math.floor(now));
                 lastDetectTs = ts;
                 const res = landmarker.detectForVideo(curVideo, ts);
-                const mat = res.facialTransformationMatrixes?.[0]?.data;
-                const angles = mat ? extractHeadAngles(mat) : { yawDeg: 0, pitchDeg: 0 };
-                const blendshapes: Record<string, number> = {};
-                for (const c of res.faceBlendshapes?.[0]?.categories ?? []) {
-                  blendshapes[c.categoryName] = c.score;
+                const pts = res.faceLandmarks?.[0];
+                const faceDetected = Boolean(pts && pts.length > 0);
+                if (faceDetected) {
+                  const mat = res.facialTransformationMatrixes?.[0]?.data;
+                  const angles = mat ? extractHeadAngles(mat) : { yawDeg: 0, pitchDeg: 0 };
+                  const blendshapes: Record<string, number> = {};
+                  for (const c of res.faceBlendshapes?.[0]?.categories ?? []) {
+                    blendshapes[c.categoryName] = c.score;
+                  }
+                  const lastBlinkAvg =
+                    ((blendshapes.eyeBlinkLeft ?? 0) + (blendshapes.eyeBlinkRight ?? 0)) / 2;
+                  readingRef.current = {
+                    faceDetected: true,
+                    yawDeg: angles.yawDeg,
+                    pitchDeg: angles.pitchDeg,
+                    blendshapes,
+                  };
+                  setDebug({
+                    lastYawDeg: angles.yawDeg,
+                    lastPitchDeg: angles.pitchDeg,
+                    lastBlinkAvg,
+                  });
+                } else {
+                  readingRef.current = { faceDetected: false };
                 }
-                const lastBlinkAvg =
-                  ((blendshapes.eyeBlinkLeft ?? 0) + (blendshapes.eyeBlinkRight ?? 0)) / 2;
-                readingRef.current = {
-                  yawDeg: angles.yawDeg,
-                  pitchDeg: angles.pitchDeg,
-                  blendshapes,
-                };
-                setDebug({
-                  lastYawDeg: angles.yawDeg,
-                  lastPitchDeg: angles.pitchDeg,
-                  lastBlinkAvg,
-                });
 
                 // Gambar overlay landmark tipis pada canvas (FR-12)
                 const canvas = canvasRef.current;
@@ -380,7 +503,6 @@ export function RecoveryClient() {
                   const ctx = canvas.getContext("2d");
                   if (ctx) {
                     ctx.clearRect(0, 0, canvas.width, canvas.height);
-                    const pts = res.faceLandmarks?.[0];
                     if (pts) {
                       const cellColor = getComputedStyle(document.documentElement)
                         .getPropertyValue("--cell-segar")
@@ -406,6 +528,108 @@ export function RecoveryClient() {
         } catch {
           cleanupSensors();
           effectiveManual = true;
+          effectiveManualRef.current = true;
+          setManualMode(true);
+        }
+      } else if (!effectiveManual && protocol.sensor_type === "camera_pose") {
+        try {
+          const managed = await openCameraStream();
+          streamRef.current = managed;
+
+          const { landmarker } = await createPoseLandmarker();
+          landmarkerRef.current = landmarker;
+
+          setPhase("running");
+          const videoEl = await waitForVideoElement(() => videoRef.current);
+          if (!videoEl || !streamRef.current) {
+            throw new Error("VIDEO_NOT_READY");
+          }
+
+          videoEl.srcObject = managed.stream;
+          await videoEl.play();
+
+          poseColorsRef.current = readPoseOverlayColors();
+          let lastDetect = 0;
+          let lastDetectTs = -1;
+
+          const loopPose = (now: number) => {
+            const curVideo = videoRef.current;
+            if (!curVideo || !streamRef.current) return;
+            if (
+              curVideo.readyState >= 2 &&
+              curVideo.videoWidth > 0 &&
+              curVideo.videoHeight > 0 &&
+              now - lastDetect >= 33
+            ) {
+              lastDetect = now;
+              try {
+                const ts = Math.max(lastDetectTs + 1, Math.floor(now));
+                lastDetectTs = ts;
+                const res = landmarker.detectForVideo(curVideo, ts);
+                const landmarks = res.landmarks?.[0];
+                const curStep =
+                  protocol.steps[stepIdxRef.current] ?? protocol.steps[0];
+
+                if (curStep.check.type === "shoulder_shrug_reps") {
+                  const prevReps = shrugStateRef.current.reps;
+                  const nextState = updateShrugRepState(
+                    shrugStateRef.current,
+                    landmarks,
+                    now,
+                  );
+                  shrugStateRef.current = nextState;
+                  if (nextState.reps !== prevReps) {
+                    setShrugReps(nextState.reps);
+                  }
+                }
+
+                readingRef.current = {
+                  poseLandmarks: landmarks,
+                  shrugReps: shrugStateRef.current.reps,
+                };
+
+                const metNow = isStepConditionMet(
+                  curStep,
+                  readingRef.current,
+                  false,
+                );
+                const nextCue = getPoseCoachingCue(
+                  curStep,
+                  landmarks,
+                  metNow,
+                  shrugStateRef.current,
+                );
+                if (nextCue !== poseCueRef.current) {
+                  poseCueRef.current = nextCue;
+                  setPoseCue(nextCue);
+                }
+
+                const canvas = canvasRef.current;
+                if (canvas) {
+                  drawPoseOverlay({
+                    canvas,
+                    videoWidth: curVideo.videoWidth,
+                    videoHeight: curVideo.videoHeight,
+                    landmarks,
+                    step: curStep,
+                    conditionMet: metNow,
+                    colors: poseColorsRef.current,
+                    nowMs: now,
+                    lastRepAtMs: shrugStateRef.current.lastRepAtMs,
+                    reducedMotion: reducedRef.current,
+                  });
+                }
+              } catch {
+                // Lewati frame bermasalah
+              }
+            }
+            rafRef.current = requestAnimationFrame(loopPose);
+          };
+          rafRef.current = requestAnimationFrame(loopPose);
+        } catch {
+          cleanupSensors();
+          effectiveManual = true;
+          effectiveManualRef.current = true;
           setManualMode(true);
         }
       } else if (!effectiveManual && protocol.sensor_type === "mic") {
@@ -427,7 +651,7 @@ export function RecoveryClient() {
           let baseline = -55;
           let initFrames = 0;
 
-          const sampleMic = () => {
+          const sampleMic = (now: number) => {
             if (!streamRef.current) return;
             analyser.getFloatTimeDomainData(buf);
             const dbfs = computeDbfs(buf);
@@ -435,7 +659,24 @@ export function RecoveryClient() {
               baseline = (baseline * initFrames + dbfs) / (initFrames + 1);
               initFrames += 1;
             }
-            readingRef.current = { micDbfs: dbfs, micBaselineDbfs: baseline };
+            const curStep =
+              protocol.steps[stepIdxRef.current] ?? protocol.steps[0];
+            if (curStep.check.type === "mic_exhale") {
+              const threshold = curStep.check.min_db_above_baseline ?? 10;
+              exhaleStateRef.current = updateExhaleTracker(
+                exhaleStateRef.current,
+                dbfs - baseline >= threshold,
+                now,
+              );
+            } else if (exhaleStateRef.current.startedAtMs !== null) {
+              exhaleStateRef.current = createExhaleTrackerState();
+            }
+            readingRef.current = {
+              micDbfs: dbfs,
+              micBaselineDbfs: baseline,
+              micExhaleSustained: exhaleStateRef.current.sustained,
+              micExhaleDurationMs: exhaleStateRef.current.sustainedMs,
+            };
             setExhaleIntensity(
               Math.max(0, Math.min(1, (dbfs - baseline) / 18)),
             );
@@ -445,6 +686,7 @@ export function RecoveryClient() {
         } catch {
           cleanupSensors();
           effectiveManual = true;
+          effectiveManualRef.current = true;
           setManualMode(true);
         }
       }
@@ -461,12 +703,76 @@ export function RecoveryClient() {
     if (!step) return;
 
     let acc = 0;
+    let camHold = createCameraHoldState();
+    const isPoseRepsStep =
+      step.check.type === "shoulder_shrug_reps" && !manualMode;
+    const isCameraHoldStep =
+      !manualMode &&
+      !isPoseRepsStep &&
+      step.check.type !== "timer" &&
+      isCameraSensor(selected.sensor_type);
+    const isMicExhaleStep = !manualMode && step.check.type === "mic_exhale";
+    let repDoneTicks = 0;
 
     tickRef.current = setInterval(() => {
+      const nowMs = Date.now();
       const met = isStepConditionMet(step, readingRef.current, manualMode);
       setConditionMet(met);
+
+      if (isPoseRepsStep) {
+        const target = Math.max(1, step.check.count ?? 5);
+        const curReps = Math.min(target, readingRef.current.shrugReps ?? 0);
+        setHoldProgressSec((curReps / target) * step.hold_sec);
+        if (met) {
+          repDoneTicks += 1;
+          // Jeda singkat 400ms agar angka "5 dari 5" dan 5 sel menyala terbaca sebelum lanjut
+          if (repDoneTicks >= 2) {
+            if (tickRef.current) {
+              clearInterval(tickRef.current);
+              tickRef.current = null;
+            }
+            if (stepIdx + 1 >= selected.steps.length) {
+              finishSession(selected);
+            } else {
+              shrugStateRef.current = createShrugRepState();
+              setShrugReps(0);
+              setHoldProgressSec(0);
+              setStepIdx((prev) => prev + 1);
+            }
+          }
+        }
+        return;
+      }
+
+      if (isCameraHoldStep) {
+        const present = isCameraTargetPresent(step, readingRef.current);
+        camHold = updateCameraHoldState(camHold, present, met, nowMs, 0.2);
+        setCameraResetNotice(camHold.wasReset);
+        setHoldProgressSec(Math.min(step.hold_sec, camHold.holdSec));
+        if (camHold.holdSec >= step.hold_sec) {
+          if (tickRef.current) {
+            clearInterval(tickRef.current);
+            tickRef.current = null;
+          }
+          if (stepIdx + 1 >= selected.steps.length) {
+            finishSession(selected);
+          } else {
+            setCameraResetNotice(false);
+            setHoldProgressSec(0);
+            setStepIdx((prev) => prev + 1);
+          }
+        }
+        return;
+      }
+
       if (met) {
-        acc += 0.2;
+        if (isMicExhaleStep) {
+          const sustainedSec =
+            (readingRef.current.micExhaleDurationMs ?? 0) / 1000;
+          acc = Math.max(acc + 0.2, Math.min(step.hold_sec, sustainedSec));
+        } else {
+          acc += 0.2;
+        }
         setHoldProgressSec(Math.min(step.hold_sec, acc));
         if (acc >= step.hold_sec) {
           if (tickRef.current) {
@@ -521,13 +827,26 @@ export function RecoveryClient() {
       1,
       (doneHoldSec + holdProgressSec) / Math.max(1, totalHoldSec),
     );
-    const potentialGain = Math.min(selected.energy_boost, remainingCap);
+    const runningBonus = computeRecoveryBonus({
+      entries: log.recovery_entries,
+      protocol: selected,
+      nowClock,
+      wakeHour: log.wake_hour,
+      bedTime: log.target_bedtime,
+      manual: manualMode || selected.sensor_type === "timer",
+      K,
+    });
+    const potentialGain = runningBonus.boost;
     const liveGain = Math.round(potentialGain * overallProgress);
     const liveCharFill = Math.min(100, energyBeforeSession + liveGain);
     const liveCharZone = zoneOf(liveCharFill, K);
 
     const isBreath = selected.category === "breathing";
     const isExhaleStep = step.check.type === "mic_exhale";
+    const isPoseProtocol = selected.sensor_type === "camera_pose";
+    const isRepsStep = step.check.type === "shoulder_shrug_reps" && !manualMode;
+    const targetReps = Math.max(1, step.check.count ?? 5);
+    const shownReps = Math.min(targetReps, shrugReps);
     const breathWord = breathingPhaseWord(step.text, isExhaleStep);
 
     // Tentukan skala target Napas kotak yang sinkron dengan fase sebelumnya:
@@ -585,7 +904,7 @@ export function RecoveryClient() {
           >
             {/* Kiri 7 kolom: kamera berbingkai 4px / Napas kotak memuai-menyusut / hitung mundur besar */}
             <div className="col-span-4 md:col-span-8 lg:col-span-7 flex flex-col items-center justify-center gap-4">
-              {!manualMode && selected.sensor_type === "camera" ? (
+              {!manualMode && isCameraSensor(selected.sensor_type) ? (
                 <>
                   <div className="relative w-full aspect-[4/3] rounded-[4px] overflow-hidden bg-stage-well border border-stage-line">
                     <video
@@ -596,13 +915,15 @@ export function RecoveryClient() {
                         hideVideo ? "opacity-0" : "opacity-100"
                       }`}
                     />
-                    {/* Overlay titik landmark tipis (FR-12, tetap tampil saat video disembunyikan) */}
+                    {/* Overlay landmark wajah / kerangka tubuh atas (FR-12, tetap tampil saat video disembunyikan) */}
                     <canvas
                       ref={canvasRef}
                       width={480}
                       height={360}
                       aria-hidden="true"
-                      className="absolute inset-0 w-full h-full object-cover scale-x-[-1] pointer-events-none"
+                      className={`absolute inset-0 w-full h-full scale-x-[-1] pointer-events-none ${
+                        isPoseProtocol ? "" : "object-cover"
+                      }`}
                     />
                     {/* 4 penanda sudut kamera teknis (DESIGN 12) */}
                     <span
@@ -622,10 +943,17 @@ export function RecoveryClient() {
                       className="pointer-events-none absolute bottom-3 right-3 w-5 h-5 border-b-2 border-r-2 border-stage-segar"
                     />
                     {hideVideo ? (
-                      <div className="absolute inset-0 flex items-center justify-center p-4 text-center">
-                        <p className="text-[15px] text-on-stage-2 max-w-[34ch]">
-                          Video disembunyikan. Gerakan tetap diverifikasi lokal
-                          di perangkatmu.
+                      <div
+                        className={`pointer-events-none absolute inset-x-0 p-3 text-center ${
+                          isPoseProtocol
+                            ? "bottom-2"
+                            : "inset-0 flex items-center justify-center p-4"
+                        }`}
+                      >
+                        <p className="text-[14px] text-on-stage-2 max-w-[34ch] mx-auto">
+                          {isPoseProtocol
+                            ? "Video disembunyikan. Kerangka dibaca lokal di perangkatmu."
+                            : "Video disembunyikan. Gerakan tetap diverifikasi lokal di perangkatmu."}
                         </p>
                       </div>
                     ) : null}
@@ -723,19 +1051,59 @@ export function RecoveryClient() {
 
             {/* Kanan 5 kolom: Tokoh terisi pelan + Hitung mundur besar + Instruksi langkah + Progres */}
             <div className="col-span-4 md:col-span-8 lg:col-span-5 flex flex-col gap-5">
-              {/* Baris atas kanan: Tokoh tunggal yang terisi pelan seiring progres sesi + hitung mundur besar */}
+              {/* Baris atas kanan: Tokoh tunggal yang terisi pelan + Hitung mundur besar / Counter reps */}
               <div className="flex items-center justify-between gap-4 pb-4 border-b border-stage-line">
-                <div className="flex flex-col gap-1 min-w-0">
-                  <span className="text-[14px] text-on-stage-2">
-                    Sisa waktu langkah
-                  </span>
-                  <span className="font-display font-bold text-[52px] leading-none tracking-[-0.03em] text-on-stage tabular">
-                    <RollingNumber value={String(remainingSec)} unit="d" />
-                  </span>
+                <div className="flex flex-col gap-1.5 min-w-0">
+                  {isRepsStep ? (
+                    <>
+                      <span className="text-[14px] text-on-stage-2">
+                        Hitungan angkat bahu
+                      </span>
+                      <div className="flex items-baseline gap-2 tabular">
+                        <span className="font-display font-bold text-[52px] leading-none tracking-[-0.03em] text-on-stage">
+                          <RollingNumber value={String(shownReps)} />
+                        </span>
+                        <span className="text-[20px] font-medium text-on-stage-2">
+                          dari {targetReps}
+                        </span>
+                      </div>
+                      <div
+                        aria-hidden="true"
+                        className="flex items-center gap-1.5 pt-1"
+                      >
+                        {Array.from({ length: targetReps }, (_, i) => {
+                          const lit = i < shownReps;
+                          return (
+                            <span
+                              key={i}
+                              className={`h-2.5 w-7 rounded-[2px] border transition-colors duration-[var(--dur-select)] ${
+                                lit
+                                  ? "bg-stage-segar border-stage-segar"
+                                  : "bg-stage-well border-stage-line"
+                              }`}
+                            />
+                          );
+                        })}
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <span className="text-[14px] text-on-stage-2">
+                        Sisa waktu langkah
+                      </span>
+                      <span className="font-display font-bold text-[52px] leading-none tracking-[-0.03em] text-on-stage tabular">
+                        <RollingNumber value={String(remainingSec)} unit="d" />
+                      </span>
+                    </>
+                  )}
                   <span className="text-[14px] text-stage-segar font-medium tabular pt-0.5">
                     {potentialGain > 0
-                      ? `Terisi +${liveGain} dari +${potentialGain}%`
-                      : "Bonus harian sudah penuh"}
+                      ? `Terisi +${liveGain} dari +${potentialGain}%${manualMode && selected.sensor_type !== "timer" ? " · tanpa sensor" : ""}`
+                      : runningBonus.reasonCode === "di_luar_jam_bangun"
+                        ? "Mode relaksasi · di luar jam bangun"
+                        : runningBonus.reasonCode === "terlalu_dekat"
+                          ? "Mode relaksasi · jeda belum 20 menit"
+                          : "Mode relaksasi · batas harian penuh"}
                   </span>
                 </div>
 
@@ -768,7 +1136,7 @@ export function RecoveryClient() {
                 </motion.h1>
               </AnimatePresence>
 
-              {/* Garis progres langkah & progres keseluruhan */}
+              {/* Garis progres langkah & petunjuk langsung */}
               <div className="flex flex-col gap-2.5 pt-1">
                 <div className="h-2.5 w-full rounded-full bg-stage-well border border-stage-line overflow-hidden">
                   <div
@@ -776,16 +1144,45 @@ export function RecoveryClient() {
                     className="h-full bg-stage-segar transition-[width] duration-150"
                   />
                 </div>
-                <p
-                  className="text-[15px] text-on-stage-2 tabular"
-                  aria-live="polite"
-                >
-                  {conditionMet
-                    ? isBreath
-                      ? `${breathWord}… ${remainingSec} detik lagi`
-                      : `Tahan… ${remainingSec} detik lagi`
-                    : "Ikuti arah gerakan di atas agar hitungan berjalan."}
-                </p>
+                {isPoseProtocol && !manualMode ? (
+                  <div className="min-h-[24px]" aria-live="polite">
+                    <AnimatePresence mode="wait" initial={false}>
+                      <motion.p
+                        key={poseCue}
+                        initial={reduced ? false : { opacity: 0, y: 4 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={reduced ? undefined : { opacity: 0, y: -4 }}
+                        transition={
+                          reduced
+                            ? { duration: 0.01 }
+                            : { duration: 0.18, ease: EASE_OUT }
+                        }
+                        className={`text-[15px] tabular ${
+                          conditionMet
+                            ? "text-stage-segar font-medium"
+                            : "text-on-stage-2"
+                        }`}
+                      >
+                        {poseCue}
+                      </motion.p>
+                    </AnimatePresence>
+                  </div>
+                ) : (
+                  <p
+                    className="text-[15px] text-on-stage-2 tabular"
+                    aria-live="polite"
+                  >
+                    {cameraResetNotice && !conditionMet
+                      ? "Wajah tidak terlihat lebih dari 2 detik, hitungan diulang dari awal."
+                      : conditionMet
+                        ? isBreath
+                          ? `${breathWord}… ${remainingSec} detik lagi`
+                          : `Tahan… ${remainingSec} detik lagi`
+                        : isExhaleStep && !manualMode
+                          ? "Hembuskan perlahan dan terus-menerus minimal 1,5 detik."
+                          : "Ikuti arah gerakan di atas agar hitungan berjalan."}
+                  </p>
+                )}
               </div>
             </div>
           </Stage>
@@ -864,16 +1261,22 @@ export function RecoveryClient() {
                   : "Sesi pemulihan selesai"}
               </h1>
               <p className="text-[16px] text-on-stage-2 max-w-[46ch]">
-                {completedBoost > 0
-                  ? `Protokol “${selected.title}” sudah tercatat di baterai hari ini.`
-                  : "Bonus energi hari ini sudah mencapai batas maksimal 40%, tapi jeda tetap baik untuk tubuhmu."}
+                {completedBonusResult
+                  ? formatRecoveryCompletion(
+                      completedBonusResult,
+                      selected.title,
+                      K.R_harian_max,
+                    ).detail
+                  : completedBoost > 0
+                    ? `Protokol “${selected.title}” sudah tercatat di baterai hari ini.`
+                    : `Sesi selesai. Bonus harian sudah mencapai batas ${K.R_harian_max}%.`}
               </p>
             </div>
 
             {/* Konfirmasi sensor sudah mati (FR-12 & DESIGN 12) */}
             {selected.sensor_type !== "timer" ? (
               <div className="inline-flex items-center gap-2 text-[14px] text-on-stage-2 border border-stage-line rounded-full px-3.5 py-1.5">
-                {selected.sensor_type === "camera" ? (
+                {isCameraSensor(selected.sensor_type) ? (
                   <>
                     <CameraOff
                       size={15}
@@ -1001,14 +1404,31 @@ export function RecoveryClient() {
                       Sesi tercatat hari ini ({log.recovery_entries.length})
                     </p>
                     <ul className="flex flex-wrap gap-x-4 gap-y-1 text-[14px] text-on-stage-2 tabular">
-                      {log.recovery_entries.slice(-3).map((entry, i) => (
-                        <li key={`${entry.time}-${i}`}>
-                          Jam {formatHour(entry.time)} ·{" "}
-                          <span className="text-stage-segar font-medium">
-                            +{entry.boost}%
-                          </span>
-                        </li>
-                      ))}
+                      {log.recovery_entries.slice(-3).map((entry, i) => {
+                        const kindLabel =
+                          entry.kind === "nap"
+                            ? `Tidur siang ${entry.minutes ?? 20} mnt · ${formatHour(entry.time)}`
+                            : entry.kind === "walk"
+                              ? `Jalan kaki ${entry.minutes ?? 15} mnt · ${formatHour(entry.time)}`
+                              : `Jam ${formatHour(entry.time)}`;
+                        return (
+                          <li key={`${entry.time}-${i}`}>
+                            {kindLabel} ·{" "}
+                            {entry.boost > 0 ? (
+                              <span className="text-stage-segar font-medium">
+                                +{entry.boost}%
+                              </span>
+                            ) : (
+                              <span className="text-on-stage-2">Relaksasi</span>
+                            )}
+                            {entry.kind !== "nap" &&
+                            entry.kind !== "walk" &&
+                            entry.verified === false
+                              ? " · manual"
+                              : ""}
+                          </li>
+                        );
+                      })}
                     </ul>
                   </>
                 )}
@@ -1041,7 +1461,13 @@ export function RecoveryClient() {
                   })}
                 </div>
                 <div className="flex items-center justify-between text-[14px] text-on-stage-2 tabular">
-                  <span>1 sel = 4% bonus</span>
+                  <span>
+                    1 sel ={" "}
+                    {Number.isInteger(K.R_harian_max / 10)
+                      ? K.R_harian_max / 10
+                      : (K.R_harian_max / 10).toFixed(1).replace(".", ",")}
+                    % bonus
+                  </span>
                   <span>
                     {remainingCap === 0
                       ? "Batas harian penuh"
@@ -1070,6 +1496,16 @@ export function RecoveryClient() {
                   {cms.recoveryProtocols.map((protocol, idx) => {
                     const isDone = doneProtocolIds.has(protocol.id);
                     const isPrimary = idx === firstUndoneIdx;
+                    const preview = computeRecoveryBonus({
+                      entries: log.recovery_entries,
+                      protocol,
+                      nowClock,
+                      wakeHour: log.wake_hour,
+                      bedTime: log.target_bedtime,
+                      manual: protocol.sensor_type === "timer",
+                      K,
+                    });
+                    const previewText = formatRecoveryPreview(preview);
                     return (
                       <li
                         key={protocol.id}
@@ -1096,8 +1532,16 @@ export function RecoveryClient() {
                             </div>
                             <p className="text-[14px] sm:text-[15px] text-ink-2 tabular">
                               {sensorLabel(protocol.sensor_type)} ·{" "}
-                              {protocol.duration_sec} dtk · +
-                              {protocol.energy_boost}%
+                              {protocol.duration_sec} dtk
+                            </p>
+                            <p
+                              className={`text-[14px] tabular ${
+                                preview.boost > 0
+                                  ? "text-ink font-medium"
+                                  : "text-ink-2"
+                              }`}
+                            >
+                              {previewText}
                             </p>
                           </div>
                         </div>
@@ -1139,7 +1583,7 @@ export function RecoveryClient() {
           {phase === "loading" && selected ? (
             <div className="rounded-[4px] bg-stage text-on-stage border border-stage-line py-10 px-5 flex flex-col items-center gap-3 text-center">
               <p className="text-[16px] font-medium text-on-stage">
-                {selected.sensor_type === "camera"
+                {isCameraSensor(selected.sensor_type)
                   ? "Menyiapkan kamera…"
                   : "Menyiapkan mikrofon…"}
               </p>
@@ -1149,12 +1593,15 @@ export function RecoveryClient() {
             </div>
           ) : selected && selected.sensor_type !== "timer" ? (
             <PrivacyConsentView
-              sensor={selected.sensor_type}
+              sensor={isCameraSensor(selected.sensor_type) ? "camera" : "mic"}
               purpose={
-                selected.sensor_type === "camera"
-                  ? `Kamera memverifikasi gerakan untuk “${selected.title}” secara lokal di perangkatmu.`
-                  : `Mikrofon mendeteksi hembusan napas untuk “${selected.title}” secara lokal di perangkatmu.`
+                selected.sensor_type === "camera_pose"
+                  ? "Kamera membaca posisi bahu dan tangan secara lokal di perangkatmu."
+                  : selected.sensor_type === "camera"
+                    ? `Kamera memverifikasi gerakan untuk “${selected.title}” secara lokal di perangkatmu.`
+                    : `Mikrofon mendeteksi hembusan napas untuk “${selected.title}” secara lokal di perangkatmu.`
               }
+              manualLabel="Tanpa sensor · bonus setengah"
               onAllow={() => void beginRunning(selected, false)}
               onUseManual={() => void beginRunning(selected, true)}
             />

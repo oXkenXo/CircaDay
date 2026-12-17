@@ -25,7 +25,7 @@ export interface ActNowAction {
   kind: ActNowKind;
   label: string;
   effectPreview: string;
-  /** Angka ringkas tambahan opsional di kanan (mis. "0/40%" untuk bonus pemulihan harian). */
+  /** Angka ringkas tambahan opsional di kanan (mis. "0/20%" untuk bonus pemulihan harian). */
   meta?: string;
   href: string;
   onWhatIf?: () => void;

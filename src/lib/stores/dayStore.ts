@@ -57,7 +57,14 @@ interface DayState {
   removeCaffeine: (date: string, index: number) => void;
   addRecovery: (
     date: string,
-    entry: { time: number; boost: number; protocol_id?: string },
+    entry: {
+      time: number;
+      boost: number;
+      protocol_id?: string;
+      verified?: boolean;
+      kind?: "session" | "nap" | "walk";
+      minutes?: number;
+    },
   ) => void;
   setFatigue: (date: string, score: number, time: number) => void;
   setNoise: (date: string, category: NoiseCategory, time: number) => void;
@@ -134,7 +141,12 @@ export const useDayStore = create<DayState>()(
       addRecovery: (date, entry) =>
         set((state) => {
           const base = state.logs[date] ?? createDefaultDailyLog(date);
-          const nextEntries = [...base.recovery_entries, entry];
+          const normalized = {
+            ...entry,
+            verified: entry.verified ?? true,
+            kind: entry.kind ?? ("session" as const),
+          };
+          const nextEntries = [...base.recovery_entries, normalized];
           const next: DailyLogRecord = {
             ...base,
             recovery_entries: nextEntries,
@@ -150,9 +162,18 @@ export const useDayStore = create<DayState>()(
       setFatigue: (date, score, time) =>
         set((state) => {
           const base = state.logs[date] ?? createDefaultDailyLog(date);
+          const clamped = Math.max(0, Math.min(100, Math.round(score)));
+          let nextScore = clamped;
+          if (base.fatigue_score !== null && base.fatigue_time !== null) {
+            const diffHours = (((time - base.fatigue_time) % 24) + 24) % 24;
+            const diffMinutes = Math.min(diffHours, 24 - diffHours) * 60;
+            if (diffMinutes <= 30) {
+              nextScore = Math.round((base.fatigue_score + clamped) / 2);
+            }
+          }
           const next: DailyLogRecord = {
             ...base,
-            fatigue_score: Math.max(0, Math.min(100, Math.round(score))),
+            fatigue_score: nextScore,
             fatigue_time: time,
             updated_at: new Date().toISOString(),
           };

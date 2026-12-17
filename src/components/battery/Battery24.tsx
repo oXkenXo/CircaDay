@@ -58,9 +58,9 @@ function markerLabelShiftPct(
 
   let desired = baseShift;
   if (siblingSide === "right") {
-    desired = baseShift - 32;
+    desired = baseShift - 56;
   } else if (siblingSide === "left") {
-    desired = baseShift + 32;
+    desired = baseShift + 56;
   }
 
   if (minSafeShift > maxSafeShift) {
@@ -117,6 +117,8 @@ interface BatteryCellProps {
   isDragging: boolean;
   isFocused: boolean;
   animateEntrance: boolean;
+  dimmed?: boolean;
+  readOnly?: boolean;
   onSelect: (index: number) => void;
   onHover: (index: number | null) => void;
   onKeyDown: (e: React.KeyboardEvent<HTMLButtonElement>, index: number) => void;
@@ -136,6 +138,8 @@ const BatteryCell = memo(function BatteryCell({
   isDragging,
   isFocused,
   animateEntrance,
+  dimmed = false,
+  readOnly = false,
   onSelect,
   onHover,
   onKeyDown,
@@ -164,19 +168,22 @@ const BatteryCell = memo(function BatteryCell({
 
   // M3: sel mengisi daya (sweep kilau berurutan 16ms/sel, hanya saat membaik & tidak sedang drag)
   const shouldSweep =
-    !reduced && !isDragging && chargeWaveDelayMs !== null && activeRow.phase === "awake";
+    !reduced && !isDragging && !dimmed && chargeWaveDelayMs !== null && activeRow.phase === "awake";
 
-  const hoverCls = onStage
-    ? "hover:outline hover:outline-1 hover:outline-on-stage-2"
-    : "hover:outline hover:outline-1 hover:outline-ink-2";
+  const hoverCls = readOnly
+    ? ""
+    : onStage
+      ? "hover:outline hover:outline-1 hover:outline-on-stage-2"
+      : "hover:outline hover:outline-1 hover:outline-ink-2";
 
-  const selectedCls = isSelected
-    ? onStage
-      ? "outline-2 outline-focus-stage outline-offset-2 z-10"
-      : activeRow.zone === "Kritis" && activeRow.phase === "awake"
-        ? "outline-2 outline-accent outline-offset-2 z-10"
-        : "outline-2 outline-ink outline-offset-2 z-10"
-    : "";
+  const selectedCls =
+    !readOnly && isSelected
+      ? onStage
+        ? "outline-2 outline-focus-stage outline-offset-2 z-10"
+        : activeRow.zone === "Kritis" && activeRow.phase === "awake"
+          ? "outline-2 outline-accent outline-offset-2 z-10"
+          : "outline-2 outline-ink outline-offset-2 z-10"
+      : "";
 
   const compareOutlineCls = improved
     ? onStage
@@ -186,10 +193,14 @@ const BatteryCell = memo(function BatteryCell({
       ? "outline-2 outline-dashed outline-accent -outline-offset-2"
       : "";
 
-  const commonClass = `relative flex-1 min-w-0 h-full rounded-[6px] cursor-pointer flex items-center justify-center overflow-hidden ${fillCls} ${
+  const dimmedCls = dimmed ? "opacity-[0.2] saturate-50" : "opacity-100";
+
+  const commonClass = `relative flex-1 min-w-0 h-full rounded-[6px] ${
+    readOnly ? "cursor-default" : "cursor-pointer"
+  } flex items-center justify-center overflow-hidden ${fillCls} ${dimmedCls} ${
     isDragging
       ? ""
-      : "transition-[background-color] duration-[var(--dur-select)] ease-[var(--ease-out)]"
+      : "transition-[background-color,opacity] duration-[var(--dur-select)] ease-[var(--ease-out)]"
   } ${hoverCls} ${compareOutlineCls} ${selectedCls}`.trim();
 
   // M18 / stage-compare: sel "hantu" (outline 1px stage-line tanpa isi di belakang keadaan sesudah)
@@ -280,7 +291,19 @@ const BatteryCell = memo(function BatteryCell({
         />
       ) : null}
 
-      {animateEntrance && !reduced ? (
+      {readOnly ? (
+        <span
+          aria-hidden="true"
+          style={
+            {
+              "--bit-delay": `${-(index * 0.14).toFixed(2)}s`,
+            } as React.CSSProperties
+          }
+          className={commonClass}
+        >
+          {innerContent}
+        </span>
+      ) : animateEntrance && !reduced ? (
         <motion.button
           ref={buttonRef}
           type="button"
@@ -367,6 +390,10 @@ export interface Battery24Props {
   whatIfActive?: boolean;
   showCoffeeDragHint?: boolean;
   hideLegend?: boolean;
+  /** Nyalakan sel sampai indeks ini saja (sel setelahnya redup) — dipakai scrollytelling landing */
+  revealUntilIndex?: number | null;
+  /** Mode lihat saja: tanpa tombol sel interaktif, tanpa tooltip, tanpa jalur penanda pil */
+  readOnly?: boolean;
   onCoffeeChange?: (time: number | null) => void;
   onScreenOffChange?: (time: number) => void;
   onNapChange?: (next: { time?: number; minutes: number }) => void;
@@ -411,6 +438,8 @@ export function Battery24({
   whatIfActive = false,
   showCoffeeDragHint = false,
   hideLegend = false,
+  revealUntilIndex = null,
+  readOnly = false,
   onCoffeeChange,
   onScreenOffChange,
   onNapChange,
@@ -587,13 +616,15 @@ export function Battery24({
     Math.abs(currentIdx - bedIdx) <= 2;
 
   const instanceId = useId();
-  const redSpan = useMemo(
-    () =>
-      isFull
-        ? describeRedZoneOnset(displayedResult, bedTime).bracketSpan
-        : null,
-    [isFull, displayedResult, bedTime],
-  );
+  const redSpan = useMemo(() => {
+    if (!isFull) return null;
+    const span = describeRedZoneOnset(displayedResult, bedTime).bracketSpan;
+    if (!span) return null;
+    if (revealUntilIndex !== null && revealUntilIndex < span.startIdx) {
+      return null;
+    }
+    return span;
+  }, [isFull, displayedResult, bedTime, revealUntilIndex]);
 
   return (
     <div
@@ -880,10 +911,12 @@ export function Battery24({
                 chargeWaveDelayMs={chargeState.delays[i]}
                 chargeWaveKey={chargeState.waveKey}
                 isCurrentHour={i === currentIdx}
-                isSelected={selectedIndex === i}
+                isSelected={!readOnly && selectedIndex === i}
                 isDragging={effectiveDragging}
-                isFocused={focusedIndex === i}
+                isFocused={!readOnly && focusedIndex === i}
                 animateEntrance={animateEntrance}
+                dimmed={revealUntilIndex !== null && i > revealUntilIndex}
+                readOnly={readOnly}
                 onSelect={handleSelect}
                 onHover={setHoverIndex}
                 onKeyDown={handleKeyDown}
@@ -974,9 +1007,10 @@ export function Battery24({
         heroOnlyCoffee={isHero}
         whatIfActive={isSimulating}
         interactiveCoffee={interactiveCoffee}
-        interactiveScreenOff={interactiveScreenOff}
-        interactiveNap={interactiveNap}
-        showDragHint={showCoffeeDragHint}
+        interactiveScreenOff={readOnly ? false : interactiveScreenOff}
+        interactiveNap={readOnly ? false : interactiveNap}
+        showDragHint={readOnly ? false : showCoffeeDragHint}
+        hideMarkers={readOnly}
         onCoffeeChange={onCoffeeChange}
         onScreenOffChange={onScreenOffChange}
         onNapChange={onNapChange}
@@ -1063,11 +1097,12 @@ export function Battery24({
             {summaryText}
           </p>
         </div>
-      ) : (
+      ) : !readOnly ? (
         <p className="sr-only">{summaryText}</p>
-      )}
+      ) : null}
 
       {/* Tabel lengkap 24 jam khusus pembaca layar (DESIGN 7 & FRONTEND 9.1) */}
+      {!readOnly ? (
       <table className="sr-only">
         <caption>Rincian baterai energi 24 jam</caption>
         <thead>
@@ -1087,6 +1122,7 @@ export function Battery24({
           ))}
         </tbody>
       </table>
+      ) : null}
     </div>
   );
 }

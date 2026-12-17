@@ -5,6 +5,7 @@ import { useEffect, useRef } from "react";
 import { useStatusStore } from "@/lib/stores/statusStore";
 
 const TOAST_DURATION_MS = 5000;
+const TOAST_ACTION_DURATION_MS = 8000;
 
 /**
  * Toast tunggal dengan jeda saat hover/fokus dan saat tab tersembunyi (FRONTEND.md 4 no. 9 & 9.3).
@@ -21,7 +22,9 @@ export function ToastHost() {
   useEffect(() => {
     if (!toast) return;
 
-    remainingRef.current = TOAST_DURATION_MS;
+    remainingRef.current = toast.actionLabel
+      ? TOAST_ACTION_DURATION_MS
+      : TOAST_DURATION_MS;
     pausedRef.current = false;
 
     const clearTimer = () => {
@@ -107,20 +110,40 @@ export function ToastHost() {
             onPointerLeave={handleResume}
             onFocus={handlePause}
             onBlur={handleResume}
-            className="pointer-events-auto flex items-center justify-between gap-4 bg-ink text-on-ink rounded-[4px] px-4 py-3 shadow-float w-full sm:w-auto sm:max-w-[440px]"
+            className="pointer-events-auto flex flex-wrap sm:flex-nowrap items-center justify-between gap-x-4 gap-y-2 bg-ink text-on-ink rounded-[4px] px-4 py-3 shadow-float w-full sm:w-auto sm:max-w-[520px]"
           >
             <p className="text-[15px] leading-[1.4]">{toast.message}</p>
             {toast.actionLabel && toast.onAction ? (
-              <button
-                type="button"
-                onClick={() => {
-                  toast.onAction?.();
-                  clearToast();
-                }}
-                className="shrink-0 text-[15px] font-medium underline underline-offset-4 cursor-pointer whitespace-nowrap"
-              >
-                {toast.actionLabel}
-              </button>
+              <div className="flex items-center gap-3.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const currentId = toast.id;
+                    toast.onAction?.();
+                    if (useStatusStore.getState().toast?.id === currentId) {
+                      clearToast();
+                    }
+                  }}
+                  className="btn-press inline-flex items-center min-h-9 text-[15px] font-medium underline underline-offset-4 cursor-pointer whitespace-nowrap"
+                >
+                  {toast.actionLabel}
+                </button>
+                {toast.secondaryActionLabel && toast.onSecondaryAction ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const currentId = toast.id;
+                      toast.onSecondaryAction?.();
+                      if (useStatusStore.getState().toast?.id === currentId) {
+                        clearToast();
+                      }
+                    }}
+                    className="btn-press inline-flex items-center min-h-9 text-[15px] font-medium opacity-85 hover:opacity-100 underline underline-offset-4 cursor-pointer whitespace-nowrap"
+                  >
+                    {toast.secondaryActionLabel}
+                  </button>
+                ) : null}
+              </div>
             ) : null}
           </motion.div>
         ) : null}

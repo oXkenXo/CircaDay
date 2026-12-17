@@ -18,6 +18,8 @@ export interface ToastPayload {
   message: string;
   actionLabel?: string;
   onAction?: () => void;
+  secondaryActionLabel?: string;
+  onSecondaryAction?: () => void;
 }
 
 export interface DebugTelemetry {
@@ -36,6 +38,7 @@ interface StatusState {
   isDemoMode: boolean;
   user: AuthUserInfo | null;
   toast: ToastPayload | null;
+  lastBreakNotifyAt: number;
   debug: DebugTelemetry;
   setAiSource: (source: AiSource) => void;
   setSyncStatus: (status: SyncStatus) => void;
@@ -43,7 +46,12 @@ interface StatusState {
   setDemoMode: (active: boolean) => void;
   setUser: (user: AuthUserInfo | null) => void;
   updateUserName: (fullName: string) => void;
-  showToast: (message: string, action?: { label: string; onClick: () => void }) => void;
+  showToast: (
+    message: string,
+    action?: { label: string; onClick: () => void },
+    secondaryAction?: { label: string; onClick: () => void },
+  ) => void;
+  markBreakNotified: (atMs?: number) => void;
   clearToast: () => void;
   setDebug: (patch: Partial<DebugTelemetry>) => void;
 }
@@ -59,6 +67,7 @@ export const useStatusStore = create<StatusState>()(
       isDemoMode: false,
       user: null,
       toast: null,
+      lastBreakNotifyAt: 0,
       debug: {
         lastSimulateMs: 0,
         lastDbfs: null,
@@ -84,15 +93,18 @@ export const useStatusStore = create<StatusState>()(
         set((state) => ({
           user: state.user ? { ...state.user, fullName } : null,
         })),
-      showToast: (message, action) =>
+      showToast: (message, action, secondaryAction) =>
         set({
           toast: {
             id: toastSeq++,
             message,
             actionLabel: action?.label,
             onAction: action?.onClick,
+            secondaryActionLabel: secondaryAction?.label,
+            onSecondaryAction: secondaryAction?.onClick,
           },
         }),
+      markBreakNotified: (atMs = Date.now()) => set({ lastBreakNotifyAt: atMs }),
       clearToast: () => set({ toast: null }),
       setDebug: (patch) =>
         set((state) => ({ debug: { ...state.debug, ...patch } })),

@@ -66,7 +66,7 @@ export const DEFAULT_CONSTANTS: EngineConstants = {
   w_lelah: 0.02, dur_lelah: 4,
   H: 5, s_k: { rendah: 0.8, normal: 1.0, tinggi: 1.4 },
   w_kafein: 0.02, cap_kafein: 4, rasio_kafein: 0.6,
-  R_nap: 0.4, R_nap_max: 12, R_harian_max: 40,
+  R_nap: 0.4, R_nap_max: 12, R_harian_max: 20,
   R_tidur: 12.5, q_min_kafein: 300, q_max_turun: 0.6,
   w_kt: 0.3, P_layar_30: 10, P_layar_0: 20,
   m_mental: { baik: 1.0, biasa: 1.05, tertekan: 1.2 },

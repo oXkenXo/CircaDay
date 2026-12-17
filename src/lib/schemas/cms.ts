@@ -150,16 +150,54 @@ export const engineConstantsSchema = z
 
 // --- 4 tabel CMS ---
 
+export const cmsRecoveryStepCheckSchema = z.discriminatedUnion("type", [
+  z.object({
+    type: z.literal("yaw"),
+    min_deg: z.number().min(-90).max(90).optional(),
+    max_deg: z.number().min(-90).max(90).optional(),
+  }),
+  z.object({
+    type: z.literal("pitch"),
+    min_deg: z.number().min(-90).max(90).optional(),
+    max_deg: z.number().min(-90).max(90).optional(),
+  }),
+  z.object({
+    type: z.literal("blendshape"),
+    name: z.string().trim().min(1).max(60),
+    min: z.number().min(0).max(1).optional(),
+  }),
+  z.object({
+    type: z.literal("mic_exhale"),
+    min_db_above_baseline: z.number().min(1).max(60).optional(),
+  }),
+  z.object({
+    type: z.literal("timer"),
+  }),
+  z.object({
+    type: z.literal("arms_up"),
+    margin: z.number().min(0).max(0.3).optional(),
+  }),
+  z.object({
+    type: z.literal("side_bend"),
+    dir: z.enum(["left", "right"]),
+    min_deg: z.number().min(5).max(45).default(15),
+  }),
+  z.object({
+    type: z.literal("shoulder_shrug_reps"),
+    count: z.number().int().min(1).max(20).default(5),
+  }),
+]);
+
 export const cmsRecoveryStepSchema = z.object({
   text: z.string().trim().min(1).max(160),
-  check: z.record(z.string(), z.unknown()),
+  check: cmsRecoveryStepCheckSchema,
   hold_sec: z.number().int().min(1).max(60),
 });
 
 export const cmsRecoveryProtocolCreateSchema = z.object({
   title: z.string().trim().min(1, "Judul protokol wajib diisi").max(120),
   category: z.enum(["neck", "eye", "breathing"]),
-  sensor_type: z.enum(["camera", "mic", "timer"]),
+  sensor_type: z.enum(["camera", "camera_pose", "mic", "timer"]),
   duration_sec: z.number().int().min(10).max(300).default(30),
   energy_boost: z.number().int().min(0).max(15),
   steps: z.array(cmsRecoveryStepSchema).min(1).max(20).default([]),

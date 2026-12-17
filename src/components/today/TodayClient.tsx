@@ -34,6 +34,7 @@ import { Button } from "@/components/ui/Button";
 import { Panel } from "@/components/ui/Panel";
 import { RollingNumber } from "@/components/ui/RollingNumber";
 import { Stage } from "@/components/ui/Stage";
+import { findActivityEntry } from "@/lib/activityBoost";
 import {
   sumFactorTotals,
   toEngineInput,
@@ -590,6 +591,8 @@ export function TodayClient() {
       recovery_entries: p.recovery.map((r) => ({
         time: r.time,
         boost: r.boost,
+        verified: true,
+        kind: "session" as const,
       })),
       recovery_count: p.recovery.length,
       fatigue_score: p.fatigue?.score ?? null,
@@ -983,16 +986,24 @@ export function TodayClient() {
             href: "/hari-ini#jadwal",
           };
         case "recovery":
-        default:
+        default: {
+          const boosts = cms.recoveryProtocols
+            .filter((p) => p.is_active !== false)
+            .map((p) => p.energy_boost)
+            .filter((v) => v > 0);
+          const minB = boosts.length > 0 ? Math.min(...boosts) : 4;
+          const maxB = boosts.length > 0 ? Math.max(...boosts) : 6;
+          const rangeLabel = minB === maxB ? `+${maxB}%` : `+${minB}–${maxB}%`;
           return {
             key: "act-recovery",
             kind: "recovery",
             label: "Sesi pemulihan 30 detik",
             effectPreview:
-              recoveryBonusToday < K.R_harian_max ? "+6–10%" : "Bonus penuh",
+              recoveryBonusToday < K.R_harian_max ? rangeLabel : "Bonus penuh",
             meta: `${recoveryBonusToday}/${K.R_harian_max}%`,
             href: "/recovery",
           };
+        }
       }
     };
 
@@ -1022,6 +1033,7 @@ export function TodayClient() {
     profile,
     todayTasks,
     cms.energyTips,
+    cms.recoveryProtocols,
     engineInput,
     recoveryBonusToday,
   ]);
@@ -1076,6 +1088,11 @@ export function TodayClient() {
     });
   };
 
+  const loggedNap = useMemo(
+    () => findActivityEntry(effectiveLog.recovery_entries, "nap"),
+    [effectiveLog.recovery_entries],
+  );
+
   // Konten ZONA KONDISIMU (baris bergaris rambut di dalam satu wadah, bukan kartu bertumpuk)
   const kondisimuZoneContent = (
     <Panel id="kondisimu" className="!p-5 sm:!p-6">
@@ -1093,6 +1110,7 @@ export function TodayClient() {
               log={effectiveLog}
               showDefaultHint={false}
               embedded
+              K={K}
               unfilledFields={unfilledFields}
               onPatch={handleInlinePatch}
               onJournalChange={(text) => setJournal(today, text)}
@@ -1293,7 +1311,15 @@ export function TodayClient() {
               </div>
 
               {/* FR-36: Pengingat (3 sakelar, satu store dengan /settings) */}
-              <ReminderRow targets={reminderTargets} />
+              <ReminderRow
+                targets={reminderTargets}
+                result={baseResult}
+                tasks={todayTasks}
+                wakeHour={effectiveLog.wake_hour}
+                bedTime={effectiveLog.target_bedtime}
+                chronotype={profile.chronotype}
+                K={K}
+              />
             </motion.div>
           )}
         </AnimatePresence>
@@ -1826,9 +1852,15 @@ export function TodayClient() {
                       screenOffTime={shownScreenOff}
                       currentClock={currentClock}
                       lastCaffeineTime={shownCoffeeForTimeline}
-                      napTime={napTime}
+                      napTime={
+                        whatIfActive
+                          ? napTime
+                          : (loggedNap?.time ?? napTime)
+                      }
                       napMinutes={
-                        whatIfActive ? (whatIfSliders.napMinutes ?? 0) : 0
+                        whatIfActive
+                          ? (whatIfSliders.napMinutes ?? 0)
+                          : (loggedNap?.minutes ?? 0)
                       }
                       tasks={timelineTasks}
                       whatIfActive={whatIfActive}

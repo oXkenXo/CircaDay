@@ -5,12 +5,6 @@ import { useEffect, useState, ViewTransition } from "react";
 import { Character } from "@/components/battery/Character";
 import { ThemeToggleButton } from "@/components/ui/ThemeToggleButton";
 
-export function markLandingSeen() {
-  if (typeof document !== "undefined") {
-    document.cookie = "cd_seen=1; max-age=31536000; path=/; SameSite=Lax";
-  }
-}
-
 /**
  * Top bar khusus landing (FRONTEND.md 7 & 8.0):
  * posisi & tinggi sejajar header aplikasi, berubah mulus lewat <ViewTransition name="header">.
@@ -36,7 +30,7 @@ export function LandingTopBar() {
       >
         <div className="mx-auto max-w-[1200px] h-full px-4 md:px-6 lg:px-8 flex items-center justify-between gap-4">
           <Link
-            href="/?tentang=1"
+            href="/"
             className="inline-flex items-center gap-2.5 text-ink no-underline min-h-11"
           >
             <Character
@@ -73,7 +67,6 @@ export function LandingTopBar() {
             </Link>
             <Link
               href="/hari-ini"
-              onClick={markLandingSeen}
               className="btn-press btn-trim inline-flex items-center justify-center h-10 sm:h-11 px-4 sm:px-5 rounded-full bg-ink text-on-ink font-medium text-[14px] sm:text-[15px] no-underline whitespace-nowrap"
             >
               <span className="sm:hidden">Coba</span>

@@ -19,6 +19,7 @@ import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { Sheet } from "@/components/ui/Sheet";
 import { Slider } from "@/components/ui/Slider";
 import { Stage } from "@/components/ui/Stage";
+import { TimeInput } from "@/components/ui/TimeInput";
 import { ValueToken } from "@/components/ui/ValueToken";
 import { DEFAULT_SCENARIOS } from "@/lib/cms/fallback";
 import { EASE_OUT } from "@/lib/motion";
@@ -81,7 +82,13 @@ export function SettingsClient() {
   const setDemoMode = useStatusStore((s) => s.setDemoMode);
   const showToast = useStatusStore((s) => s.showToast);
   const reminders = useReminderStore((s) => s.reminders);
+  const breakfastHour = useReminderStore((s) => s.breakfastHour);
+  const lunchHour = useReminderStore((s) => s.lunchHour);
+  const dinnerHour = useReminderStore((s) => s.dinnerHour);
   const setReminder = useReminderStore((s) => s.setReminder);
+  const setBreakfastHour = useReminderStore((s) => s.setBreakfastHour);
+  const setLunchHour = useReminderStore((s) => s.setLunchHour);
+  const setDinnerHour = useReminderStore((s) => s.setDinnerHour);
 
   const [activeNav, setActiveNav] = useState<string>("profil-tubuh");
   const [openTok, setOpenTok] = useState<OpenProfileToken>(null);
@@ -481,15 +488,50 @@ export function SettingsClient() {
                     {(
                       [
                         { id: "coffee", label: "Batas kopi" },
-                        { id: "critical", label: "30 menit sebelum Kehabisan" },
-                        { id: "screenOff", label: "Waktunya lepas layar" },
+                        { id: "critical", label: "Sebelum Kehabisan" },
+                        { id: "screenOff", label: "Lepas layar" },
+                        { id: "breakfast", label: "Sarapan" },
+                        { id: "lunch", label: "Makan siang" },
+                        { id: "dinner", label: "Makan malam" },
+                        { id: "taskStart", label: "Mulai tugas berat" },
+                        { id: "nap", label: "Saran tidur siang" },
                       ] as const
                     ).map((item) => (
                       <div
                         key={item.id}
-                        className="py-3 flex items-center justify-between gap-3"
+                        className="py-3 min-h-[52px] flex items-center justify-between gap-3"
                       >
-                        <span className="text-[15px] text-ink">{item.label}</span>
+                        <div className="min-w-0 flex flex-col gap-1">
+                          <span className="text-[15px] text-ink">{item.label}</span>
+                          {item.id === "breakfast" ? (
+                            <div className="max-w-[160px] pt-1">
+                              <TimeInput
+                                id="set-rem-breakfast-time"
+                                label="Jam sarapan"
+                                value={breakfastHour}
+                                onChange={(h) => setBreakfastHour(h)}
+                              />
+                            </div>
+                          ) : item.id === "lunch" ? (
+                            <div className="max-w-[160px] pt-1">
+                              <TimeInput
+                                id="set-rem-lunch-time"
+                                label="Jam makan siang"
+                                value={lunchHour}
+                                onChange={(h) => setLunchHour(h)}
+                              />
+                            </div>
+                          ) : item.id === "dinner" ? (
+                            <div className="max-w-[160px] pt-1">
+                              <TimeInput
+                                id="set-rem-dinner-time"
+                                label="Jam makan malam"
+                                value={dinnerHour}
+                                onChange={(h) => setDinnerHour(h)}
+                              />
+                            </div>
+                          ) : null}
+                        </div>
                         <Switch.Root
                           id={`sw-rem-${item.id}`}
                           checked={reminders[item.id]}
@@ -498,17 +540,14 @@ export function SettingsClient() {
                             if (checked && Notification.permission === "default") {
                               const perm = await Notification.requestPermission();
                               if (perm !== "granted") {
-                                showToast("Izin ditolak di browser.");
-                                return;
+                                showToast(
+                                  "Izin notifikasi sistem ditolak. Pengingat tetap aktif di aplikasi.",
+                                );
                               }
-                            }
-                            if (checked && Notification.permission === "denied") {
-                              showToast("Izin ditolak di browser.");
-                              return;
                             }
                             setReminder(item.id, checked);
                           }}
-                          className="w-12 h-7 rounded-full border border-ink-2/35 bg-band data-[state=checked]:bg-ink data-[state=checked]:border-ink shrink-0 relative cursor-pointer transition-colors"
+                          className="hit w-12 h-7 rounded-full border border-ink-2/35 bg-band data-[state=checked]:bg-ink data-[state=checked]:border-ink shrink-0 relative cursor-pointer transition-colors"
                         >
                           <Switch.Thumb className="block w-5 h-5 rounded-full bg-ink-2 data-[state=checked]:bg-on-ink border border-transparent translate-x-1 data-[state=checked]:translate-x-6 transition-transform" />
                         </Switch.Root>
@@ -516,7 +555,7 @@ export function SettingsClient() {
                     ))}
                   </div>
                   <p className="text-[14px] text-ink-2 pt-2 border-t border-border">
-                    Atur cepat juga dari zona Lakukan ini di halaman Hari ini.
+                    Bekerja selama tab CircaDay terbuka. Atur cepat juga dari zona Lakukan ini di halaman Hari ini.
                   </p>
                 </div>
               </Panel>

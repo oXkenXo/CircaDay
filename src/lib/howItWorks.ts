@@ -24,6 +24,7 @@ export const FACTOR_ORDER = [
   "layar",
   "bising",
   "kelelahan",
+  "tidur-siang",
 ] as const;
 
 export type FactorId = (typeof FACTOR_ORDER)[number];
@@ -89,6 +90,16 @@ export const FACTORS: Record<FactorId, FactorInfo> = {
     sourceFull:
       "Dinges, D. F., & Grace, R. (1998). PERCLOS: A valid psychophysiological measure of alertness. Federal Highway Administration.",
   },
+  "tidur-siang": {
+    id: "tidur-siang",
+    label: "Tidur siang & aktivitas ringan",
+    finding:
+      "Tidur siang singkat 10–20 menit memulihkan kewaspadaan dan mengurangi kelelahan tanpa rasa pusing saat bangun, sedangkan lebih dari 30 menit sering memicu kantuk sisa (sleep inertia). Jeda mikro dan bergerak ringan juga memberi dorongan kecil–sedang pada vigor.",
+    how: "Tidur siang menambah 0,4 poin per menit (maksimal 12%), jalan kaki ringan menambah 3–5%, dan keduanya berbagi batas bonus harian (20%) bersama sesi pemulihan 30 detik.",
+    source: "Brooks & Lack 2006; Albulescu dkk. 2022",
+    sourceFull:
+      "Brooks, A., & Lack, L. (2006). A brief afternoon nap following nocturnal sleep restriction: which nap duration is most recuperative? Sleep, 29(6), 831–840. · Albulescu, P., Macsinga, I., Rusu, A., Sulea, C., Bodnaru, A., & Tulbure, B. T. (2022). \"Give me a break!\" A systematic review and meta-analysis on the efficacy of micro-breaks for increasing well-being and performance. PLOS ONE, 17(8), e0272460.",
+  },
 };
 
 /** Kalimat ringkas untuk popover "Kenapa?" (2 kalimat + sumber). */
@@ -105,8 +116,9 @@ export function whyPopoverText(factor: FactorId): {
 
 /** Daftar pustaka lengkap (teks biasa, format APA singkat) untuk /cara-kerja. */
 export const BIBLIOGRAPHY: string[] = [
+  "Albulescu, P., Macsinga, I., Rusu, A., Sulea, C., Bodnaru, A., & Tulbure, B. T. (2022). \"Give me a break!\" A systematic review and meta-analysis on the efficacy of micro-breaks for increasing well-being and performance. PLOS ONE, 17(8), e0272460.",
   "Borbély, A. A. (1982). A two process model of sleep regulation. Human Neurobiology, 1(3), 195–204.",
-  "Brooks, A., & Lack, L. (2006). A brief afternoon nap following nocturnal sleep restriction. Sleep, 29(5), 631–640.",
+  "Brooks, A., & Lack, L. (2006). A brief afternoon nap following nocturnal sleep restriction: which nap duration is most recuperative? Sleep, 29(6), 831–840.",
   "Chang, A.-M., Aeschbach, D., Duffy, J. F., & Czeisler, C. A. (2015). Evening use of light-emitting eReaders negatively affects sleep, circadian timing, and next-morning alertness. PNAS, 112(4), 1232–1237.",
   "Drake, C., Roehrs, T., Shambroom, J., & Roth, T. (2013). Caffeine effects on sleep taken 0, 3, or 6 hours before going to bed. Journal of Clinical Sleep Medicine, 9(11), 1191–1199.",
   "Dinges, D. F., & Grace, R. (1998). PERCLOS: A valid psychophysiological measure of alertness for behavioral state monitoring. Federal Highway Administration, FHWA-RD-98-057.",

@@ -217,6 +217,7 @@ perkiraan". **Sitasi wajib dicek ulang oleh tim sebelum dikumpulkan** (judul, ta
 | Bising menguras fokus (`P_bising`) | Bising menurunkan kinerja kognitif | Szalma & Hancock (2011), *Psychological Bulletin* (meta-analisis) |
 | Tidur siang singkat (`R`, What-If) | Tidur siang ±10–20 menit paling memulihkan | Brooks & Lack (2006), *Sleep* |
 | Sesi napas (FR-16) | Napas lambat terkait penurunan gairah fisiologis | Zaccaro dkk. (2018), *Frontiers in Human Neuroscience* |
+| Sesi pemulihan mikro 30 detik (FR-16, `R`) | Jeda mikro (≤ 10 menit) memberi efek positif kecil–sedang pada *vigor* ($d = 0{,}36$) dan menurunkan kelelahan ($d = 0{,}35$), sehingga bonus sesi 30 detik (4–6%, maks 20%/hari) dijaga lebih kecil dari tidur siang 20 menit (+8%) | Albulescu dkk. (2022), *"Give me a break!" A systematic review and meta-analysis on the efficacy of micro-breaks for increasing well-being and performance*, *PLOS ONE* (22 sampel, $N = 2.335$) |
 
 ### 4.1 Konvensi waktu
 - Simulasi per jam. `h = 0` adalah jam bangun `W`; jam dinding = `(W + h) mod 24` (pergantian hari tertangani).
@@ -253,10 +254,10 @@ frac(h)  = min(1, A − h)       (jam terakhir fase terjaga bisa pecahan)
 ### 4.5 Efek kafein & pemulihan — (5)
 ```
 Boost_kafein(h) = min(cap_kafein, w_kafein · C(h), rasio_kafein · Drain(h))     = min(4, 0.02·C, 0.6·Drain)
-R(h) = min(Σ sesi di jam h, R_harian_max − R_terpakai)                          R_harian_max = 40
+R(h) = min(Σ sesi di jam h, R_harian_max − R_terpakai)                          R_harian_max = 20
 ```
-Kafein hanya menutupi sebagian kelelahan. `R(h)` = `energy_boost` protokol CMS (10–15) atau power nap `0,4 × menit` (maks 12).
-Beberapa sesi di jam yang sama dijumlahkan; total pemulihan dibatasi 40%/hari.
+Kafein hanya menutupi sebagian kelelahan. `R(h)` = `energy_boost` protokol CMS (4–6%, mengacu efek kecil–sedang jeda mikro Albulescu dkk. 2022 *PLOS ONE* agar selalu di bawah tidur siang 20 menit `+8%`) atau power nap `0,4 × menit` (maks 12).
+Beberapa sesi di jam yang sama dijumlahkan; total pemulihan dibatasi 20%/hari, dan bonus efektif tiap sesi mempertimbangkan jam bangun, jarak antar sesi (< 20 menit = 0%, 20–60 menit = 50%, ≥ 60 menit = 100%, protokol sama berturut-turut tambahan ×0,5), serta mode manual tanpa sensor (×0,5).
 
 ### 4.6 Rumus utama (fase terjaga) — (6)
 ```
@@ -316,7 +317,7 @@ Kurva hasil = garis putus-putus, plus selisih skor tidur & energi saat tidur.
 | w_lelah | Bobot Indeks Kelelahan selama 4 jam | 0,02 | app_config |
 | H; s_k | Waktu paruh kafein; sensitivitas rendah/normal/tinggi | 5 jam; 0,8 / 1,0 / 1,4 | app_config; profil |
 | Batas kafein | Maks/jam; koefisien; rasio thd Drain | 4; 0,02; 0,6 | app_config |
-| R | Bonus protokol; power nap; batas harian | 10–15; 0,4/menit (maks 12); 40 | CMS; app_config |
+| R | Bonus protokol; power nap; batas harian | 4–6; 0,4/menit (maks 12); 20 | CMS; app_config |
 | R_tidur | Pengisian per jam tidur | 12,5 | app_config |
 | Zona | Batas Puncak / Stabil / Rendah | 70 / 40 / 25 | app_config |
 
@@ -376,12 +377,13 @@ Mikrofon browser tidak terkalibrasi → yang terukur **dBFS** (selalu negatif), 
 ### 5.3 Verifikasi sesi pemulihan
 | Jenis | Sensor | Langkah selesai jika |
 |---|---|---|
-| Peregangan leher | Kamera (pose kepala) | Yaw/pitch dari matriks transformasi wajah > 20° ke arah diminta, bertahan 3 detik |
-| Senam mata | Kamera (blendshape) | `eyeLookOut`/`eyeLookUp` sesuai arah > 0,5 selama 2 detik |
-| Napas | Mikrofon | Level naik ≥ 10 dB di atas baseline selama 1 detik (hembusan), ikut ritme animasi |
-| Semua jenis tanpa sensor | Timer | Hitung mundur selesai; bonus energi sama |
+| Peregangan leher (`+5%`) | Kamera (pose kepala) | Yaw/pitch dari matriks transformasi wajah > 20° ke arah diminta, bertahan 3 detik |
+| Senam mata (`+4%`) | Kamera (blendshape) | `eyeLookOut`/`eyeLookUp` sesuai arah > 0,5 selama 2 detik |
+| Napas kotak (`+5%`) | Mikrofon | Hembusan berkelanjutan ≥ 10 dB di atas baseline selama ≥ 1,5 detik tanpa putus > 300 ms (lonjakan singkat seperti tepukan/kata tidak dihitung) |
+| Regangkan badan (`+6%`) | Kamera (`PoseLandmarker`) | Tangan ke atas (`arms_up`), condong kanan/kiri ≥ 15° (`side_bend`), dan 5× angkat bahu (`shoulder_shrug_reps`) |
+| Semua jenis tanpa sensor | Timer (mode manual) | Hitung mundur selesai; bonus setengah (×0,5, dibulatkan) karena tanpa verifikasi sensor |
 
-Langkah per protokol didefinisikan di `cms_recovery_protocols.steps` (lihat seed di schema.sql).
+Jika wajah atau badan hilang dari kamera lebih dari 2 detik pada langkah kamera, hitungan *hold* di-reset ke 0. Besaran bonus 4–6% (di bawah tidur siang 20 menit `+8%`) dengan batas harian 20% dan jeda 20/60 menit mengacu pada temuan efek kecil–sedang jeda mikro terhadap *vigor* dan kelelahan (Albulescu dkk., 2022, *PLOS ONE*). Langkah per protokol didefinisikan di `cms_recovery_protocols.steps` (lihat seed di `schema.sql`).
 
 ### 5.4 Siklus hidup izin & perangkat
 Urutan wajib: **modal privasi (FR-10) → dialog izin browser → sesi → `track.stop()`** untuk semua track saat selesai,

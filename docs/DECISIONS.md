@@ -5,6 +5,94 @@ Format: tanggal · keputusan · alasan · dampak.
 
 ---
 
+### 2026-12-17 · Tambah pengingat 3 waktu makan (Sarapan, Makan siang, Makan malam) & 2 pengingat ramalan di baris "Ingatkan aku"
+- **Keputusan**:
+  1. Memperluas `ReminderKindId` (`src/lib/stores/reminderStore.ts`) menjadi **8 jenis**: `coffee`, `critical`, `screenOff`, **`breakfast`** (bawaan `07.00`), **`lunch`** (bawaan `12.00`), **`dinner`** (bawaan `19.00`), **`taskStart`** (10 menit sebelum tiap tugas berat terjadwal), dan **`nap`** (30 menit sebelum zona Rendah/Kritis pertama sebelum 16.00). Masing-masing slot makan punya sakelar + jam sendiri di `reminderStore` persist (`breakfastHour`, `lunchHour`, `dinnerHour`).
+  2. Membuat fungsi pembuat pesan & jadwal murni di `src/lib/reminderMessages.ts` (+ 5 Vitest):
+     - `breakfast`: menyebut rentang jam puncak energi dari hasil `simulate()` (*"Sarapan dulu. Jam puncakmu HH.MM–HH.MM, siapkan tugas berat."*).
+     - `lunch`: membaca energi di jam tersebut + jendela penurunan siang dari baris `simulate()` (`factors.dasar`, tanpa hitung ulang manual) + peringatan bila tugas berat jatuh di jam turun.
+     - `dinner`: menghitung jarak ke `bedTime` (`< 3 jam` → *"Makan malam ringan saja, tidurmu jam HH.MM."*; `≥ 3 jam` → *"Makan malam sekarang supaya selesai ±3 jam sebelum tidur."*).
+     - `taskStart` & `nap` (kosong bila tidak ada zona rendah sebelum 16.00); jam yang sudah lewat tidak dijadwalkan.
+  3. **Makan bukan faktor energi di engine**: rumus `engine.ts` dan `tools/engine_reference.py` tidak diubah; pengingat makan murni memanfaatkan ramalan energi yang ada tanpa menambah bobot makan ke perhitungan baterai (tetap P2).
+  4. Memperluas `ToastHost` & `statusStore` untuk aksi ganda (`"Tunda 15 menit"` + `"Lihat jadwal"` scroll ke `#lakukan-ini` pada pengingat makan), menjaga pemilik penjadwal tunggal (`activeSchedulerOwner`), serta deduplikasi `lastBreakNotifyAt` + tag `"circaday-break"` dengan `WorkModeBar`.
+  5. Baris `"Ingatkan aku"` di `/hari-ini` (dan panel Pengingat di `/settings`) menampilkan ringkasan `"N dari 8 aktif"`, token jam yang bisa diketuk pada ketiga slot makan, serta keterangan *"Bekerja selama tab CircaDay terbuka."* Service worker / push server tetap ditunda sebagai P2.
+- **Alasan**: Menghubungkan hasil simulasi baterai dan jadwal tidur dengan pengingat kontekstual lokal sepanjang hari (pagi, siang, malam, tugas berat, tidur siang) tanpa mengubah rumus energi maupun menambah infrastruktur push server.
+- **Dampak**: `reminderStore.ts`, `reminderMessages.ts`, `ReminderRow.tsx`, `TodayClient.tsx`, `SettingsClient.tsx`, `WorkModeBar.tsx`, `Toast.tsx`, dan `statusStore.ts` diperbarui; 208/208 Vitest, `lint`, `build`, dan uji Chrome 1440px & 375px hijau.
+
+---
+
+### 2026-12-17 · Tambah pengingat 3 waktu makan (Sarapan, Makan siang, Makan malam) & 2 pengingat ramalan di baris "Ingatkan aku"
+- **Keputusan**:
+  1. Memperluas `ReminderKindId` (`src/lib/stores/reminderStore.ts`) menjadi **8 jenis**: `coffee`, `critical`, `screenOff`, **`breakfast`** (bawaan `07.00`), **`lunch`** (bawaan `12.00`), **`dinner`** (bawaan `19.00`), **`taskStart`** (10 menit sebelum tiap tugas berat terjadwal), dan **`nap`** (30 menit sebelum zona Rendah/Kritis pertama sebelum 16.00). Masing-masing slot makan punya sakelar + jam sendiri di `reminderStore` persist (`breakfastHour`, `lunchHour`, `dinnerHour`).
+  2. Membuat fungsi pembuat pesan & jadwal murni di `src/lib/reminderMessages.ts` (+ 5 Vitest):
+     - `breakfast`: menyebut rentang jam puncak energi dari hasil `simulate()` (*"Sarapan dulu. Jam puncakmu HH.MM–HH.MM, siapkan tugas berat."*).
+     - `lunch`: membaca energi di jam tersebut + jendela penurunan siang dari baris `simulate()` (`factors.dasar`, tanpa hitung ulang manual) + peringatan bila tugas berat jatuh di jam turun.
+     - `dinner`: menghitung jarak ke `bedTime` (`< 3 jam` → *"Makan malam ringan saja, tidurmu jam HH.MM."*; `≥ 3 jam` → *"Makan malam sekarang supaya selesai ±3 jam sebelum tidur."*).
+     - `taskStart` & `nap` (kosong bila tidak ada zona rendah sebelum 16.00); jam yang sudah lewat tidak dijadwalkan.
+  3. **Makan bukan faktor energi di engine**: rumus `engine.ts` dan `tools/engine_reference.py` tidak diubah; pengingat makan murni memanfaatkan ramalan energi yang ada tanpa menambah bobot makan ke perhitungan baterai (tetap P2).
+  4. Memperluas `ToastHost` & `statusStore` untuk aksi ganda (`"Tunda 15 menit"` + `"Lihat jadwal"` scroll ke `#lakukan-ini` pada pengingat makan), menjaga pemilik penjadwal tunggal (`activeSchedulerOwner`), serta deduplikasi `lastBreakNotifyAt` + tag `"circaday-break"` dengan `WorkModeBar`.
+  5. Baris `"Ingatkan aku"` di `/hari-ini` (dan panel Pengingat di `/settings`) menampilkan ringkasan `"N dari 8 aktif"`, token jam yang bisa diketuk pada ketiga slot makan, serta keterangan *"Bekerja selama tab CircaDay terbuka."* Service worker / push server tetap ditunda sebagai P2.
+- **Alasan**: Menghubungkan hasil simulasi baterai dan jadwal tidur dengan pengingat kontekstual lokal sepanjang hari (pagi, siang, malam, tugas berat, tidur siang) tanpa mengubah rumus energi maupun menambah infrastruktur push server.
+- **Dampak**: `reminderStore.ts`, `reminderMessages.ts`, `ReminderRow.tsx`, `TodayClient.tsx`, `SettingsClient.tsx`, `WorkModeBar.tsx`, `Toast.tsx`, dan `statusStore.ts` diperbarui; 208/208 Vitest, `lint`, `build`, dan uji Chrome 1440px & 375px hijau.
+
+---
+
+### 2026-12-17 · Tambah Tidur siang & Jalan kaki opsional di Kalimat hari ini (tanpa ubah rumus engine)
+- **Keputusan**:
+  1. Menambah dua aktivitas opsional di `TodaySentencePanel.tsx`: **Tidur siang (`nap`)** dan **Jalan kaki / olahraga ringan (`walk`)**, masing-masing maksimal 1 entri per hari (tambah lagi = mengganti yang lama), masuk ke `recovery_entries` yang sudah didukung `simulate()` tanpa mengubah `engine.ts` maupun `tools/engine_reference.py`.
+  2. Memperluas `recoveryEntrySchema` (`src/lib/schemas/dailyLog.ts`) dengan `kind: "session" | "nap" | "walk"` (opsional default `"session"`) dan `minutes` (opsional, 1–180) agar data lama tetap valid serta tersinkron ke cloud & tampil di `/history`.
+  3. Menambah modul murni `src/lib/activityBoost.ts` dengan konstanta lokal bernama `WALK_BOOST_TIERS` (**10 mnt → +3%, 15–20 mnt → +4%, ≥ 30 mnt → +5%**) dan `napBoost(minutes) = min(K.R_nap_max, K.R_nap * minutes)` (identik dengan `applyWhatIf`), validasi jam bangun `[wake_hour, target_bedtime)` (jam di luar bangun ditolak tanpa disimpan), serta berbagi kuota harian `K.R_harian_max` (20%). Di `recoveryBonus.ts`, `nap` & `walk` ikut mengurangi sisa kuota `R_harian_max` namun **tidak** memicu aturan jarak 20 menit / mode manual yang khusus untuk sesi pemulihan 30 detik.
+  4. Menambah faktor `tidur-siang` (*"Tidur siang & aktivitas ringan"*, Brooks & Lack 2006 *Sleep* & Albulescu dkk. 2022 *PLOS ONE*) ke `src/lib/howItWorks.ts`, `WhyButton`, dan `/cara-kerja`; popover tidur siang > 30 menit menampilkan catatan *sleep inertia* tanpa mengubah nilai boost; penanda tidur siang di `Battery24` memakai pola marker `napTime`/`napMinutes` yang sudah ada.
+  5. **P2 (ditunda pasca-freeze)**: Faktor tambahan lain seperti **pola makan** dan **paparan sinar matahari pagi** tidak ditambahkan sebelum code freeze dan dicatat sebagai P2.
+- **Alasan**: Pengguna sering tidur siang atau berjalan kaki di tengah hari; memasukkannya langsung ke Kalimat hari ini lewat jalur `recovery` yang sudah ada membuat simulasi lebih realistis tanpa menambah risiko perubahan rumus inti menjelang freeze.
+- **Dampak**: `TodaySentencePanel.tsx`, `TodayClient.tsx`, `HistoryClient.tsx`, `RecoveryClient.tsx`, `CaraKerjaStage.tsx`, `howItWorks.ts`, `WhyButton.tsx`, dan `dailyLog.ts` diperbarui; 203/203 Vitest (termasuk `activityBoost.test.ts`), `lint`, `build`, dan uji Chrome 1440px & 375px hijau.
+
+---
+
+### 2026-12-17 · Bonus pemulihan realistis & anti-curang (`R_harian_max` 40 → 20, `computeRecoveryBonus`, sensor lebih ketat, & perata-rataan lelah)
+- **Keputusan**:
+  1. **Nilai realistis**: Menurunkan `energy_boost` protokol CMS di `src/lib/cms/fallback.ts` dan `supabase/schema.template.sql` (disusun ulang ke `supabase/schema.sql`) menjadi: Peregangan leher `5%`, Senam mata `4%`, Napas kotak `5%`, Regangkan badan `6%` (semuanya < tidur siang 20 menit `+8%`). Menurunkan konstanta mesin `R_harian_max` dari `40` → `20` di `tools/engine_reference.py`, meregenerasi `src/lib/engine/engine.fixture.json`, menyelaraskan `DEFAULT_CONSTANTS` di `src/lib/engine/engine.ts`, dan menyingkirkan seluruh angka hardcode `"40%"`/`"+12%"`/`"+6–10%"`/`"1 sel = 4%"` di UI agar selalu membaca `K.R_harian_max` dan `energy_boost`.
+  2. **Bonus efektif murni (`src/lib/recoveryBonus.ts`)**: `computeRecoveryBonus()` menghitung bonus efektif berdasarkan jam bangun (`di_luar_jam_bangun` → 0), jarak dari sesi terakhir (`< 20 menit` → 0 `"terlalu_dekat"`, `20–59 menit` → 50%, `≥ 60 menit` → 100%), pengulangan protokol sama berturut-turut tanpa jeda 60 menit (tambahan `×0,5`), mode manual tanpa sensor (`×0,5`, reason menyebut `"tanpa verifikasi"`, sambil tetap menjaga mode manual aktif untuk aksesibilitas), dan penjepitan sisa kuota `R_harian_max − terpakai`. `recoveryEntrySchema` menambah `verified: z.boolean().optional().default(true)` (kompatibel dengan data lama) serta `protocol_id` menerima ID fallback maupun UUID; `dailyLogSchema` dan `POST /api/logs/daily` menolak total boost harian > `R_harian_max` dengan pesan Indonesia.
+  3. **Verifikasi sensor lebih ketat (`src/lib/sensors/recoveryVerify.ts` & `RecoveryClient.tsx`)**: `mic_exhale` mewajibkan hembusan berkelanjutan ≥ 1,5 detik tanpa putus > 300 ms (tepukan tangan / satu kata tidak dihitung); langkah kamera (`camera` & `camera_pose`) mereset progres *hold* ke 0 bila wajah/badan hilang > 2 detik.
+  4. **Perata-rataan skor kelelahan (`dayStore.setFatigue`)**: Bila ada skor kelelahan sebelumnya ≤ 30 menit lalu, skor baru dirata-ratakan dengan skor lama alih-alih menimpa langsung, untuk mencegah scan berulang sampai keluar skor bagus.
+  5. **P2 (ditunda pasca-freeze)**: Efek jeda mikro di mesin energi masih bersifat aditif hingga akhir fase terjaga; peluruhan efek jeda sementara (±1–2 jam) dicatat sebagai P2 agar rumus inti `engine.ts` tidak berubah menjelang code freeze.
+- **Alasan**: Mengacu pada meta-analisis Albulescu dkk. (2022, *PLOS ONE*, 22 sampel, N = 2.335) yang menunjukkan jeda mikro memberi efek positif kecil–sedang pada *vigor* ($d = 0{,}36$) dan kelelahan ($d = 0{,}35$). Sebelumnya sesi 30 detik dapat diulang beruntun sampai +40%, mode manual mendapat bonus penuh, dan peregangan 30 detik (+12%) lebih besar dari tidur siang 20 menit (+8%).
+- **Dampak**: `engine.fixture.json` & `schema.sql` disusun ulang (skenario Tabel 8 Begadang 4,3% / What-If 17,6% / Ideal 60,9% tetap identik); UI `/recovery` menampilkan pratinjau jujur sebelum mulai, `"Tanpa sensor · bonus setengah"` di modal izin, serta pesan selesai/toast berbasis `reason` tanpa klaim palsu saat bonus 0; seluruh 197/197 test (termasuk `recoveryBonus.test.ts` & `recoveryVerify.test.ts`), `lint`, dan `build` hijau.
+
+---
+
+### 2026-12-17 · Tambah `PoseLandmarker` untuk protokol `rec-4` ("Regangkan badan")
+- **Keputusan**:
+  1. Menambahkan model MediaPipe **`pose_landmarker_lite.task`** (5,51 MB, sumber resmi `storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/latest/`) di `public/mediapipe/` memakai WASM yang sudah ada (`/mediapipe/wasm`), dimuat lazy melalui `src/lib/sensors/poseLandmarker.ts` (GPU → CPU fallback, `close()` penuh saat keluar), dan mengecualikan `.task` pada matcher `src/proxy.ts`.
+  2. Mengubah protokol `rec-4` dari mode `timer` ("Jeda berdiri dan regangkan badan" — berdiri & jalan di tempat) menjadi `sensor_type: "camera_pose"` ("Regangkan badan", ±30 detik, ID tetap `"rec-4"` agar riwayat lama tidak rusak) dengan 5 langkah yang nyaman dilakukan sambil duduk di depan webcam laptop/HP: (1) `arms_up` 5 detik, (2) `side_bend` kanan ≥ 15° 3 detik, (3) `side_bend` kiri ≥ 15° 3 detik, (4) `shoulder_shrug_reps` 5 kali (median baseline 1 detik + histeresis + debounce tahan jitter), (5) `timer` 5 detik tarik napas & turunkan tangan.
+  3. Menggambar overlay kerangka tubuh atas tipis (bahu-siku-pergelangan, garis bahu, bahu-pinggul; `r=4px`) + panduan target putus-putus di `<canvas>` DPR-aware dengan proyeksi `object-cover` dan cermin identik video, seluruh warna dari token CSS (`--on-stage-2`, `--accent`, `--stage-segar`), tetap tampil saat "Sembunyikan video", dan tanpa denyut/gulir saat `prefers-reduced-motion`.
+  4. Menambahkan `normalizeRecoveryProtocols()` di `cmsStore.ts` agar baris lama `Jeda berdiri dan regangkan badan` dari cache lokal atau DB Supabase pra-migrasi otomatis naik ke spesifikasi `camera_pose` baru tanpa mengubah UUID/status aktif.
+- **Alasan**: Gerakan berdiri & jalan di tempat tidak terlihat dari webcam duduk; mengganti ke gerakan tubuh atas + verifikasi `PoseLandmarker` lokal membuat seluruh protokol peregangan benar-benar terverifikasi kamera dengan bobot model ringan (5,51 MB) dan tetap menyediakan mode manual penuh.
+- **Dampak**: `supabase/schema.template.sql` dan `supabase/schema.sql` diperbarui (`sensor_type` menambah `'camera_pose'`); `cms.ts` memvalidasi `arms_up`, `side_bend`, `shoulder_shrug_reps`; 186/186 Vitest (6 tes baru `poseVerify.test.ts`), `lint`, `build`, serta uji Chrome 1440px & 375px (`liveTracksAfterStop: 0`, 0 error) hijau. Uji webcam fisik pengguna dilakukan langsung di laptop pada `/recovery`.
+
+---
+
+### 2026-12-17 · Landing selalu tampil di `/`, redirect pengunjung lama dihapus (mencabut FE9/FRONTEND 7)
+- **Keputusan**:
+  1. Menghapus blok redirect `cd_seen=1` → `/hari-ini` (307) di `src/proxy.ts` sehingga `/` **selalu** menampilkan landing page bagi pengunjung baru maupun lama (proteksi `/admin` dan refresh sesi Supabase tidak diubah).
+  2. Menghapus penulisan cookie `cd_seen` (`markLandingSeen` di `LandingTopBar.tsx`, `markLandingSeenCookie` di `AppShell.tsx`) dan menyederhanakan tautan `/?tentang=1` menjadi `/`.
+  3. Merapikan tampilan ke mode rilis: menghapus tombol "Mode demo" di header desktop & menu akun mobile (`AppShell.tsx`) sambil mempertahankan `demoConfirmOpen` / `generateDemoSeed` untuk tombol data contoh di keadaan kosong `/history` & `?demo=1` dari landing serta akun `DEMO_JUDGE` / `demo_admin` di server; memangkas pengulangan disclaimer di luar lokasi wajib FR-43 (footer AppShell, footer landing, `PrivacyModal`, `/privacy`, 1 FAQ) dan mengganti nada ragu (*kasar*, *indikatif*, *proksi kasar*) menjadi kalimat yakin & jujur tanpa klaim klinis.
+- **Alasan**: Saat presentasi, evaluasi juri, maupun pemakaian nyata, membuka akar domain `/` harus dapat diprediksi selalu membuka halaman depan tanpa terlempar mendadak ke `/hari-ini`; header rilis lebih bersih tanpa tombol "Mode demo", dan teks disclaimer cukup hadir di titik penting tanpa terkesan ragu.
+- **Dampak**: Mencabut aturan redirect `cd_seen` (FE9 / FRONTEND 7); `src/proxy.test.ts` diperbarui; seluruh 180/180 test, `lint`, `build`, dan uji Chrome produksi hijau.
+
+---
+
+### 2026-12-17 · Scrollytelling menggantikan perbandingan Gimana kalau di landing
+- **Keputusan**:
+  1. Mengganti bagian `#perubahan` ("Satu perubahan kecil, malamnya beda", komponen `WhatIfComparison`) di `src/app/page.tsx` dengan section scrollytelling **"Satu hari, satu scroll"** (`src/components/landing/OneDayScroll.tsx`), tanpa menambah section baru, dan menghapus `WhatIfComparison.tsx` karena tidak dipakai di tempat lain.
+  2. Menggunakan satu skenario bawaan `DEFAULT_SCENARIOS[1]` ("Hari Kerja Padat", `06.00 → 23.00`) dengan `simulate()` dijalankan **sekali** lewat `useMemo` (tidak pernah per frame), lalu `useScroll` + `useMotionValueEvent` dari `motion/react` (tanpa library baru) menggerakkan jam `06.00 → 23.00`, menyalakan sel baterai bertahap (`revealUntilIndex` + `readOnly` pada `Battery24`), menggeser penanda "Sekarang", dan memajukan 5 langkah cerita (`06.00 Bangun`, `09.00 Kopi pagi`, `14.00 Habis makan siang`, `22.00 HP sampai larut` dengan sel crimson + Betra `Kaget`, `23.00 Tidur` + CTA `LandingCtaButton` "Coba harimu sendiri").
+  3. **Penyimpangan terkendali DESIGN 8.4 (tokoh hemat)**: Betra muncul di dalam panel scrollytelling dengan ukuran sedang-ringkas (`72px`, lebih kecil dari hero `112px` dan playground `148px`) agar ekspresi (`Segar → Cukup → Lelah → Kaget → Habis`) memperjelas dinamika kurva energi secara langsung saat discroll, tanpa pernah berada di layar yang sama dengan tokoh hero maupun playground.
+  4. **Aksesibilitas & reduced motion**: Teks lengkap 5 langkah selalu hadir sebagai `<ol>` HTML terurut; saat `prefers-reduced-motion: reduce`, lintasan `400svh` dan `position: sticky` diganti daftar statis 5 langkah + satu baterai final tanpa error hidrasi (`useSyncExternalStore`).
+- **Alasan**: Scrollytelling menceritakan perjalanan energi satu hari penuh secara lebih hidup dan langsung dipahami orang awam/juri dibandingkan perbandingan sebelum-sesudah statis, sekaligus memamerkan baterai LED 24 sel dan perubahan ekspresi Betra dalam satu alur.
+- **Dampak**: `WhatIfComparison.tsx` dihapus; `Battery24` mendapat prop opsional `revealUntilIndex` & `readOnly`, `BatteryTimeline` mendapat prop opsional `hideMarkers` (semua halaman lain tidak berubah); 181/181 Vitest, `lint`, `build`, serta uji scroll maju-mundur Chrome 1440px, 375px, dan reduced motion hijau (0 error).
+
+---
+
 ### 2026-12-17 · Tema malam (`dark`) menjadi tema bawaan CircaDay
 - **Keputusan**:
   1. Mengubah tema bawaan pengunjung baru (belum pernah memilih tema) dari **Siang (`light`)** menjadi **Malam (`dark`)**.

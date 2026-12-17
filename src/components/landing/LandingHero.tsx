@@ -6,7 +6,6 @@ import Link from "next/link";
 import { useEffect, useMemo, useState, ViewTransition } from "react";
 import { Battery24 } from "@/components/battery/Battery24";
 import { Character } from "@/components/battery/Character";
-import { markLandingSeen } from "@/components/landing/LandingTopBar";
 import { AccentVector } from "@/components/ui/AccentVector";
 import { Button } from "@/components/ui/Button";
 import { RollingNumber } from "@/components/ui/RollingNumber";
@@ -291,23 +290,21 @@ export function LandingHero() {
               baterai energimu per jam dan saran jadwalnya.
             </p>
 
-            {/* Tiga keterangan kecil tentang produk tanpa pemisah menggantung */}
+            {/* Keterangan singkat tentang produk */}
             <p className="text-[14px] text-ink-2 leading-[1.5]">
-              Untuk mahasiswa &amp; pekerja digital · Tanpa akun · Bukan alat medis
+              Untuk mahasiswa &amp; pekerja digital · Tanpa akun
             </p>
 
             {/* CTA sejajar rapi di sisi kiri */}
             <div className="flex flex-wrap items-center gap-x-5 gap-y-3 pt-1">
               <Link
                 href="/hari-ini"
-                onClick={markLandingSeen}
                 className="btn-press btn-trim inline-flex items-center justify-center h-14 px-7 rounded-full bg-ink text-on-ink font-medium text-[17px] no-underline whitespace-nowrap"
               >
                 Coba simulatornya
               </Link>
               <Link
                 href="/hari-ini?demo=1"
-                onClick={markLandingSeen}
                 className="inline-flex items-center min-h-11 text-[15px] font-medium text-ink link-clean whitespace-nowrap"
               >
                 Lihat contoh hari

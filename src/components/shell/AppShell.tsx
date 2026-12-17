@@ -52,11 +52,6 @@ function activePageTitle(pathname: string): string {
   return "CircaDay";
 }
 
-export function markLandingSeenCookie() {
-  if (typeof document === "undefined") return;
-  document.cookie = "cd_seen=1; max-age=31536000; path=/; SameSite=Lax";
-}
-
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -95,12 +90,6 @@ export function AppShell({ children }: { children: ReactNode }) {
   useEffect(() => {
     void fetchPublicCms();
   }, [fetchPublicCms]);
-
-  useEffect(() => {
-    if (pathname === "/hari-ini") {
-      markLandingSeenCookie();
-    }
-  }, [pathname]);
 
   // Pantau scroll untuk border top bar & susutkan baris 1 header mobile saat scroll ke bawah (FRONTEND 7)
   useEffect(() => {
@@ -377,15 +366,6 @@ export function AppShell({ children }: { children: ReactNode }) {
             </div>
 
             <div className="flex items-center gap-2.5 md:gap-4 shrink-0">
-              <button
-                type="button"
-                onClick={() => setDemoConfirmOpen(true)}
-                title="Isi 7 hari riwayat contoh untuk mencoba seluruh fitur"
-                className="hidden md:inline-flex items-center min-h-11 px-1 text-[15px] font-medium text-ink btn-text-clean cursor-pointer"
-              >
-                Mode demo
-              </button>
-
               <ThemeToggleButton />
 
               <Popover.Root open={accountOpen} onOpenChange={setAccountOpen}>
@@ -425,17 +405,6 @@ export function AppShell({ children }: { children: ReactNode }) {
                           : "Tanpa akun (data di perangkat ini)"}
                       </p>
                     </div>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setAccountOpen(false);
-                        setDemoConfirmOpen(true);
-                      }}
-                      className="md:hidden text-left px-2 py-2.5 rounded-[4px] text-[15px] text-ink hover:bg-bg cursor-pointer"
-                    >
-                      Mode demo (data contoh 7 hari)
-                    </button>
 
                     {user &&
                     (user.role === "admin" || user.role === "demo_admin") ? (
@@ -586,7 +555,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 Cara kerja
               </Link>
               <Link
-                href="/?tentang=1"
+                href="/"
                 className="text-ink-2 hover:text-ink link-clean"
               >
                 Tentang CircaDay

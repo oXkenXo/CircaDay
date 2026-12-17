@@ -52,7 +52,7 @@ describe("toEngineInput() adapter", () => {
       screen_off_time: 22.5,
       mental_state: "tertekan",
       caffeine_entries: [{ time: 9, mg: 100 }],
-      recovery_entries: [{ time: 14, boost: 12 }],
+      recovery_entries: [{ time: 14, boost: 6, verified: true, kind: "session" }],
       fatigue_score: 50,
       fatigue_time: 10,
       noise_category: "Sedang",
@@ -261,10 +261,17 @@ describe("Sensor lokal: noise.ts, fatigue.ts, recoveryVerify.ts", () => {
     expect(
       isStepConditionMet(
         { text: "Hembus", check: { type: "mic_exhale", min_db_above_baseline: 10 }, hold_sec: 4 },
-        { micDbfs: -38, micBaselineDbfs: -52 },
+        { micDbfs: -38, micBaselineDbfs: -52, micExhaleSustained: true },
         false,
       ),
     ).toBe(true);
+    expect(
+      isStepConditionMet(
+        { text: "Hembus lonjakan", check: { type: "mic_exhale", min_db_above_baseline: 10 }, hold_sec: 4 },
+        { micDbfs: -38, micBaselineDbfs: -52, micExhaleSustained: false },
+        false,
+      ),
+    ).toBe(false);
     expect(
       isStepConditionMet(
         { text: "Kanan", check: { type: "yaw", min_deg: 20 }, hold_sec: 3 },

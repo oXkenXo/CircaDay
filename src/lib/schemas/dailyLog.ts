@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { DEFAULT_CONSTANTS } from "@/lib/engine/engine";
 import { isoDateSchema, isoTimestampSchema, taskSchema } from "./task";
 
 export const decimalHourSchema = z
@@ -27,13 +28,24 @@ export const caffeineEntrySchema = z.object({
   name: z.string().trim().max(80).optional(),
 });
 
+export const recoveryKindSchema = z.enum(["session", "nap", "walk"]);
+export type RecoveryEntryKind = z.infer<typeof recoveryKindSchema>;
+
 export const recoveryEntrySchema = z.object({
   time: decimalHourSchema,
   boost: z
     .number()
     .min(0, "Bonus pemulihan tidak boleh negatif")
     .max(15, "Bonus pemulihan maksimal 15"),
-  protocol_id: z.string().uuid().optional(),
+  protocol_id: z.string().trim().min(1).max(64).optional(),
+  verified: z.boolean().optional().default(true),
+  kind: recoveryKindSchema.optional().default("session"),
+  minutes: z
+    .number()
+    .int("Durasi aktivitas harus bilangan bulat")
+    .min(1, "Durasi minimal 1 menit")
+    .max(180, "Durasi maksimal 180 menit")
+    .optional(),
 });
 
 export const dailyLogSchema = z.object({
@@ -54,7 +66,18 @@ export const dailyLogSchema = z.object({
   screen_off_time: decimalHourSchema,
   mental_state: mentalStateSchema.default("biasa"),
   caffeine_entries: z.array(caffeineEntrySchema).max(20).default([]),
-  recovery_entries: z.array(recoveryEntrySchema).max(20).default([]),
+  recovery_entries: z
+    .array(recoveryEntrySchema)
+    .max(20)
+    .default([])
+    .refine(
+      (entries) =>
+        entries.reduce((sum, entry) => sum + entry.boost, 0) <=
+        DEFAULT_CONSTANTS.R_harian_max,
+      {
+        message: `Total bonus pemulihan harian maksimal ${DEFAULT_CONSTANTS.R_harian_max}%`,
+      },
+    ),
   fatigue_score: z
     .number()
     .int("Indeks kelelahan harus bilangan bulat")

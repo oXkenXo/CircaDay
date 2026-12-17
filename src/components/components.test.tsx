@@ -7,6 +7,10 @@ import { Character, type CharacterExpression } from "@/components/battery/Charac
 import { CharacterPlayground } from "@/components/battery/CharacterPlayground";
 import { HistoryClient } from "@/components/history/HistoryClient";
 import { LandingHero } from "@/components/landing/LandingHero";
+import {
+  mapScrollProgressToBeat,
+  OneDayScroll,
+} from "@/components/landing/OneDayScroll";
 import { AmbientPlayer } from "@/components/recovery/AmbientPlayer";
 import { RecoveryClient } from "@/components/recovery/RecoveryClient";
 import { AccountPanel } from "@/components/settings/AccountPanel";
@@ -227,7 +231,7 @@ describe("Komponen UI: AmbientPlayer (A7)", () => {
     const napasRow = screen.getByText("Napas kotak 4-4-4-4").closest("li")!;
     const startBtn = napasRow.querySelector("button")!;
     fireEvent.click(startBtn);
-    fireEvent.click(screen.getByRole("button", { name: "Pakai tanpa mikrofon" }));
+    fireEvent.click(screen.getByRole("button", { name: "Tanpa sensor · bonus setengah" }));
 
     expect(screen.getByText("Langkah 1 dari 4")).toBeTruthy();
     expect(screen.getByText("Tarik")).toBeTruthy();
@@ -650,7 +654,7 @@ describe("Komponen UI: Zona Lakukan ini ringkas (ActNowCard, InsightPanel, TaskL
             kind: "recovery",
             label: "Sesi pemulihan 30 detik",
             effectPreview: "+6–10%",
-            meta: "0/40%",
+            meta: "0/20%",
             href: "/recovery",
           },
         ]}
@@ -659,7 +663,7 @@ describe("Komponen UI: Zona Lakukan ini ringkas (ActNowCard, InsightPanel, TaskL
     expect(screen.getByText("Sesi pemulihan 30 detik")).toBeTruthy();
     const effect = screen.getByText("+6–10%");
     expect(effect.className).toContain("text-positive-text");
-    expect(screen.getByText("0/40%")).toBeTruthy();
+    expect(screen.getByText("0/20%")).toBeTruthy();
   });
 
   it("InsightPanel bawaan hanya menampilkan judul + Selengkapnya, lalu membuka isi & tombol aksi", () => {
@@ -740,5 +744,27 @@ describe("Komponen UI: Zona Lakukan ini ringkas (ActNowCard, InsightPanel, TaskL
     await waitFor(() => {
       expect(screen.queryByText("Tugas selesai")).toBeNull();
     });
+  });
+});
+
+describe("Komponen UI: Scrollytelling OneDayScroll (Satu hari, satu scroll)", () => {
+  it("memetakan progres scroll 0..1 ke 5 langkah (06.00 → 23.00) dengan 22.00 dan 23.00 masing-masing mendapat porsi langkah penuh", () => {
+    expect(mapScrollProgressToBeat(0)).toEqual({ stepIdx: 0, hourIdx: 0 });
+    expect(mapScrollProgressToBeat(0.21)).toEqual({ stepIdx: 1, hourIdx: 3 });
+    expect(mapScrollProgressToBeat(0.41)).toEqual({ stepIdx: 2, hourIdx: 8 });
+    expect(mapScrollProgressToBeat(0.7)).toEqual({ stepIdx: 3, hourIdx: 16 });
+    expect(mapScrollProgressToBeat(0.95)).toEqual({ stepIdx: 4, hourIdx: 17 });
+    expect(mapScrollProgressToBeat(1)).toEqual({ stepIdx: 4, hourIdx: 17 });
+  });
+
+  it("merender daftar statis 5 langkah saat prefers-reduced-motion tanpa lintasan sticky 400svh", () => {
+    render(<OneDayScroll />);
+    expect(screen.getByRole("heading", { name: /Satu hari,\s*satu scroll/i })).toBeTruthy();
+    expect(screen.getByText("Tidur 6 jam, baterai mulai dari sini.")).toBeTruthy();
+    expect(screen.getByText("Kafein menutup rasa kantuk, bukan mengisi ulang.")).toBeTruthy();
+    expect(screen.getByText("Penurunan sirkadian siang, semua orang kena.")).toBeTruthy();
+    expect(screen.getByText("Cahaya layar menunda rasa kantuk.")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Coba harimu sendiri" })).toBeTruthy();
+    expect(document.querySelector('[data-scrollytelling="one-day"]')).toBeNull();
   });
 });

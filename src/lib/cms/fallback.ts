@@ -11,12 +11,23 @@ import {
 export interface CmsRecoveryStep {
   text: string;
   check: {
-    type: "yaw" | "pitch" | "blendshape" | "mic_exhale" | "timer";
+    type:
+      | "yaw"
+      | "pitch"
+      | "blendshape"
+      | "mic_exhale"
+      | "timer"
+      | "arms_up"
+      | "side_bend"
+      | "shoulder_shrug_reps";
     min_deg?: number;
     max_deg?: number;
     name?: string;
     min?: number;
     min_db_above_baseline?: number;
+    dir?: "left" | "right";
+    count?: number;
+    margin?: number;
   };
   hold_sec: number;
 }
@@ -25,7 +36,7 @@ export interface CmsRecoveryProtocol {
   id: string;
   title: string;
   category: "neck" | "eye" | "breathing";
-  sensor_type: "camera" | "mic" | "timer";
+  sensor_type: "camera" | "camera_pose" | "mic" | "timer";
   duration_sec: number;
   energy_boost: number;
   steps: CmsRecoveryStep[];
@@ -79,7 +90,7 @@ export const DEFAULT_RECOVERY_PROTOCOLS: CmsRecoveryProtocol[] = [
     category: "neck",
     sensor_type: "camera",
     duration_sec: 30,
-    energy_boost: 12,
+    energy_boost: 5,
     is_active: true,
     sort_order: 1,
     steps: [
@@ -95,7 +106,7 @@ export const DEFAULT_RECOVERY_PROTOCOLS: CmsRecoveryProtocol[] = [
     category: "eye",
     sensor_type: "camera",
     duration_sec: 30,
-    energy_boost: 10,
+    energy_boost: 4,
     is_active: true,
     sort_order: 2,
     steps: [
@@ -112,7 +123,7 @@ export const DEFAULT_RECOVERY_PROTOCOLS: CmsRecoveryProtocol[] = [
     category: "breathing",
     sensor_type: "mic",
     duration_sec: 32,
-    energy_boost: 12,
+    energy_boost: 5,
     is_active: true,
     sort_order: 3,
     steps: [
@@ -124,17 +135,19 @@ export const DEFAULT_RECOVERY_PROTOCOLS: CmsRecoveryProtocol[] = [
   },
   {
     id: "rec-4",
-    title: "Jeda berdiri dan regangkan badan",
+    title: "Regangkan badan",
     category: "neck",
-    sensor_type: "timer",
+    sensor_type: "camera_pose",
     duration_sec: 30,
-    energy_boost: 10,
+    energy_boost: 6,
     is_active: true,
     sort_order: 4,
     steps: [
-      { text: "Berdiri dan rentangkan kedua tangan ke atas", check: { type: "timer" }, hold_sec: 10 },
-      { text: "Putar bahu ke belakang lima kali", check: { type: "timer" }, hold_sec: 10 },
-      { text: "Jalan di tempat", check: { type: "timer" }, hold_sec: 10 },
+      { text: "Rentangkan kedua tangan ke atas", check: { type: "arms_up" }, hold_sec: 5 },
+      { text: "Condongkan badan ke kanan", check: { type: "side_bend", dir: "right", min_deg: 15 }, hold_sec: 3 },
+      { text: "Condongkan badan ke kiri", check: { type: "side_bend", dir: "left", min_deg: 15 }, hold_sec: 3 },
+      { text: "Angkat bahu ke telinga, 5 kali", check: { type: "shoulder_shrug_reps", count: 5 }, hold_sec: 14 },
+      { text: "Tarik napas dalam, turunkan tangan", check: { type: "timer" }, hold_sec: 5 },
     ],
   },
 ];

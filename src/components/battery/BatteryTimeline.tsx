@@ -33,6 +33,8 @@ export interface BatteryTimelineProps {
   interactiveScreenOff?: boolean;
   interactiveNap?: boolean;
   showDragHint?: boolean;
+  /** Sembunyikan jalur penanda pil (untuk tampilan read-only ringkas seperti scrollytelling) */
+  hideMarkers?: boolean;
   onCoffeeChange?: (time: number | null) => void;
   onScreenOffChange?: (time: number) => void;
   onNapChange?: (next: { time?: number; minutes: number }) => void;
@@ -85,6 +87,7 @@ export function BatteryTimeline({
   interactiveScreenOff = false,
   interactiveNap = false,
   showDragHint = false,
+  hideMarkers = false,
   onCoffeeChange,
   onScreenOffChange,
   onNapChange,
@@ -566,7 +569,7 @@ export function BatteryTimeline({
     <div className="flex flex-col gap-1.5 select-none min-w-0 w-full">
       {/* ⑦ Skala jam bertingkat: mayor 8px tiap 3j, minor 4px tiap 1j + kilat M7 snap */}
       <div className="pr-2.5 min-w-0">
-        <div className="grid grid-cols-24 items-start h-3">
+        <div ref={trackRef} className="grid grid-cols-24 items-start h-3">
           {rows.map((row, i) => {
             const isMajor = i % 3 === 0;
             const isSnapped = snapTickIdx === i;
@@ -656,10 +659,10 @@ export function BatteryTimeline({
         </div>
 
         {/* ⑨ Jalur penanda pil 36px — clamp identik antara pil & garis vertikal, maks 2 baris mobile / 3 desktop */}
-        <div
-          ref={trackRef}
-          className={`relative mt-1.5 overflow-visible transition-[height] duration-200 ease-out ${trackHeightCls}`}
-        >
+        {!hideMarkers ? (
+          <div
+            className={`relative mt-1.5 overflow-visible transition-[height] duration-200 ease-out ${trackHeightCls}`}
+          >
           {/* Penanda KOPI (hanya muncul bila ada kopi; "Tanpa kopi" bukan penanda) */}
           <AnimatePresence initial={false}>
             {coffeeVisible ? (
@@ -1187,6 +1190,7 @@ export function BatteryTimeline({
             </div>
           ) : null}
         </div>
+        ) : null}
       </div>
 
       {/* Tooltip penjelas penanda — radius tegas 4px (DESIGN 4.2) */}

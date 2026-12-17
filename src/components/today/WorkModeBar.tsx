@@ -98,6 +98,7 @@ export function WorkModeBar() {
   const reduced = useReducedMotion();
   const router = useRouter();
   const showToast = useStatusStore((s) => s.showToast);
+  const markBreakNotified = useStatusStore((s) => s.markBreakNotified);
   const setDebug = useStatusStore((s) => s.setDebug);
   const setFatigue = useDayStore((s) => s.setFatigue);
 
@@ -161,9 +162,13 @@ export function WorkModeBar() {
   const notify = useCallback(
     (reason: WorkTriggerReason) => {
       const message = workTriggerMessage(reason);
+      markBreakNotified();
       try {
         if ("Notification" in window && Notification.permission === "granted") {
-          const n = new Notification("CircaDay", { body: message });
+          const n = new Notification("CircaDay", {
+            body: message,
+            tag: "circaday-break",
+          });
           n.onclick = () => {
             window.focus();
             router.push("/recovery");
@@ -177,7 +182,7 @@ export function WorkModeBar() {
         onClick: () => router.push("/recovery"),
       });
     },
-    [router, showToast],
+    [markBreakNotified, router, showToast],
   );
 
   const finishCheck = useCallback(
@@ -588,8 +593,7 @@ export function WorkModeBar() {
             </fieldset>
             <p className="text-[14px] text-ink-2 leading-[1.55]">
               Kamera hanya menyala 10 detik per cek dan mati di antaranya. Video tidak pernah keluar
-              dari perangkatmu, yang disimpan hanya angka. Ini perkiraan kasar posisi kepala, bukan
-              penilaian postur medis.
+              dari perangkatmu, yang disimpan hanya angka yang dibaca dari posisi titik wajah.
             </p>
             <div className="flex items-center justify-end gap-3 pt-2">
               <Button variant="secondary" onClick={() => setSetupOpen(false)}>

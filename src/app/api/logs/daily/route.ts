@@ -1,7 +1,10 @@
+import { DEFAULT_CONSTANTS } from "@/lib/engine/engine";
 import { dailyLogsQuerySchema, dailyLogsSyncSchema } from "@/lib/schemas/dailyLog";
 import { requireRole } from "@/lib/server/auth";
+import { getAppConfig } from "@/lib/server/config";
 import { getUserDailyData, syncUserDailyData } from "@/lib/server/dailyLogs";
 import {
+  ApiError,
   handleApiError,
   readJsonBody,
   validationErrorFromZod,
@@ -39,6 +42,31 @@ export async function POST(req: Request) {
     const parsed = dailyLogsSyncSchema.safeParse(body);
     if (!parsed.success) {
       throw validationErrorFromZod(parsed.error);
+    }
+
+    let maxDailyBoost = DEFAULT_CONSTANTS.R_harian_max;
+    try {
+      const cfg = await getAppConfig();
+      const configured = cfg.engine_constants?.R_harian_max;
+      if (typeof configured === "number" && Number.isFinite(configured) && configured >= 0) {
+        maxDailyBoost = configured;
+      }
+    } catch {
+      // Gunakan DEFAULT_CONSTANTS.R_harian_max bila app_config tidak dapat dibaca
+    }
+
+    for (const log of parsed.data.logs) {
+      const totalBoost = log.recovery_entries.reduce(
+        (sum, entry) => sum + Math.max(0, entry.boost),
+        0,
+      );
+      if (totalBoost > maxDailyBoost) {
+        throw new ApiError(
+          400,
+          "VALIDATION_ERROR",
+          `Total bonus pemulihan pada ${log.log_date} melebihi batas harian ${maxDailyBoost}%.`,
+        );
+      }
     }
 
     const data = await syncUserDailyData(session.user.id, parsed.data);

@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/Button";
 interface PrivacyModalProps {
   sensor: "camera" | "mic";
   purpose: string;
+  manualLabel?: string;
   onAllow: () => void;
   onUseManual: () => void;
 }
@@ -17,6 +18,7 @@ interface PrivacyModalProps {
 export function PrivacyConsentView({
   sensor,
   purpose,
+  manualLabel,
   onAllow,
   onUseManual,
 }: PrivacyModalProps) {
@@ -48,13 +50,13 @@ export function PrivacyConsentView({
             : "Mikrofon mati otomatis begitu sesi selesai, dibatalkan, atau halaman ditinggalkan."}
         </li>
         <li className="pl-7.5">
-          Bukan alat medis. Hasil bersifat indikatif untuk membantu refleksi energi harian.
+          Bukan alat medis. Hasilnya menjadi sinyal untuk refleksi, bukan ukuran klinis.
         </li>
       </ul>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Button variant="secondary" onClick={onUseManual}>
-          {isCam ? "Pakai tanpa kamera" : "Pakai tanpa mikrofon"}
+          {manualLabel ?? (isCam ? "Pakai tanpa kamera" : "Pakai tanpa mikrofon")}
         </Button>
         <Button variant="primary" onClick={onAllow}>
           {isCam ? "Izinkan kamera" : "Izinkan mikrofon"}

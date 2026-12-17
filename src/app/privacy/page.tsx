@@ -82,8 +82,9 @@ export default function PrivacyPage() {
                 kebiasaan harian dan dampaknya terhadap ritme energi. Kurva
                 energi berasal dari model heuristik dengan konstanta transparan
                 yang dapat dilihat dan dikalibrasi, sedangkan tingkat lelah dari
-                kamera hanya bersifat indikatif. Aplikasi ini tidak memberikan
-                diagnosis, pengobatan, ataupun saran medis.
+                kamera menjadi sinyal untuk refleksi, bukan ukuran klinis.
+                Aplikasi ini tidak memberikan diagnosis, pengobatan, ataupun
+                saran medis.
               </p>
             </section>
 

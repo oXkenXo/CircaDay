@@ -493,6 +493,69 @@ describe("Route handler integration tests (seluruh 10 endpoint API)", () => {
       logs: [],
       tasks: [],
     });
+
+    // Total boost recovery_entries > R_harian_max (baik lewat Zod maupun app_config server) ditolak 400
+    const overDefaultCap = await postDailyLogs(
+      new Request("http://localhost/api/logs/daily", {
+        method: "POST",
+        body: JSON.stringify({
+          logs: [
+            {
+              log_date: "2026-12-14",
+              wake_hour: 7,
+              sleep_hours: 7,
+              screen_hours: 6,
+              screen_intensity: "sedang",
+              target_bedtime: 23,
+              screen_off_time: 22,
+              mental_state: "biasa",
+              recovery_entries: [
+                { time: 10, boost: 12 },
+                { time: 14, boost: 10 },
+              ],
+              updated_at: "2026-12-14T14:00:00.000Z",
+            },
+          ],
+          tasks: [],
+        }),
+      }),
+    );
+    expect(overDefaultCap.status).toBe(400);
+
+    mockGetAppConfig.mockResolvedValueOnce({
+      engine_constants: { ...DEFAULT_CONSTANTS, R_harian_max: 10 },
+      ai_rate_limit_per_min: 10,
+      ai_daily_cap: 500,
+      ai_timeout_ms: 5000,
+    });
+    const overServerConfigCap = await postDailyLogs(
+      new Request("http://localhost/api/logs/daily", {
+        method: "POST",
+        body: JSON.stringify({
+          logs: [
+            {
+              log_date: "2026-12-14",
+              wake_hour: 7,
+              sleep_hours: 7,
+              screen_hours: 6,
+              screen_intensity: "sedang",
+              target_bedtime: 23,
+              screen_off_time: 22,
+              mental_state: "biasa",
+              recovery_entries: [
+                { time: 10, boost: 6 },
+                { time: 14, boost: 6 },
+              ],
+              updated_at: "2026-12-14T14:00:00.000Z",
+            },
+          ],
+          tasks: [],
+        }),
+      }),
+    );
+    expect(overServerConfigCap.status).toBe(400);
+    const overBody = (await overServerConfigCap.json()) as { error?: { message?: string } };
+    expect(overBody.error?.message).toContain("melebihi batas harian 10%");
   });
 
   it("DELETE /api/user/data mewajibkan confirm=HAPUS dan meneruskan ke deleteUserAndAllData", async () => {

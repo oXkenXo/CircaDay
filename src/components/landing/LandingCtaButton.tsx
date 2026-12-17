@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { markLandingSeen } from "@/components/landing/LandingTopBar";
 
 export function LandingCtaButton({
   href = "/hari-ini",
@@ -17,7 +16,6 @@ export function LandingCtaButton({
   return (
     <Link
       href={href}
-      onClick={markLandingSeen}
       className={`btn-press btn-trim inline-flex items-center justify-center rounded-full font-medium no-underline whitespace-nowrap ${
         surface === "stage"
           ? "bg-on-stage text-stage"

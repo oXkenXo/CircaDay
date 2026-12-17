@@ -10,8 +10,8 @@ import { LandingHero } from "@/components/landing/LandingHero";
 import { LandingFeatures } from "@/components/landing/LandingFeatures";
 import { LandingTopBar } from "@/components/landing/LandingTopBar";
 import { LandingTrust } from "@/components/landing/LandingTrust";
+import { OneDayScroll } from "@/components/landing/OneDayScroll";
 import { SensorFlowStage } from "@/components/landing/SensorFlowStage";
-import { WhatIfComparison } from "@/components/landing/WhatIfComparison";
 import { PageTransition } from "@/components/shell/PageTransition";
 import { AccentVector } from "@/components/ui/AccentVector";
 import { Stage } from "@/components/ui/Stage";
@@ -19,7 +19,7 @@ import { Stage } from "@/components/ui/Stage";
 export const metadata: Metadata = {
   title: "CircaDay — Simulator baterai energi 24 jam",
   description:
-    "Isi rutinitas harian atau scan wajah 10 detik untuk melihat baterai energi 24 jam dan saran tindakan yang langsung bisa kamu jalankan. Tanpa akun, bukan alat medis.",
+    "Isi rutinitas harian atau scan wajah 10 detik untuk melihat baterai energi 24 jam dan saran tindakan yang langsung bisa kamu jalankan. Tanpa akun.",
   openGraph: {
     title: "CircaDay — Simulator baterai energi 24 jam",
     description:
@@ -101,7 +101,7 @@ export default function LandingPage() {
                   </p>
                   <p className="text-[15px] leading-[1.6] text-ink-2 max-w-[40ch]">
                     Setiap angka dihitung dengan rumus yang sama seperti di
-                    simulator, bukan perkiraan kasar.
+                    simulator, bukan tebakan.
                   </p>
                 </div>
 
@@ -112,27 +112,8 @@ export default function LandingPage() {
             </div>
           </section>
 
-          {/* BAGIAN 4 (bg): Satu perubahan kecil (12) */}
-          <section
-            id="perubahan"
-            aria-labelledby="sec-whatif"
-            className="bg-bg py-16 lg:py-24"
-          >
-            <div className="mx-auto w-full max-w-[1200px] px-4 md:px-6 lg:px-8 flex flex-col gap-7">
-              <div className="flex flex-col gap-2 max-w-[64ch]">
-                <h2 id="sec-whatif" className="text-page-title text-ink">
-                  Satu perubahan kecil,{" "}
-                  <span className="font-normal text-ink-2">malamnya beda</span>
-                </h2>
-                <p className="text-[16px] leading-[1.65] text-ink-2">
-                  Bandingkan contoh hari yang sama sebelum dan sesudah menggeser
-                  satu kebiasaan.
-                </p>
-              </div>
-
-              <WhatIfComparison />
-            </div>
-          </section>
+          {/* BAGIAN 4 (bg): Scrollytelling "Satu hari, satu scroll" (pengganti perbandingan Gimana kalau) */}
+          <OneDayScroll />
 
           {/* BAGIAN 5 (band lebar penuh): Lalu apa yang kamu dapat — 3 fitur (7+5) */}
           <LandingFeatures />
