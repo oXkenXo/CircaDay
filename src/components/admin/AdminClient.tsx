@@ -666,9 +666,9 @@ export function AdminClient() {
                                       onCheckedChange={(v) =>
                                         void handleToggleActive(id, v)
                                       }
-                                      className="w-11 h-6 rounded-full border border-border bg-bg data-[state=checked]:bg-ink relative cursor-pointer inline-flex items-center"
+                                      className="w-11 h-6 rounded-full border border-ink-2/35 bg-band data-[state=checked]:bg-ink data-[state=checked]:border-ink relative cursor-pointer inline-flex items-center transition-colors"
                                     >
-                                      <Switch.Thumb className="block w-4 h-4 rounded-full bg-ink-2 data-[state=checked]:bg-bg border border-transparent translate-x-1 data-[state=checked]:translate-x-5 transition-transform" />
+                                      <Switch.Thumb className="block w-4 h-4 rounded-full bg-ink-2 data-[state=checked]:bg-on-ink border border-transparent translate-x-1 data-[state=checked]:translate-x-5 transition-transform" />
                                     </Switch.Root>
                                   </td>
                                 </tr>

@@ -221,9 +221,9 @@ export function ReminderRow({ targets }: { targets: ReminderTargets }) {
                 checked={reminders[kind.id]}
                 onCheckedChange={(v) => handleToggle(kind.id, v)}
                 aria-label={`Ingatkan: ${jam}`}
-                className="w-12 h-7 rounded-full border border-border bg-bg data-[state=checked]:bg-ink shrink-0 relative cursor-pointer transition-colors"
+                className="w-12 h-7 rounded-full border border-ink-2/35 bg-band data-[state=checked]:bg-ink data-[state=checked]:border-ink shrink-0 relative cursor-pointer transition-colors"
               >
-                <Switch.Thumb className="block w-5 h-5 rounded-full bg-ink-2 data-[state=checked]:bg-bg border border-transparent translate-x-1 data-[state=checked]:translate-x-6 transition-transform" />
+                <Switch.Thumb className="block w-5 h-5 rounded-full bg-ink-2 data-[state=checked]:bg-on-ink border border-transparent translate-x-1 data-[state=checked]:translate-x-6 transition-transform" />
               </Switch.Root>
             </div>
           );

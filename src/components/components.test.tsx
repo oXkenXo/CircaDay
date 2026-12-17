@@ -658,7 +658,7 @@ describe("Komponen UI: Zona Lakukan ini ringkas (ActNowCard, InsightPanel, TaskL
     );
     expect(screen.getByText("Sesi pemulihan 30 detik")).toBeTruthy();
     const effect = screen.getByText("+6–10%");
-    expect(effect.className).toContain("text-cell-segar");
+    expect(effect.className).toContain("text-positive-text");
     expect(screen.getByText("0/40%")).toBeTruthy();
   });
 

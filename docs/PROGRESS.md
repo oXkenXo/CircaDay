@@ -116,6 +116,21 @@ Diperbarui di akhir setiap sesi kerja (manusia atau AI). Urutan: status ringkas 
 
 ## Log harian
 
+### 2026-12-17 (H4) — Tema malam jadi bawaan & poles kontras/detail tema Siang (Antigravity / Gemini)
+- **Dikerjakan**:
+  - **Bagian 2 (`feat(fe): tema malam jadi bawaan`, `17ba817`)**:
+    - `src/app/layout.tsx`: Server langsung merender `data-theme="dark"` di `<html>` (dengan `suppressHydrationWarning`) dan `viewport.themeColor = "#141A1C"` sehingga muat pertama/penyamaran langsung gelap tanpa kedipan terang→gelap dan tanpa `dangerouslySetInnerHTML`/skrip inline.
+    - `public/theme-init.js`: Bawaan berubah ke `"dark"`; pilihan tersimpan (`light`/`dark`/`auto`) tetap dihormati sebelum paint pertama dan memperbarui `<meta name="theme-color">`.
+    - `src/lib/stores/profileStore.ts`, `src/components/ui/ThemeToggleButton.tsx`, `src/components/settings/SettingsClient.tsx`: `INITIAL_PROFILE.theme` & `resetProfile()` menjadi `"dark"`; tombol tema header (`useSyncExternalStore` default `"dark"`) dan kontrol tema di `/settings` tampil sinkron sejak muat pertama tanpa hydration mismatch.
+    - `src/app/icon.svg` (`prefers-color-scheme: dark`) & `src/app/opengraph-image.tsx` (palet panggung gelap + sel crimson) disesuaikan agar tetap terbaca di tema gelap.
+    - Catatan keputusan & spesifikasi diperbarui di `docs/DECISIONS.md` dan `FRONTEND.md` §14.
+  - **Bagian 3 (`fix(fe): poles kontras & detail tema siang`)**:
+    - `src/app/globals.css`: Menambah token semantik `--positive-text` di kedua tema (`#226B4D` Siang = **6.41:1** di `surface` / **5.51:1** di `band`, `#5CCB98` Malam = **7.95:1**), mempertegas `--border` Siang (`#DDE5E1` → `#C9D7D1`) dan `--ink-2` Siang (`#546962` → `#4A5F58`, **5.84:1** di `band`), menyetel `placeholder` ke keluarga `--ink-2`, menambah `--shadow-control` bertinta ink, menaikkan `--scrim` Siang ke `rgba(31,46,41,0.48)`, serta menambah `.stage-frame-wrap` berbayangan tinta halus hanya di tema Siang agar peralihan panggung gelap ke latar terang tidak kasar.
+    - `src/components/ui/Stage.tsx`, `src/components/today/ActNowCard.tsx`, `src/components/today/CaffeineSection.tsx`, `src/components/ui/SegmentedControl.tsx`, `src/components/settings/SettingsClient.tsx`, `src/components/today/ReminderRow.tsx`, `src/components/admin/AdminClient.tsx`: Memakai `text-positive-text` di `ActNowCard`, memberi chip token lembut pada `"Melebihi"`, memperjelas jalur & thumb `Switch.Root` (`bg-band border-ink-2/35` & `bg-on-ink`), dan menambah `shadow-control` pada pil aktif `SegmentedControl`.
+  - **Ditunda**: Tidak ada perubahan besar yang dipaksakan sebelum freeze; warna sel baterai terang (`--cell-*`) tetap sesuai palet `DESIGN.md` v2 karena teks tidak lagi diletakkan langsung dengan `text-cell-segar` di permukaan terang.
+- **Verifikasi**: `npx tsc --noEmit` (0), `npm run lint` (0), `npx vitest run` (**179/179 lulus**, 14 file), `npm run build` (**24/24 rute**, 0 warning). Chrome CDP produksi: SSR `data-theme="dark"` & `theme-color="#141A1C"` (0 skrip inline); penyamaran `/` & `/settings` langsung gelap (`#141A1C`, tombol Sun & "Malam" aktif, 0 error); pilih Siang → reload tetap Siang (`#F3F7F5`, 0 error hidrasi); 32/32 tampilan (8 halaman × Siang/Malam × 1440/375px) `totalErrs: 0`, `totalOvf: 0`, `themeMismatch: 0`. Screenshot: `docs/epics/EPIC/theme-polish/`.
+- **Next step**: Siap code freeze 18 Des 12.00 WIB.
+
 ### 2026-12-17 (H4) — Rapatkan label zona ke angka di panggung `/hari-ini` (Antigravity / Gemini)
 - **Dikerjakan**:
   - `src/components/today/TodayClient.tsx`: Memastikan baris angka "Saat tidur nanti" memakai `gap-1.5 sm:gap-2` dan "Energimu sekarang" memakai `gap-1` pada kedua varian panggung (biasa & "Coba ubah kebiasaan"), serta menambahkan margin kanan negatif khusus panggung pada unit `%` (`[&>span:last-child]:-mr-[0.68em]` untuk angka panggung utama dan `[&>span:last-child]:-mr-[0.18em]` untuk angka sekarang) tanpa mengubah `RollingNumber.tsx` di halaman lain.

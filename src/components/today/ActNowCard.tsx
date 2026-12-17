@@ -101,7 +101,7 @@ export function ActNowCard({
               <span className="flex items-center gap-2 shrink-0 tabular">
                 <span
                   className={`text-[14px] whitespace-nowrap ${
-                    isPositive ? "font-medium text-cell-segar" : "text-ink-2"
+                    isPositive ? "font-medium text-positive-text" : "text-ink-2"
                   }`}
                 >
                   {a.effectPreview}

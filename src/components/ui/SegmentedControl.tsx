@@ -42,7 +42,7 @@ export function SegmentedControl<T extends string | number>({
   const indicatorCls =
     surface === "stage"
       ? "bg-on-stage"
-      : "bg-surface border border-border";
+      : "bg-surface border border-border shadow-control";
 
   const activeTextCls =
     surface === "stage" ? "text-stage font-medium" : "text-ink font-medium";

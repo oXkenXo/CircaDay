@@ -291,7 +291,9 @@ export function CaffeineSection({
             </span>
             <span className="flex items-center gap-2 shrink-0">
               {overLimit ? (
-                <span className="text-[14px] font-medium text-accent-text whitespace-nowrap">Melebihi</span>
+                <span className="px-2 py-0.5 rounded-[4px] bg-accent/10 border border-accent/30 text-[14px] font-medium text-accent-text whitespace-nowrap">
+                  Melebihi
+                </span>
               ) : null}
               <ChevronDown
                 size={16}

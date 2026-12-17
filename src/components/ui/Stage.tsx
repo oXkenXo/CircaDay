@@ -48,8 +48,10 @@ export function Stage({
       {/* Lapisan latar panggung bersudut terpotong (clip-path terpisah dari konten) */}
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 stage-chamfer-frame z-0"
-      />
+        className="pointer-events-none absolute inset-0 stage-frame-wrap z-0"
+      >
+        <span className="absolute inset-0 stage-chamfer-frame" />
+      </span>
 
       {/* Kutub baterai 8×48px di sisi kanan untuk panggung tanpa Battery24 (DESIGN 4.7, >=1024px) */}
       {batteryTerminal ? (
