@@ -54,7 +54,11 @@ export async function callGemini(
   });
 
   try {
-    const ai = new GoogleGenAI({ apiKey });
+    // Key awalan "AQ." adalah Vertex AI Express Mode; key standar "AIza..." memakai AI Studio.
+    const ai = new GoogleGenAI({
+      apiKey,
+      ...(apiKey.startsWith("AQ.") ? { vertexai: true } : {}),
+    });
     const response = await Promise.race([
       ai.models.generateContent({
         model,

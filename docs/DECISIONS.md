@@ -5,6 +5,13 @@ Format: tanggal · keputusan · alasan · dampak.
 
 ---
 
+### 2026-12-17 · Dukungan otomatis Vertex AI Express Mode (`AQ.`) di `callGemini`
+- **Keputusan**: `src/lib/ai/gemini.ts` otomatis meneruskan `{ vertexai: true }` ke `new GoogleGenAI(...)` bila `GEMINI_API_KEY` berawalan `"AQ."`, sementara key standar AI Studio (`AIza...`) tetap berjalan seperti biasa. Model hemat yang direkomendasikan di env: `GEMINI_MODEL=gemini-2.5-flash-lite`.
+- **Alasan**: Key `AQ.` adalah Vertex AI Express Mode API key; tanpa `vertexai: true`, SDK `@google/genai` mengirimnya ke endpoint AI Studio sehingga gagal dan jatuh ke fallback lokal.
+- **Dampak**: Perubahan 4 baris di `src/lib/ai/gemini.ts`, tanpa mengubah kontrak API maupun skema respons; kompatibel mundur dengan key `AIza...`.
+
+---
+
 ### 2026-12-17 · Audit pra-code freeze: satukan simulasi hari ini (`useTodaySimulation`), arah lirik `rec-2`, & tarik cloud saat login
 - **Keputusan**:
   1. Menyatukan pembacaan log hari ini, tugas, profil biologis, konstanta `app_config`, dan `simulate()` ke selektor/hook bersama `selectTodaySimulation` / `useTodaySimulation()` (`src/lib/hooks/useTodaySimulation.ts`), dipakai bersama oleh `/hari-ini` dan `/recovery`. `useTodayIsoWib()` (`src/lib/hooks/useClientClock.ts`) kini otomatis berganti saat melewati 00.00 WIB atau saat tab kembali terlihat. Di `/recovery`, bila belum ada catatan hari ini (`!hasStoredLog`), tampil tautan `"Isi kondisi hari ini"` alih-alih angka `33%` dari `createDefaultDailyLog` palsu.
