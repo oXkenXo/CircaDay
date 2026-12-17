@@ -2,6 +2,8 @@ import { DEFAULT_CONSTANTS } from "@/lib/engine/engine";
 import { dailyLogsQuerySchema, dailyLogsSyncSchema } from "@/lib/schemas/dailyLog";
 import { requireRole } from "@/lib/server/auth";
 import { getAppConfig } from "@/lib/server/config";
+import { getClientIpHash } from "@/lib/server/ip";
+import { logAudit } from "@/lib/server/log";
 import { getUserDailyData, syncUserDailyData } from "@/lib/server/dailyLogs";
 import {
   ApiError,
@@ -70,6 +72,23 @@ export async function POST(req: Request) {
     }
 
     const data = await syncUserDailyData(session.user.id, parsed.data);
+    let ipHash: string | null = null;
+    try {
+      ipHash = getClientIpHash(req);
+    } catch {
+      ipHash = null;
+    }
+    await logAudit({
+      action: "data.sync",
+      status: "OK",
+      actor_id: session.user.id,
+      ip_hash: ipHash,
+      metadata: {
+        role: session.role,
+        logsCount: parsed.data.logs.length,
+        tasksCount: parsed.data.tasks.length,
+      },
+    });
     return Response.json(data, { status: 200 });
   } catch (err) {
     return handleApiError(err, { action: "api.logs.daily.post" });

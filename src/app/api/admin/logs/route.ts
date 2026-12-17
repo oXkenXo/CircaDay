@@ -1,11 +1,11 @@
 import { adminLogsQuerySchema } from "@/lib/schemas/cms";
 import { requireRole } from "@/lib/server/auth";
-import { handleApiError, validationErrorFromZod } from "@/lib/server/errors";
+import { ApiError, handleApiError, validationErrorFromZod } from "@/lib/server/errors";
 import { createClient } from "@/lib/supabase/server";
 
 export async function GET(req: Request) {
   try {
-    await requireRole(req, ["admin", "demo_admin"]);
+    const session = await requireRole(req, ["admin", "demo_admin"]);
 
     const url = new URL(req.url);
     const rawParams = {
@@ -25,6 +25,11 @@ export async function GET(req: Request) {
     }
 
     const { category, level, status, search, from, to, page, pageSize } = parsed.data;
+    // Akun juri (demo_admin) hanya boleh melihat Log AI (FR-39), bukan log audit/login rahasia developer.
+    if (session.role === "demo_admin" && category && category !== "ai") {
+      throw new ApiError(403, "FORBIDDEN", "Akses ke log ini hanya untuk developer.");
+    }
+    const effectiveCategory = session.role === "demo_admin" ? "ai" : category;
     const offset = (page - 1) * pageSize;
 
     const supabase = await createClient();
@@ -37,7 +42,7 @@ export async function GET(req: Request) {
       .order("created_at", { ascending: false })
       .range(offset, offset + pageSize - 1);
 
-    if (category) query = query.eq("category", category);
+    if (effectiveCategory) query = query.eq("category", effectiveCategory);
     if (level) query = query.eq("level", level);
     if (status) query = query.eq("status", status);
     if (search) query = query.ilike("action", `%${search}%`);

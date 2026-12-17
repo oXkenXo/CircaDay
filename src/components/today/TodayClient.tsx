@@ -49,6 +49,7 @@ import {
   fallbackInsight,
 } from "@/lib/ai/fallback/insight";
 import type { AiInsightOutput } from "@/lib/ai/schemas";
+import { trackActivity } from "@/lib/activityLog";
 import { recommendCaffeinePlan } from "@/lib/caffeinePlan";
 import type { CmsScenario } from "@/lib/cms/fallback";
 import { DEFAULT_SCENARIOS } from "@/lib/cms/fallback";
@@ -412,6 +413,11 @@ export function TodayClient() {
 
       setAiSource(res.source);
       setAiInsight(today, res.data);
+      trackActivity({
+        event: "action.ai_insight",
+        route: "/hari-ini",
+        method: res.source === "ai" ? "ai" : "fallback",
+      });
     },
     [
       baseResult,
@@ -514,6 +520,7 @@ export function TodayClient() {
   const handleSaveCheckin = (patch: Partial<DailyLogRecord>) => {
     handleInlinePatch(patch);
     setCheckinPreview(null);
+    trackActivity({ event: "action.checkin_save", route: "/hari-ini" });
     showToast("Kondisi hari ini tersimpan.");
     void fetchInsight(true);
   };
@@ -584,6 +591,11 @@ export function TodayClient() {
     setExamplePresetName(asExamplePreset ? scenario.name : null);
     initialInsightRanRef.current = false;
     triggerActionsUpdatedCue();
+    trackActivity({
+      event: asExamplePreset ? "action.onboarding_skip" : "action.scenario_apply",
+      route: "/hari-ini",
+      code: scenario.slug.replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 32) || undefined,
+    });
 
     showToast(`Contoh hari “${scenario.name}” dipakai.`, {
       label: "Batalkan",
@@ -645,6 +657,7 @@ export function TodayClient() {
     setExamplePresetName(null);
     setOnboardingUnfilled(true);
     triggerActionsUpdatedCue();
+    trackActivity({ event: "action.onboarding_complete", route: "/hari-ini" });
     showToast(
       "Baterai dihitung dari jawabanmu. Ubah kapan saja di kalimat hari ini.",
     );
@@ -1050,6 +1063,9 @@ export function TodayClient() {
       });
 
   const handleToggleWhatIfAction = () => {
+    if (!whatIfActive) {
+      trackActivity({ event: "action.whatif_toggle", route: "/hari-ini" });
+    }
     toggleWhatIf({
       lastCaffeineTime:
         originalLastCaffeine !== null
@@ -1098,6 +1114,7 @@ export function TodayClient() {
             setExamplePresetName(null);
             addCaffeine(today, entry);
             triggerActionsUpdatedCue();
+            trackActivity({ event: "action.caffeine_add", route: "/hari-ini" });
             showToast(
               `${entry.name || "Kopi"} jam ${formatHour(entry.time)} ditambahkan.`,
             );

@@ -116,6 +116,15 @@ Diperbarui di akhir setiap sesi kerja (manusia atau AI). Urutan: status ringkas 
 
 ## Log harian
 
+### 2026-12-17 (H4) — Log Login & Aktivitas Khusus Developer (`admin` only) + Dukungan Key Gemini `AQ.` (Antigravity / Gemini)
+- **Dikerjakan**:
+  - Menambah `src/lib/schemas/activity.ts`, `src/lib/activityLog.ts`, `POST /api/logs/activity`, dan `GET /api/admin/activity` (`requireRole(["admin"])` saja — `demo_admin`/juri ditolak `403`).
+  - Memperketat `GET /api/admin/logs` agar `demo_admin` hanya bisa mengakses `category=ai` (FR-39) dan ditolak `403` jika meminta `audit`/`error`; menambah tab **Aktivitas** di `AdminClient.tsx` khusus `role === "admin"` (tersembunyi penuh dari juri) lengkap dengan ringkasan login juri/gagal/24 jam, filter, dan aktor email/peran/IP hash.
+  - Memasang `trackActivity()` (tanpa teks bebas/PII) pada `AuthClient`, `AppShell`, `TodayClient`, `RecoveryClient`, `FatigueScanDialog`, `NoiseCheckDialog`, `HistoryClient`, serta `logAudit` `data.sync` di `POST /api/logs/daily`.
+  - Memperbarui dukungan otomatis Vertex AI Express Mode (`AQ.`) di `src/lib/ai/gemini.ts` dan menyetel kata sandi khusus developer untuk `admin@circaday.com` di Supabase (terpisah dari `demo@circaday.com` `demo_admin`).
+- **Verifikasi**: `npx tsc --noEmit` (0), `npm run lint` (0), `npx vitest run` (**221/221 lulus**, 22 file), `npm run build` (**27/27 rute**, 0 warning).
+- **Next step**: Push ke `origin/fe/auto-malam` dan lanjut deploy/uji di Vercel.
+
 ### 2026-12-17 (H4) — Audit Menyeluruh Pra-Code Freeze & Perbaikan P0/P1 (Antigravity / Gemini)
 - **Dikerjakan**:
   - Menyusun laporan audit lengkap di `docs/AUDIT-2026-12-17.md` mencakup pemeriksaan otomatis, buru hardcode/secret/UTC, konsistensi angka, sensor & kamera, E2E 1280px & 375px (9 rute), dan fuzzing Zod API.

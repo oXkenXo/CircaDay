@@ -21,6 +21,7 @@ import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { Sheet } from "@/components/ui/Sheet";
 import { SourceLabel } from "@/components/ui/SourceLabel";
 import { Stage } from "@/components/ui/Stage";
+import { trackActivity } from "@/lib/activityLog";
 import { sumFactorTotals, toEngineInput } from "@/lib/adapters/toEngineInput";
 import { type AiSource, requestAiWeeklyPattern } from "@/lib/ai/client";
 import type { AiWeeklyPatternOutput } from "@/lib/ai/schemas";
@@ -277,6 +278,7 @@ export function HistoryClient() {
 
   const handleExportCsv = () => {
     if (entries.length === 0) return;
+    trackActivity({ event: "action.csv_export", route: "/history" });
     const lines = [
       "tanggal,bangun,tidur_jam,layar_jam,intensitas_layar,hp_off,target_tidur,kafein_mg,sesi_pemulihan,rata_energi,kesiapan_tidur,jumlah_tugas",
       ...entries.map(({ log, dayTasks, sim }) =>

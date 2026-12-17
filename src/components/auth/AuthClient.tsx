@@ -13,6 +13,7 @@ import { Panel } from "@/components/ui/Panel";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { EASE_OUT } from "@/lib/motion";
 import { shiftIsoDate, todayIsoWib } from "@/lib/format";
+import { trackActivity } from "@/lib/activityLog";
 import { useDayStore } from "@/lib/stores/dayStore";
 import { useProfileStore } from "@/lib/stores/profileStore";
 import { useStatusStore } from "@/lib/stores/statusStore";
@@ -129,6 +130,12 @@ export function AuthClient() {
           password,
         });
         if (error || !data.user) {
+          trackActivity({
+            event: "auth.login_failed",
+            route: "/auth",
+            status: "DENIED",
+            method: "password",
+          });
           focusError("Email atau kata sandi salah.");
           setSubmitting(false);
           return;
@@ -164,6 +171,12 @@ export function AuthClient() {
           role,
         });
         await syncLocalGuestData();
+        trackActivity({
+          event: "auth.login",
+          route: "/auth",
+          status: "OK",
+          method: "password",
+        });
         if (resolvedName) {
           showToast(`Kamu masuk sebagai ${resolvedName}.`);
         }
@@ -198,6 +211,12 @@ export function AuthClient() {
         useTaskStore.getState().resetAllTasks();
         useStatusStore.getState().setDemoMode(false);
         useTourStore.getState().markNewUser();
+        trackActivity({
+          event: "auth.register",
+          route: "/auth",
+          status: "OK",
+          method: "password",
+        });
         showToast(
           cleanName
             ? `Kamu masuk sebagai ${cleanName}.`

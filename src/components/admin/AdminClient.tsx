@@ -8,6 +8,7 @@ import {
   FileText,
   Plus,
   RotateCcw,
+  ShieldAlert,
   SlidersHorizontal,
   Users,
 } from "lucide-react";
@@ -29,7 +30,7 @@ import { EASE_OUT, SPRING_SNAP } from "@/lib/motion";
 import { engineConstantsSchema } from "@/lib/schemas/cms";
 import { useStatusStore } from "@/lib/stores/statusStore";
 
-type MainTab = "cms" | "constants" | "logs" | "users";
+type MainTab = "cms" | "constants" | "logs" | "users" | "activity";
 type CmsSubTab =
   | "recovery-protocols"
   | "caffeine-presets"
@@ -41,10 +42,26 @@ interface LogRow {
   category: string;
   level: string;
   action: string;
+  actor_id?: string | null;
+  ip_hash?: string | null;
   latency_ms: number | null;
   status: string | null;
   metadata: Record<string, unknown> | null;
   created_at: string;
+}
+
+interface ActivityLogRow extends LogRow {
+  actor: {
+    email: string | null;
+    full_name: string | null;
+    role: string;
+  } | null;
+}
+
+interface ActivitySummary {
+  judgeLogins: number;
+  failedLogins: number;
+  events24h: number;
 }
 
 interface AdminUserRow {
@@ -152,7 +169,38 @@ export function AdminClient() {
   const [dailyStats, setDailyStats] = useState<DailyStatRow[]>([]);
   const [usersLoading, setUsersLoading] = useState(false);
 
+  // Activity logs state (KHUSUS developer role === "admin")
+  const [activityLogs, setActivityLogs] = useState<ActivityLogRow[]>([]);
+  const [activityTotal, setActivityTotal] = useState(0);
+  const [activitySummary, setActivitySummary] = useState<ActivitySummary>({
+    judgeLogins: 0,
+    failedLogins: 0,
+    events24h: 0,
+  });
+  const [activityLoading, setActivityLoading] = useState(false);
+  const [activityGroup, setActivityGroup] = useState<
+    "all" | "auth" | "action" | "error"
+  >("all");
+  const [activityStatus, setActivityStatus] = useState("");
+  const [activitySearch, setActivitySearch] = useState("");
+  const [activityPage, setActivityPage] = useState(1);
+
   const isDemoAdmin = user?.role === "demo_admin";
+  const isFullAdmin = user?.role === "admin";
+  const visibleTabs = useMemo(
+    () =>
+      isFullAdmin
+        ? [
+            ...NAV_TABS,
+            {
+              id: "activity" as const,
+              label: "Aktivitas",
+              icon: ShieldAlert,
+            },
+          ]
+        : NAV_TABS,
+    [isFullAdmin],
+  );
 
   const handleApiWriteFeedback = useCallback(
     async (res: Response, successMsg: string): Promise<boolean> => {
@@ -247,6 +295,35 @@ export function AdminClient() {
     }
   }, []);
 
+  const loadActivity = useCallback(async () => {
+    if (!isFullAdmin) return;
+    setActivityLoading(true);
+    try {
+      const params = new URLSearchParams({
+        group: activityGroup,
+        page: String(activityPage),
+        pageSize: "30",
+      });
+      if (activityStatus) params.set("status", activityStatus);
+      if (activitySearch.trim()) params.set("search", activitySearch.trim());
+
+      const res = await fetch(`/api/admin/activity?${params.toString()}`);
+      if (!res.ok) throw new Error("ACTIVITY_ERR");
+      const json = (await res.json()) as {
+        items?: ActivityLogRow[];
+        total?: number;
+        summary?: ActivitySummary;
+      };
+      setActivityLogs(json.items ?? []);
+      setActivityTotal(json.total ?? 0);
+      if (json.summary) setActivitySummary(json.summary);
+    } catch {
+      setActivityLogs([]);
+    } finally {
+      setActivityLoading(false);
+    }
+  }, [isFullAdmin, activityGroup, activityStatus, activitySearch, activityPage]);
+
   useEffect(() => {
     let active = true;
     const run = async () => {
@@ -256,12 +333,22 @@ export function AdminClient() {
       else if (tab === "constants") await loadConstants();
       else if (tab === "logs") await loadLogs();
       else if (tab === "users") await loadUsers();
+      else if (tab === "activity" && isFullAdmin) await loadActivity();
     };
     void run();
     return () => {
       active = false;
     };
-  }, [tab, cmsSub, loadCms, loadConstants, loadLogs, loadUsers]);
+  }, [
+    tab,
+    cmsSub,
+    isFullAdmin,
+    loadCms,
+    loadConstants,
+    loadLogs,
+    loadUsers,
+    loadActivity,
+  ]);
 
   // Toggle is_active (NON-OPTIMISTIS agar juri melihat penolakan 403)
   const handleToggleActive = async (id: string, nextActive: boolean) => {
@@ -440,7 +527,7 @@ export function AdminClient() {
         className="lg:hidden -mx-4 px-4 overflow-x-auto scroll-quiet"
       >
         <div className="inline-flex items-center gap-1.5 border-b border-border pb-2 min-w-full">
-          {NAV_TABS.map((item) => {
+          {visibleTabs.map((item) => {
             const active = tab === item.id;
             const Icon = item.icon;
             return (
@@ -479,7 +566,7 @@ export function AdminClient() {
             aria-label="Bagian panel admin desktop"
             className="flex flex-col gap-1 rounded-[4px] bg-surface border border-border p-2"
           >
-            {NAV_TABS.map((item) => {
+            {visibleTabs.map((item) => {
               const active = tab === item.id;
               const Icon = item.icon;
               return (
@@ -866,37 +953,39 @@ export function AdminClient() {
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                      <div className="flex flex-col gap-1">
-                        <label
-                          htmlFor="log-cat"
-                          className="text-[14px] font-medium text-ink"
-                        >
-                          Kategori
-                        </label>
-                        <div className="relative">
-                          <select
-                            id="log-cat"
-                            value={logCategory}
-                            onChange={(e) => {
-                              setLogCategory(e.target.value);
-                              setLogPage(1);
-                            }}
-                            className="appearance-none h-11 w-full rounded-[4px] border border-border bg-surface pl-3.5 pr-10 text-[14px] text-ink cursor-pointer"
+                      {!isDemoAdmin ? (
+                        <div className="flex flex-col gap-1">
+                          <label
+                            htmlFor="log-cat"
+                            className="text-[14px] font-medium text-ink"
                           >
-                            <option value="">Semua</option>
-                            <option value="ai">AI</option>
-                            <option value="audit">Audit</option>
-                            <option value="error">Error</option>
-                          </select>
-                          <ChevronDown
-                            size={16}
-                            strokeWidth={1.75}
-                            absoluteStrokeWidth
-                            aria-hidden="true"
-                            className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-ink-2"
-                          />
+                            Kategori
+                          </label>
+                          <div className="relative">
+                            <select
+                              id="log-cat"
+                              value={logCategory}
+                              onChange={(e) => {
+                                setLogCategory(e.target.value);
+                                setLogPage(1);
+                              }}
+                              className="appearance-none h-11 w-full rounded-[4px] border border-border bg-surface pl-3.5 pr-10 text-[14px] text-ink cursor-pointer"
+                            >
+                              <option value="">Semua</option>
+                              <option value="ai">AI</option>
+                              <option value="audit">Audit</option>
+                              <option value="error">Error</option>
+                            </select>
+                            <ChevronDown
+                              size={16}
+                              strokeWidth={1.75}
+                              absoluteStrokeWidth
+                              aria-hidden="true"
+                              className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-ink-2"
+                            />
+                          </div>
                         </div>
-                      </div>
+                      ) : null}
 
                       <div className="flex flex-col gap-1">
                         <label
@@ -1212,6 +1301,291 @@ export function AdminClient() {
                         </table>
                       </div>
                     )}
+                  </div>
+                </Panel>
+              </motion.div>
+            ) : null}
+
+            {/* TAB 5: LOG AKTIVITAS & LOGIN — KHUSUS DEVELOPER (role === "admin") */}
+            {tab === "activity" && isFullAdmin ? (
+              <motion.div
+                key="tab-activity"
+                initial={reduced ? false : { opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={reduced ? undefined : { opacity: 0 }}
+                transition={
+                  reduced
+                    ? { duration: 0.01 }
+                    : { duration: 0.16, ease: EASE_OUT }
+                }
+              >
+                <Panel>
+                  <div className="flex flex-col gap-5">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div>
+                        <h2 className="text-section-title text-ink">
+                          Log aktivitas{" "}
+                          <span className="font-normal text-ink-2">
+                            khusus developer
+                          </span>
+                        </h2>
+                        <p className="text-[14px] text-ink-2 mt-1">
+                          Mencatat login, navigasi, aksi utama pengguna &amp; juri, serta error sensor (tanpa teks bebas). Akun juri tidak dapat melihat halaman ini.
+                        </p>
+                      </div>
+                      <Button
+                        variant="secondary"
+                        onClick={() => void loadActivity()}
+                        disabled={activityLoading}
+                      >
+                        <RotateCcw
+                          size={15}
+                          strokeWidth={1.75}
+                          absoluteStrokeWidth
+                          aria-hidden="true"
+                        />
+                        <span>Muat ulang</span>
+                      </Button>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      <div className="rounded-[4px] border border-border bg-band px-4 py-3 flex flex-col gap-0.5">
+                        <span className="text-[14px] text-ink-2">
+                          Login juri tercatat
+                        </span>
+                        <span className="font-display font-bold text-[26px] leading-tight text-ink tabular">
+                          <RollingNumber value={String(activitySummary.judgeLogins)} />
+                        </span>
+                      </div>
+                      <div className="rounded-[4px] border border-border bg-band px-4 py-3 flex flex-col gap-0.5">
+                        <span className="text-[14px] text-ink-2">
+                          Login gagal / ditolak
+                        </span>
+                        <span className="font-display font-bold text-[26px] leading-tight text-accent-text tabular">
+                          <RollingNumber value={String(activitySummary.failedLogins)} />
+                        </span>
+                      </div>
+                      <div className="rounded-[4px] border border-border bg-band px-4 py-3 flex flex-col gap-0.5">
+                        <span className="text-[14px] text-ink-2">
+                          Aktivitas 24 jam terakhir
+                        </span>
+                        <span className="font-display font-bold text-[26px] leading-tight text-ink tabular">
+                          <RollingNumber value={String(activitySummary.events24h)} />
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      <div className="flex flex-col gap-1">
+                        <label
+                          htmlFor="act-group"
+                          className="text-[14px] font-medium text-ink"
+                        >
+                          Kelompok
+                        </label>
+                        <div className="relative">
+                          <select
+                            id="act-group"
+                            value={activityGroup}
+                            onChange={(e) => {
+                              setActivityGroup(
+                                e.target.value as "all" | "auth" | "action" | "error",
+                              );
+                              setActivityPage(1);
+                            }}
+                            className="appearance-none h-11 w-full rounded-[4px] border border-border bg-surface pl-3.5 pr-10 text-[14px] text-ink cursor-pointer"
+                          >
+                            <option value="all">Semua (audit &amp; error)</option>
+                            <option value="auth">Login &amp; auth</option>
+                            <option value="action">Aksi &amp; navigasi</option>
+                            <option value="error">Error &amp; sensor</option>
+                          </select>
+                          <ChevronDown
+                            size={16}
+                            strokeWidth={1.75}
+                            absoluteStrokeWidth
+                            aria-hidden="true"
+                            className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-ink-2"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="flex flex-col gap-1">
+                        <label
+                          htmlFor="act-status"
+                          className="text-[14px] font-medium text-ink"
+                        >
+                          Status
+                        </label>
+                        <div className="relative">
+                          <select
+                            id="act-status"
+                            value={activityStatus}
+                            onChange={(e) => {
+                              setActivityStatus(e.target.value);
+                              setActivityPage(1);
+                            }}
+                            className="appearance-none h-11 w-full rounded-[4px] border border-border bg-surface pl-3.5 pr-10 text-[14px] text-ink cursor-pointer"
+                          >
+                            <option value="">Semua</option>
+                            <option value="OK">OK</option>
+                            <option value="DENIED">DENIED</option>
+                            <option value="ERROR">ERROR</option>
+                          </select>
+                          <ChevronDown
+                            size={16}
+                            strokeWidth={1.75}
+                            absoluteStrokeWidth
+                            aria-hidden="true"
+                            className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-ink-2"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="flex flex-col gap-1">
+                        <label
+                          htmlFor="act-search"
+                          className="text-[14px] font-medium text-ink"
+                        >
+                          Cari aksi
+                        </label>
+                        <input
+                          id="act-search"
+                          type="text"
+                          value={activitySearch}
+                          onChange={(e) => {
+                            setActivitySearch(e.target.value);
+                            setActivityPage(1);
+                          }}
+                          placeholder="Contoh: auth.demo_login"
+                          className="h-11 rounded-[4px] border border-border bg-surface px-3.5 text-[14px] text-ink"
+                        />
+                      </div>
+                    </div>
+
+                    {activityLoading ? (
+                      <div className="flex flex-col gap-3 py-4" aria-busy="true">
+                        <div className="h-10 w-full rounded-[4px] bg-band" />
+                        <div className="h-10 w-full rounded-[4px] bg-band" />
+                      </div>
+                    ) : activityLogs.length === 0 ? (
+                      <p className="text-[15px] text-ink-2 py-4">
+                        Belum ada catatan aktivitas yang cocok dengan filter ini.
+                      </p>
+                    ) : (
+                      <div className="overflow-x-auto scroll-quiet">
+                        <table className="w-full text-left border-collapse text-[14px]">
+                          <thead>
+                            <tr className="border-b border-border text-ink-2">
+                              <th className="sticky left-0 bg-surface z-10 py-2.5 pr-4 font-medium">
+                                Waktu (WIB)
+                              </th>
+                              <th className="py-2.5 px-4 font-medium">Aktor</th>
+                              <th className="py-2.5 px-4 font-medium">Aksi</th>
+                              <th className="py-2.5 px-4 font-medium">
+                                Rute &amp; detail
+                              </th>
+                              <th className="py-2.5 px-4 font-medium">Status</th>
+                              <th className="py-2.5 pl-4 font-medium text-right">
+                                IP hash
+                              </th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-border">
+                            {activityLogs.map((row) => {
+                              const meta = row.metadata ?? {};
+                              const metaRole =
+                                typeof meta.role === "string" ? meta.role : null;
+                              const route =
+                                typeof meta.route === "string" ? meta.route : null;
+                              const method =
+                                typeof meta.method === "string"
+                                  ? meta.method
+                                  : null;
+                              const code =
+                                typeof meta.code === "string"
+                                  ? meta.code
+                                  : typeof meta.reason === "string"
+                                    ? meta.reason
+                                    : null;
+                              const detailParts = [route, method, code].filter(
+                                Boolean,
+                              );
+                              const actorLabel = row.actor?.email
+                                ? `${row.actor.email} (${row.actor.role})`
+                                : metaRole
+                                  ? `Tamu (${metaRole})`
+                                  : "Tamu";
+                              const isDenied =
+                                row.status === "DENIED" || row.status === "ERROR";
+
+                              return (
+                                <tr key={row.id} className="h-12">
+                                  <td className="sticky left-0 bg-surface z-10 py-2 pr-4 text-ink-2 whitespace-nowrap mono-slashed">
+                                    {new Date(row.created_at).toLocaleString(
+                                      "id-ID",
+                                      {
+                                        timeZone: "Asia/Jakarta",
+                                        day: "2-digit",
+                                        month: "short",
+                                        hour: "2-digit",
+                                        minute: "2-digit",
+                                        second: "2-digit",
+                                      },
+                                    )}
+                                  </td>
+                                  <td className="py-2 px-4 text-ink whitespace-nowrap">
+                                    {actorLabel}
+                                  </td>
+                                  <td className="py-2 px-4 text-ink mono-slashed whitespace-nowrap">
+                                    {row.action}
+                                  </td>
+                                  <td className="py-2 px-4 text-ink-2 mono-slashed whitespace-nowrap">
+                                    {detailParts.length > 0
+                                      ? detailParts.join(" · ")
+                                      : "—"}
+                                  </td>
+                                  <td className="py-2 px-4 whitespace-nowrap">
+                                    <span
+                                      className={`mono-slashed font-medium ${
+                                        isDenied ? "text-accent-text" : "text-ink"
+                                      }`}
+                                    >
+                                      {row.status ?? "OK"}
+                                    </span>
+                                  </td>
+                                  <td className="py-2 pl-4 text-right text-ink-2 mono-slashed whitespace-nowrap">
+                                    {row.ip_hash ? row.ip_hash.slice(0, 8) : "—"}
+                                  </td>
+                                </tr>
+                              );
+                            })}
+                          </tbody>
+                        </table>
+                      </div>
+                    )}
+
+                    <div className="flex items-center justify-between pt-3 border-t border-border text-[14px] text-ink-2 tabular">
+                      <span>Total {activityTotal} catatan</span>
+                      <div className="flex items-center gap-3">
+                        <Button
+                          variant="secondary"
+                          disabled={activityPage <= 1}
+                          onClick={() =>
+                            setActivityPage((p) => Math.max(1, p - 1))
+                          }
+                        >
+                          Sebelumnya
+                        </Button>
+                        <Button
+                          variant="secondary"
+                          disabled={activityPage * 30 >= activityTotal}
+                          onClick={() => setActivityPage((p) => p + 1)}
+                        >
+                          Berikutnya
+                        </Button>
+                      </div>
+                    </div>
                   </div>
                 </Panel>
               </motion.div>

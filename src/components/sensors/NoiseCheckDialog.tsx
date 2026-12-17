@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/Button";
 import { RollingNumber } from "@/components/ui/RollingNumber";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { Sheet } from "@/components/ui/Sheet";
+import { trackActivity } from "@/lib/activityLog";
 import type { NoiseCategory } from "@/lib/engine/engine";
 import { currentClockWib } from "@/lib/format";
 import { EASE_OUT } from "@/lib/motion";
@@ -142,6 +143,11 @@ export function NoiseCheckDialog({
           const category = classifyNoiseDbfs(med);
           setResultCategory(category);
           setNoise(date, category, currentClockWib());
+          trackActivity({
+            event: "action.noise_check",
+            route: "/hari-ini",
+            method: "sensor",
+          });
           setStage("result");
           onCompleted?.();
         }
@@ -155,6 +161,11 @@ export function NoiseCheckDialog({
   const handleSaveManual = (e: React.FormEvent) => {
     e.preventDefault();
     setNoise(date, manualCategory, currentClockWib());
+    trackActivity({
+      event: "action.noise_check",
+      route: "/hari-ini",
+      method: "manual",
+    });
     showToast(`Kategori ruangan “${manualCategory}” tersimpan.`);
     onCompleted?.();
     handleOpenChange(false);

@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/Button";
 import { RollingNumber } from "@/components/ui/RollingNumber";
 import { Sheet } from "@/components/ui/Sheet";
 import { Slider } from "@/components/ui/Slider";
+import { trackActivity } from "@/lib/activityLog";
 import { currentClockWib } from "@/lib/format";
 import { EASE_OUT } from "@/lib/motion";
 import {
@@ -244,6 +245,11 @@ export function FatigueScanDialog({
         setPostureResult(posture.valid ? posture : null);
         setResultScore(summary.score);
         setFatigue(date, summary.score, currentClockWib());
+        trackActivity({
+          event: "action.fatigue_scan",
+          route: "/hari-ini",
+          method: "sensor",
+        });
         setStage("result");
         onCompleted?.();
       }
@@ -367,6 +373,11 @@ export function FatigueScanDialog({
   const handleSaveManual = (e: React.FormEvent) => {
     e.preventDefault();
     setFatigue(date, manualScore, currentClockWib());
+    trackActivity({
+      event: "action.fatigue_scan",
+      route: "/hari-ini",
+      method: "manual",
+    });
     setResultScore(manualScore);
     setPostureResult(null);
     showToast(`Tingkat lelah ${manualScore} tersimpan.`);

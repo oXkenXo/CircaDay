@@ -24,6 +24,7 @@ import { Button } from "@/components/ui/Button";
 import { Sheet } from "@/components/ui/Sheet";
 import { ThemeToggleButton } from "@/components/ui/ThemeToggleButton";
 import { ToastHost } from "@/components/ui/Toast";
+import { normalizeActivityRoute, trackActivity } from "@/lib/activityLog";
 import { generateDemoSeed } from "@/lib/demo/seed";
 import { todayIsoWib } from "@/lib/format";
 import { SPRING_SNAP } from "@/lib/motion";
@@ -86,6 +87,16 @@ export function AppShell({ children }: { children: ReactNode }) {
   const isLandingPage = pathname === "/";
   const isAuthPage = pathname === "/auth";
   const isAdminPage = pathname.startsWith("/admin");
+
+  const lastTrackedPathRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!pathname || pathname === lastTrackedPathRef.current) return;
+    lastTrackedPathRef.current = pathname;
+    trackActivity({
+      event: "nav.page_view",
+      route: normalizeActivityRoute(pathname),
+    });
+  }, [pathname]);
 
   useEffect(() => {
     void fetchPublicCms();
@@ -211,6 +222,11 @@ export function AppShell({ children }: { children: ReactNode }) {
     replaceAllTasks(seed.tasks);
     setDemoMode(true);
     setDemoConfirmOpen(false);
+    trackActivity({
+      event: "action.demo_seed",
+      route: normalizeActivityRoute(pathname),
+      method: "demo",
+    });
     showToast("7 hari data contoh sudah diisi.");
     if (pathname !== "/hari-ini") router.push("/hari-ini");
   };
@@ -226,6 +242,10 @@ export function AppShell({ children }: { children: ReactNode }) {
   const performSignOut = async () => {
     setAccountOpen(false);
     setSignOutConfirmOpen(false);
+    trackActivity({
+      event: "auth.logout",
+      route: normalizeActivityRoute(pathname),
+    });
     const wasSynced = syncStatus === "synced";
     try {
       const supabase = createClient();

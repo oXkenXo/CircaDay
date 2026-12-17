@@ -29,6 +29,7 @@ import { Panel } from "@/components/ui/Panel";
 import { RollingNumber } from "@/components/ui/RollingNumber";
 import { Sheet } from "@/components/ui/Sheet";
 import { Stage } from "@/components/ui/Stage";
+import { trackActivity } from "@/lib/activityLog";
 import type { CmsRecoveryProtocol } from "@/lib/cms/fallback";
 import { zoneOf } from "@/lib/engine/engine";
 import { currentClockWib, formatHour, ZONE_LABEL } from "@/lib/format";
@@ -370,6 +371,12 @@ export function RecoveryClient() {
       setCompletedAtClock(clock);
       setClockTick((t) => t + 1);
       setPhase("done");
+      trackActivity({
+        event: "action.recovery_complete",
+        route: "/recovery",
+        method: isManual ? "manual" : "sensor",
+        code: protocol.id.replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 32) || undefined,
+      });
       const completion = formatRecoveryCompletion(
         bonusResult,
         protocol.title,
@@ -421,6 +428,12 @@ export function RecoveryClient() {
       poseColorsRef.current = readPoseOverlayColors();
       setHideVideo(false);
       setEnergyBeforeSession(Math.round(simResult.energyAtBed));
+      trackActivity({
+        event: "action.recovery_start",
+        route: "/recovery",
+        method: effectiveManual ? "manual" : "sensor",
+        code: protocol.id.replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 32) || undefined,
+      });
 
       if (!effectiveManual) {
         setPhase("loading");

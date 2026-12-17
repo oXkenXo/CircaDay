@@ -5,8 +5,20 @@ Format: tanggal · keputusan · alasan · dampak.
 
 ---
 
+### 2026-12-17 · Log login & aktivitas pengguna/juri khusus developer (`role === "admin"` saja)
+- **Keputusan**:
+  1. Menambah `POST /api/logs/activity` (`src/lib/schemas/activity.ts`, `src/lib/activityLog.ts`) yang mencatat login, login gagal, daftar, keluar, perpindahan halaman (`nav.page_view`), dan aksi utama (onboarding, check-in, kopi, what-if, skenario, scan wajah, cek bising, pemulihan, AI, ekspor CSV, sync) ke `system_logs` (`category: "audit"`). Skema Zod hanya menerima enum terstruktur (tanpa teks bebas/PII); `actor_id` dan `role` selalu dibaca dari sesi server (`getSessionUser()`).
+  2. Membatasi akses log aktivitas secara ketat hanya untuk `role === "admin"` (developer):
+     - Endpoint baru `GET /api/admin/activity` memakai `requireRole(req, ["admin"])` (`demo_admin` / juri ditolak `403 FORBIDDEN`), menggabungkan `actor_id` dengan `profiles` (email/peran) dan ringkasan 24 jam.
+     - `GET /api/admin/logs` kini memaksa `category = "ai"` untuk `demo_admin` dan menolak permintaan `category=audit`/`error` dengan `403`, sehingga juri tetap hanya melihat Log AI (FR-39) dan tidak pernah melihat log aktivitas/login rahasia.
+     - Tab **Aktivitas** di `/admin` (`AdminClient.tsx`) hanya dirender saat `user.role === "admin"` (tidak muncul untuk `demo_admin`).
+- **Alasan**: Pemilik proyek ingin memantau uji coba / *blind test* juri dan aktivitas login secara terpisah tanpa bisa dilihat maupun diubah oleh akun juri (`demo_admin`), sambil tetap mematuhi privasi `system_logs` (tanpa teks bebas/PII) dan mempertahankan FR-04.
+- **Dampak**: Akun juri (`demo@circaday.com`, `demo_admin`) tetap read-only untuk CMS/Konstanta/Log AI/Pengguna (email disamarkan) tanpa tab **Aktivitas**; hanya akun developer (`admin@circaday.com`, `admin`) yang bisa mengakses tab & API **Aktivitas**.
+
+---
+
 ### 2026-12-17 · Dukungan otomatis Vertex AI Express Mode (`AQ.`) di `callGemini`
-- **Keputusan**: `src/lib/ai/gemini.ts` otomatis meneruskan `{ vertexai: true }` ke `new GoogleGenAI(...)` bila `GEMINI_API_KEY` berawalan `"AQ."`, sementara key standar AI Studio (`AIza...`) tetap berjalan seperti biasa. Model hemat yang direkomendasikan di env: `GEMINI_MODEL=gemini-2.5-flash-lite`.
+- **Keputusan**: `src/lib/ai/gemini.ts` otomatis meneruskan `{ vertexai: true }` ke `new GoogleGenAI(...)` bila `GEMINI_API_KEY` berawalan `"AQ."`, sementara key standar AI Studio (`AIza...`) tetap berjalan seperti biasa. Model hemat yang dipakai di env: `GEMINI_MODEL=gemini-3.5-flash-lite`.
 - **Alasan**: Key `AQ.` adalah Vertex AI Express Mode API key; tanpa `vertexai: true`, SDK `@google/genai` mengirimnya ke endpoint AI Studio sehingga gagal dan jatuh ke fallback lokal.
 - **Dampak**: Perubahan 4 baris di `src/lib/ai/gemini.ts`, tanpa mengubah kontrak API maupun skema respons; kompatibel mundur dengan key `AIza...`.
 
