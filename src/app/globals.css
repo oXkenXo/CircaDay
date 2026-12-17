@@ -9,35 +9,35 @@
 :root {
   color-scheme: light;
 
-  /* Permukaan terang (DESIGN 2.1) */
-  --bg: #F3F7F5;
-  --band: #E7F0EC;
+  /* Permukaan terang (DESIGN 2.1 — dipoles agar hirarki kanvas vs panel tegas & tenang) */
+  --bg: #EBF1EE;
+  --band: #DFEAE4;
   --surface: #FFFFFF;
-  --border: #C9D7D1;
-  --ink: #1F2E29;
-  --ink-2: #4A5F58;
+  --border: #C3D3CB;
+  --ink: #16231F;
+  --ink-2: #445952;
   --on-ink: #FFFFFF;
   --accent: #D9363E;
   --accent-text: #9E1B24;
-  --positive-text: #226B4D;
-  --focus: #1F2E29;
+  --positive-text: #1E6346;
+  --focus: #16231F;
 
   /* Ramp zona terang — permukaan putih, mini baterai, isi tokoh (DESIGN 2.3 + merah pekat) */
   --cell-segar: #3E9A74;
   --cell-cukup: #7CC0A0;
   --cell-lelah: #C4E3D3;
   --cell-habis: #DF4A52;
-  --cell-tidur: #E3EAF3;
+  --cell-tidur: #DCE5F0;
 
   /* Permukaan panggung gelap (DESIGN 2.2) */
-  --stage: #18231F;
-  --stage-well: #111916;
-  --stage-line: #34453E;
+  --stage: #15201C;
+  --stage-well: #0E1613;
+  --stage-line: #2E4039;
   --on-stage: #EEF4F1;
   --on-stage-2: #A9BAB3;
   --focus-stage: #EEF4F1;
   --sheen: rgba(255, 255, 255, 0.22);
-  --stage-edge: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --stage-edge: inset 0 1px 0 rgba(255, 255, 255, 0.07);
 
   /* Ramp zona panggung — terang = bertenaga, Kehabisan = accent (DESIGN 2.3) */
   --stage-segar: #5CCB98;
@@ -45,10 +45,11 @@
   --stage-lelah: #2B5546;
   --stage-tidur: #1F2B33;
 
-  /* L4 Mengambang (DESIGN 4.4 & 11) */
-  --scrim: rgba(31, 46, 41, 0.48);
-  --shadow-float: 0 1px 2px rgba(31, 46, 41, 0.08), 0 8px 24px rgba(31, 46, 41, 0.12);
-  --shadow-control: 0 1px 2px rgba(31, 46, 41, 0.10);
+  /* L4 Mengambang & kedalaman panel tema siang (DESIGN 4.4 & 11) */
+  --scrim: rgba(22, 35, 31, 0.46);
+  --shadow-panel: 0 1px 2px rgba(22, 35, 31, 0.05), 0 4px 12px rgba(22, 35, 31, 0.035);
+  --shadow-float: 0 1px 2px rgba(22, 35, 31, 0.08), 0 8px 24px rgba(22, 35, 31, 0.12);
+  --shadow-control: 0 1px 2px rgba(22, 35, 31, 0.10);
 
   /* Token radius tegas — DESIGN.md 4.2 (revisi 14 Des) */
   --radius-container: 4px;
@@ -104,6 +105,7 @@
   --stage-tidur: #1F2B33;
 
   --scrim: rgba(10, 14, 15, 0.6);
+  --shadow-panel: none;
   --shadow-float: 0 1px 2px rgba(10, 17, 14, 0.34), 0 8px 24px rgba(10, 17, 14, 0.48);
   --shadow-control: 0 1px 2px rgba(10, 17, 14, 0.36);
 }

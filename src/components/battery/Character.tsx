@@ -1099,14 +1099,14 @@ export function Character({
               fill={onStage ? "var(--on-stage-2)" : "var(--ink)"}
             />
 
-            {/* Badan baterai (permukaan terang/gelap mengikuti tema agar wajah selalu tajam) */}
+            {/* Badan baterai: di panggung gelap selalu pakai stage-well agar menyatu di tema Siang & Malam */}
             <rect
               x="6"
               y="12"
               width="80"
               height="112"
               rx="16"
-              fill="var(--surface)"
+              fill={onStage ? "var(--stage-well)" : "var(--surface)"}
               stroke={onStage ? "var(--on-stage-2)" : "var(--ink)"}
               strokeWidth={strokeW}
             />
@@ -1153,7 +1153,7 @@ export function Character({
               className="pointer-events-none absolute inset-0 block"
             >
               <g
-                stroke="var(--ink)"
+                stroke={onStage ? "var(--on-stage)" : "var(--ink)"}
                 strokeWidth={2.5}
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -1167,7 +1167,7 @@ export function Character({
                         cx="34"
                         cy="55"
                         r={dotRadius}
-                        fill="var(--ink)"
+                        fill={onStage ? "var(--on-stage)" : "var(--ink)"}
                         stroke="none"
                         animate={{ scaleY: isBlinking ? 0.12 : 1 }}
                         transition={{ duration: 0.07 }}
@@ -1178,7 +1178,7 @@ export function Character({
                         cx="58"
                         cy="55"
                         r={dotRadius}
-                        fill="var(--ink)"
+                        fill={onStage ? "var(--on-stage)" : "var(--ink)"}
                         stroke="none"
                         animate={{ scaleY: isBlinking ? 0.12 : 1 }}
                         transition={{ duration: 0.07 }}

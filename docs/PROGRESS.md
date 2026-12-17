@@ -116,6 +116,14 @@ Diperbarui di akhir setiap sesi kerja (manusia atau AI). Urutan: status ringkas 
 
 ## Log harian
 
+### 2026-12-17 (H4) — Perbaikan Visual Tema Siang (Light Mode) (Antigravity / Gemini)
+- **Dikerjakan**:
+  - Memperbaiki Betra (`Character.tsx` saat `onStage`) agar selalu memakai permukaan `stage-well` dan garis/wajah `on-stage` di tema Siang (tidak lagi tampil seperti stiker putih menyilaukan di atas panggung gelap).
+  - Memperbaiki semua pil penanda garis waktu (`BatteryTimeline.tsx` saat `onStage`: kopi, tidur siang, HP off, tidur, serta tooltip penanda) agar memakai token panggung (`bg-stage-well`, `text-on-stage`, `border-stage-line`) di kedua tema.
+  - Mempertegas hirarki permukaan tema Siang di `globals.css` (`--bg: #EBF1EE`, `--band: #DFEAE4`, `--border: #C3D3CB`, `--ink: #16231F`, `--ink-2: #445952`, `--stage: #15201C`, `--shadow-panel`) + `Panel.tsx` + `ValueToken.tsx` (chip latar `band` lembut agar token interaktif jelas), serta merapatkan jarak angka `4%` dan label `Kehabisan` di `LandingHero.tsx`.
+- **Verifikasi**: `tsc` 0, `lint` 0, `vitest` 25/25 `components.test.tsx`, `next build` 27/27 rute; perbandingan screenshot tema Siang sebelum/sesudah (`docs/epics/EPIC/light-audit/`).
+- **Next step**: Push ke `origin/fe/auto-malam` agar Vercel langsung memperbarui preview produksi.
+
 ### 2026-12-17 (H4) — Log Login & Aktivitas Khusus Developer (`admin` only) + Dukungan Key Gemini `AQ.` (Antigravity / Gemini)
 - **Dikerjakan**:
   - Menambah `src/lib/schemas/activity.ts`, `src/lib/activityLog.ts`, `POST /api/logs/activity`, dan `GET /api/admin/activity` (`requireRole(["admin"])` saja — `demo_admin`/juri ditolak `403`).

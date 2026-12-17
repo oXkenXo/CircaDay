@@ -28,8 +28,8 @@ export function ValueToken({
   const stateCls = selected
     ? "bg-ink text-on-ink no-underline"
     : unfilled
-      ? "text-ink-2 underline decoration-[1.5px] decoration-dotted underline-offset-[4px] hover:bg-band hover:text-ink hover:decoration-solid"
-      : "text-ink underline decoration-[1.5px] decoration-dashed underline-offset-[4px] hover:bg-band hover:decoration-solid";
+      ? "bg-band/55 text-ink-2 underline decoration-[1.5px] decoration-dotted underline-offset-[4px] hover:bg-band hover:text-ink hover:decoration-solid"
+      : "bg-band/70 text-ink underline decoration-[1.5px] decoration-dashed decoration-ink/45 underline-offset-[4px] hover:bg-band hover:decoration-solid hover:decoration-ink";
   return (
     <button
       ref={ref}

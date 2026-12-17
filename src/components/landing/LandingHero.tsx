@@ -74,7 +74,7 @@ function HeroStage({
                     : `Energimu saat tidur ${bedLabel}`}
               </p>
 
-              <div className="flex items-baseline gap-3 flex-wrap">
+              <div className="flex items-baseline gap-1.5 sm:gap-2 flex-wrap">
                 <span
                   className={`text-stage-num ${
                     isCritical ? "text-accent" : "text-on-stage"
@@ -84,6 +84,7 @@ function HeroStage({
                     value={String(Math.round(activeResult.energyAtBed))}
                     unit="%"
                     zoneKey={bedZone}
+                    className="[&>span:last-child]:-mr-[0.68em]"
                   />
                 </span>
                 <span className="text-[18px] sm:text-[19px] font-medium leading-none text-on-stage">

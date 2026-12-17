@@ -56,7 +56,7 @@ export function Panel({
     <section
       id={id}
       aria-labelledby={title ? headingId : undefined}
-      className={`relative bg-surface border border-border rounded-[4px] p-4 sm:p-6 ${className}`.trim()}
+      className={`relative bg-surface border border-border rounded-[4px] shadow-[var(--shadow-panel)] p-4 sm:p-6 ${className}`.trim()}
     >
       <div className="relative z-10 flex flex-col flex-1 h-full">
         {title ? (

@@ -522,6 +522,10 @@ export function BatteryTimeline({
   const labelTextCls = onStage ? "text-on-stage-2" : "text-ink-2";
   const connectorRestCls = onStage ? "border-on-stage-2/70" : "border-ink-2";
   const connectorDragCls = onStage ? "border-on-stage" : "border-ink";
+  const pillSurfaceCls = onStage
+    ? "bg-stage-well text-on-stage border-stage-line hover:border-on-stage-2"
+    : "bg-surface text-ink border-border hover:border-ink-2";
+  const pillGripCls = onStage ? "text-on-stage-2" : "text-ink-2";
 
   const tipMessage = useMemo(() => {
     if (openTaskTip) return openTaskTip;
@@ -744,7 +748,7 @@ export function BatteryTimeline({
                     }
                   }}
                   style={interactiveCoffee ? { touchAction: "none" } : undefined}
-                  className={`hit-abs absolute top-0 left-0 -translate-x-1/2 h-9 px-3 rounded-full bg-surface text-ink border border-border inline-flex items-center gap-1.5 text-[14px] font-medium tabular whitespace-nowrap ${
+                  className={`hit-abs absolute top-0 left-0 -translate-x-1/2 h-9 px-3 rounded-full border inline-flex items-center gap-1.5 text-[14px] font-medium tabular whitespace-nowrap transition-colors ${pillSurfaceCls} ${
                     interactiveCoffee
                       ? activeDrag === "coffee"
                         ? "cursor-grabbing shadow-float z-20"
@@ -754,7 +758,7 @@ export function BatteryTimeline({
                 >
                   {interactiveCoffee && whatIfActive ? (
                     <span
-                      className="inline-flex text-ink-2 -ml-1"
+                      className={`inline-flex ${pillGripCls} -ml-1`}
                       aria-hidden="true"
                     >
                       <GripVertical
@@ -827,10 +831,18 @@ export function BatteryTimeline({
                       ? SPRING_SNAP
                       : SPRING_BOUNCY
                   }
-                  className={`absolute top-0 left-0 -translate-x-1/2 inline-flex items-center h-9 rounded-full bg-surface text-ink border ${
+                  className={`absolute top-0 left-0 -translate-x-1/2 inline-flex items-center h-9 rounded-full border ${
+                    onStage
+                      ? "bg-stage-well text-on-stage"
+                      : "bg-surface text-ink"
+                  } ${
                     napMinutes > 0
-                      ? "border-border"
-                      : "border-dashed border-ink-2"
+                      ? onStage
+                        ? "border-stage-line"
+                        : "border-border"
+                      : onStage
+                        ? "border-dashed border-on-stage-2"
+                        : "border-dashed border-ink-2"
                   } ${
                     activeDrag === "nap-move" || activeDrag === "nap-resize"
                       ? "shadow-float z-20"
@@ -990,7 +1002,7 @@ export function BatteryTimeline({
                 style={
                   interactiveScreenOff ? { touchAction: "none" } : undefined
                 }
-                className={`hit-abs absolute top-0 left-0 -translate-x-1/2 h-9 px-3 rounded-full bg-surface text-ink border border-border inline-flex items-center gap-1.5 text-[14px] font-medium tabular whitespace-nowrap ${
+                className={`hit-abs absolute top-0 left-0 -translate-x-1/2 h-9 px-3 rounded-full border inline-flex items-center gap-1.5 text-[14px] font-medium tabular whitespace-nowrap transition-colors ${pillSurfaceCls} ${
                   interactiveScreenOff
                     ? activeDrag === "screenOff"
                       ? "cursor-grabbing shadow-float z-20"
@@ -1000,7 +1012,7 @@ export function BatteryTimeline({
               >
                 {interactiveScreenOff && whatIfActive ? (
                   <span
-                    className="inline-flex text-ink-2 -ml-1"
+                    className={`inline-flex ${pillGripCls} -ml-1`}
                     aria-hidden="true"
                   >
                     <GripVertical
@@ -1115,7 +1127,7 @@ export function BatteryTimeline({
                 style={
                   interactiveScreenOff ? { touchAction: "none" } : undefined
                 }
-                className={`hit-abs absolute top-0 left-0 -translate-x-1/2 h-9 px-3 rounded-full bg-surface text-ink border border-border inline-flex items-center gap-1.5 text-[14px] font-medium tabular whitespace-nowrap ${
+                className={`hit-abs absolute top-0 left-0 -translate-x-1/2 h-9 px-3 rounded-full border inline-flex items-center gap-1.5 text-[14px] font-medium tabular whitespace-nowrap transition-colors ${pillSurfaceCls} ${
                   interactiveScreenOff
                     ? activeDrag === "screenOff"
                       ? "cursor-grabbing shadow-float z-20"
@@ -1125,7 +1137,7 @@ export function BatteryTimeline({
               >
                 {interactiveScreenOff && whatIfActive ? (
                   <span
-                    className="inline-flex text-ink-2 -ml-1"
+                    className={`inline-flex ${pillGripCls} -ml-1`}
                     aria-hidden="true"
                   >
                     <GripVertical
@@ -1173,7 +1185,7 @@ export function BatteryTimeline({
                 onKeyDown={(e) => {
                   if (e.key === "Escape") setOpenTip(null);
                 }}
-                className="hit-abs btn-press absolute top-0 left-0 -translate-x-1/2 h-9 px-3 rounded-full bg-surface text-ink border border-border inline-flex items-center gap-1.5 text-[14px] font-medium tabular cursor-pointer whitespace-nowrap z-10"
+                className={`hit-abs btn-press absolute top-0 left-0 -translate-x-1/2 h-9 px-3 rounded-full border inline-flex items-center gap-1.5 text-[14px] font-medium tabular cursor-pointer whitespace-nowrap z-10 transition-colors ${pillSurfaceCls}`}
               >
                 <span
                   aria-hidden="true"
@@ -1207,7 +1219,13 @@ export function BatteryTimeline({
             }
             className="overflow-hidden"
           >
-            <div className="rounded-[4px] bg-surface text-ink border border-border shadow-float px-4 py-2.5 text-[14px] flex items-center justify-between gap-3">
+            <div
+              className={`rounded-[4px] border shadow-float px-4 py-2.5 text-[14px] flex items-center justify-between gap-3 ${
+                onStage
+                  ? "bg-stage-well text-on-stage border-stage-line"
+                  : "bg-surface text-ink border-border"
+              }`}
+            >
               <span>{tipMessage}</span>
               <button
                 type="button"
