@@ -572,6 +572,42 @@ describe("Komponen UI: Penanda Sekarang/Tidur, kurung zona merah, & CompactInstr
     expect(screen.queryByText("zona merah")).toBeNull();
   });
 
+  it("Battery24 stage-full menjepit label Sekarang (07.00) dan Tidur (02.00) tetap di dalam lebar baterai", () => {
+    const lateSim = simulate({
+      ...DEFAULT_SCENARIOS[0].payload,
+      wakeHour: 7,
+      bedTime: 2,
+      screenOffTime: 1.5,
+    });
+
+    const { container } = render(
+      <Battery24
+        result={lateSim}
+        bedTime={2}
+        screenOffTime={1.5}
+        currentClock={7.0}
+        variant="stage-full"
+      />,
+    );
+
+    const nowLabel = container.querySelector('[data-marker-label="now"]') as HTMLElement;
+    const nowStem = container.querySelector('[data-marker-stem="now"]') as HTMLElement;
+    const bedLabel = container.querySelector('[data-marker-label="bed"]') as HTMLElement;
+    const bedStem = container.querySelector('[data-marker-stem="bed"]') as HTMLElement;
+
+    expect(nowLabel).toBeTruthy();
+    expect(nowStem).toBeTruthy();
+    expect(bedLabel).toBeTruthy();
+    expect(bedStem).toBeTruthy();
+
+    // Garis penunjuk tetap tepat di pusat sel 0 (2.08%) dan sel 19 (81.25%),
+    // sedangkan label tepi kiri digeser mendekati rata kiri (translateX dekat 0%, bukan -50%)
+    expect(nowStem.style.left).toContain("2.08");
+    expect(nowLabel.style.transform).toContain("translateX(-4.34%)");
+    expect(bedStem.style.left).toContain("81.25");
+    expect(bedLabel.style.transform).toContain("translateX(-60.94%)");
+  });
+
   it("CompactInstrumentBar menampilkan label Sekarang dan Saat tidur beserta aria-label berwaktu", () => {
     const begadangSim = simulate(DEFAULT_SCENARIOS[0].payload);
 

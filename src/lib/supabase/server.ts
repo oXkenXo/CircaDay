@@ -24,7 +24,7 @@ export async function createClient() {
             });
           } catch {
             // Dipanggil dari Server Component yang tidak bisa menulis cookie;
-            // refresh sesi ditangani oleh middleware.
+            // refresh sesi ditangani oleh proxy.
           }
         },
       },

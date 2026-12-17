@@ -35,6 +35,40 @@ function computeChargeDelays(
   return { delays, hasImproved: order > 0 };
 }
 
+/**
+ * Hitung pergeseran horizontal (`translateX` dalam %) untuk teks penunjuk di atas baterai
+ * agar label selalu tetap di dalam lebar baterai `[0%, 100%]` pada semua ukuran layar (termasuk 375px),
+ * sementara garis penunjuknya tetap tepat di jam sebenarnya dan bergerak mulus tanpa lompatan.
+ */
+function markerLabelShiftPct(
+  pct: number,
+  edgeSpanPct: number,
+  siblingSide: "left" | "right" | null = null,
+): number {
+  const clampedPct = Math.max(0, Math.min(100, pct));
+  let baseShift = -50;
+  if (clampedPct < edgeSpanPct) {
+    baseShift = -50 * (clampedPct / edgeSpanPct);
+  } else if (clampedPct > 100 - edgeSpanPct) {
+    baseShift = -100 + 50 * ((100 - clampedPct) / edgeSpanPct);
+  }
+
+  const minSafeShift = Math.max(-100, -50 * (clampedPct / edgeSpanPct));
+  const maxSafeShift = Math.min(0, -100 + 50 * ((100 - clampedPct) / edgeSpanPct));
+
+  let desired = baseShift;
+  if (siblingSide === "right") {
+    desired = baseShift - 32;
+  } else if (siblingSide === "left") {
+    desired = baseShift + 32;
+  }
+
+  if (minSafeShift > maxSafeShift) {
+    return -clampedPct;
+  }
+  return Math.max(minSafeShift, Math.min(maxSafeShift, desired));
+}
+
 const ZONE_RANK: Record<Zone, number> = {
   Kritis: 0,
   Rendah: 1,
@@ -614,122 +648,156 @@ export function Battery24({
           showNowMarker || showBedMarker ? "pt-10" : "pt-1"
         } overflow-visible`}
       >
-        {/* ④ Penunjuk atas "Sekarang" & "Tidur": sejajar presisi dengan 24 sel (mr-2.5 menyisihkan tutup kutub) */}
+        {/* ④ Penunjuk atas "Sekarang" & "Tidur": garis tepat di sumbu jam, teks dijepit di dalam lebar baterai */}
         {showNowMarker || showBedMarker ? (
           <div
             aria-hidden="true"
             className="pointer-events-none absolute top-0 left-0 right-2.5 h-10 z-20"
           >
-            {markersSameCell ? (
-              <div
-                style={{
-                  left: `${((currentIdx + 0.5) / 24) * 100}%`,
-                }}
-                className="absolute bottom-0 -translate-x-1/2 flex flex-col items-center"
-              >
-                <span
-                  className={`text-[14px] font-medium leading-none whitespace-nowrap tabular mb-1 ${
-                    currentIdx <= 1
-                      ? "translate-x-[34%]"
-                      : currentIdx >= 21
-                        ? "-translate-x-[34%]"
-                        : ""
-                  } ${isStage ? "text-on-stage" : "text-ink"}`}
-                >
-                  Sekarang · Tidur {formatHour(bedTime)}
-                </span>
-                <svg
-                  width="8"
-                  height="6"
-                  viewBox="0 0 8 6"
-                  aria-hidden="true"
-                  className="shrink-0"
-                >
-                  <polygon
-                    points="0,0 8,0 4,6"
-                    fill={isStage ? "var(--on-stage)" : "var(--ink)"}
-                  />
-                </svg>
-                <span
-                  className={`w-[2px] h-3 ${isStage ? "bg-on-stage" : "bg-ink"}`}
-                />
-              </div>
-            ) : (
-              <>
-                {showNowMarker ? (
-                  <div
-                    style={{
-                      left: `${((currentIdx + 0.5) / 24) * 100}%`,
-                    }}
-                    className="absolute bottom-0 -translate-x-1/2 flex flex-col items-center"
-                  >
-                    <span
-                      className={`text-[14px] font-medium leading-none whitespace-nowrap tabular mb-1 ${
-                        markersVeryClose
-                          ? currentIdx < bedIdx
-                            ? "-translate-x-[32%]"
-                            : "translate-x-[32%]"
-                          : currentIdx <= 1
-                            ? "translate-x-[28%]"
-                            : currentIdx >= 21
-                              ? "-translate-x-[28%]"
-                              : ""
-                      } ${isStage ? "text-on-stage-2" : "text-ink"}`}
-                    >
-                      {markersClose
-                        ? "Sekarang"
-                        : `Sekarang ${currentClock !== null ? formatHour(currentClock) : ""}`}
-                    </span>
-                    <svg
-                      width="8"
-                      height="6"
-                      viewBox="0 0 8 6"
-                      aria-hidden="true"
-                      className="shrink-0"
-                    >
-                      <polygon
-                        points="0,0 8,0 4,6"
-                        fill={isStage ? "var(--on-stage)" : "var(--ink)"}
-                      />
-                    </svg>
-                    <span
-                      className={`w-[2px] h-3 ${isStage ? "bg-on-stage" : "bg-ink"}`}
-                    />
-                  </div>
-                ) : null}
+            {(() => {
+              const markerMotionCls =
+                reduced || effectiveDragging
+                  ? ""
+                  : "transition-[left,transform] duration-[var(--dur-base)] ease-[var(--ease-out)]";
+              const nowPct = showNowMarker ? ((currentIdx + 0.5) / 24) * 100 : 0;
+              const bedPct = showBedMarker ? ((bedIdx + 0.5) / 24) * 100 : 0;
 
-                {showBedMarker ? (
-                  <div
-                    style={{
-                      left: `${((bedIdx + 0.5) / 24) * 100}%`,
-                    }}
-                    className="absolute bottom-0 -translate-x-1/2 flex flex-col items-center"
-                  >
+              if (markersSameCell) {
+                const sameShift = markerLabelShiftPct(nowPct, 32);
+                return (
+                  <>
                     <span
-                      className={`text-[14px] font-medium leading-none whitespace-nowrap tabular mb-1 ${
-                        markersVeryClose
-                          ? bedIdx < currentIdx
-                            ? "-translate-x-[32%]"
-                            : "translate-x-[32%]"
-                          : bedIdx <= 1
-                            ? "translate-x-[28%]"
-                            : bedIdx >= 21
-                              ? "-translate-x-[32%]"
-                              : ""
-                      } ${isStage ? "text-on-stage-2" : "text-ink-2"}`}
+                      data-marker-label="now-bed"
+                      style={{
+                        left: `${nowPct}%`,
+                        transform: `translateX(${sameShift.toFixed(2)}%)`,
+                      }}
+                      className={`absolute bottom-[22px] text-[14px] font-medium leading-none whitespace-nowrap tabular ${markerMotionCls} ${
+                        isStage ? "text-on-stage" : "text-ink"
+                      }`}
                     >
-                      <span className="sm:hidden">Tidur</span>
-                      <span className="hidden sm:inline">
-                        {markersClose ? "Tidur" : `Tidur ${formatHour(bedTime)}`}
-                      </span>
+                      Sekarang · Tidur {formatHour(bedTime)}
                     </span>
-                    <span
-                      className={`w-[1.5px] h-4 ${isStage ? "bg-on-stage-2" : "bg-ink-2"}`}
-                    />
-                  </div>
-                ) : null}
-              </>
-            )}
+                    <div
+                      style={{ left: `${nowPct}%` }}
+                      className={`absolute bottom-0 -translate-x-1/2 flex flex-col items-center ${markerMotionCls}`}
+                    >
+                      <svg
+                        width="8"
+                        height="6"
+                        viewBox="0 0 8 6"
+                        aria-hidden="true"
+                        className="shrink-0"
+                      >
+                        <polygon
+                          points="0,0 8,0 4,6"
+                          fill={isStage ? "var(--on-stage)" : "var(--ink)"}
+                        />
+                      </svg>
+                      <span
+                        className={`w-[2px] h-3 ${isStage ? "bg-on-stage" : "bg-ink"}`}
+                      />
+                    </div>
+                  </>
+                );
+              }
+
+              const nowShift = showNowMarker
+                ? markerLabelShiftPct(
+                    nowPct,
+                    24,
+                    markersVeryClose
+                      ? currentIdx < bedIdx
+                        ? "right"
+                        : "left"
+                      : null,
+                  )
+                : -50;
+              const bedShift = showBedMarker
+                ? markerLabelShiftPct(
+                    bedPct,
+                    24,
+                    markersVeryClose
+                      ? bedIdx < currentIdx
+                        ? "right"
+                        : "left"
+                      : null,
+                  )
+                : -50;
+
+              return (
+                <>
+                  {showNowMarker ? (
+                    <>
+                      <span
+                        data-marker-label="now"
+                        style={{
+                          left: `${nowPct}%`,
+                          transform: `translateX(${nowShift.toFixed(2)}%)`,
+                        }}
+                        className={`absolute bottom-[22px] text-[14px] font-medium leading-none whitespace-nowrap tabular ${markerMotionCls} ${
+                          isStage ? "text-on-stage-2" : "text-ink"
+                        }`}
+                      >
+                        {markersClose
+                          ? "Sekarang"
+                          : `Sekarang ${currentClock !== null ? formatHour(currentClock) : ""}`}
+                      </span>
+                      <div
+                        data-marker-stem="now"
+                        style={{ left: `${nowPct}%` }}
+                        className={`absolute bottom-0 -translate-x-1/2 flex flex-col items-center ${markerMotionCls}`}
+                      >
+                        <svg
+                          width="8"
+                          height="6"
+                          viewBox="0 0 8 6"
+                          aria-hidden="true"
+                          className="shrink-0"
+                        >
+                          <polygon
+                            points="0,0 8,0 4,6"
+                            fill={isStage ? "var(--on-stage)" : "var(--ink)"}
+                          />
+                        </svg>
+                        <span
+                          className={`w-[2px] h-3 ${isStage ? "bg-on-stage" : "bg-ink"}`}
+                        />
+                      </div>
+                    </>
+                  ) : null}
+
+                  {showBedMarker ? (
+                    <>
+                      <span
+                        data-marker-label="bed"
+                        style={{
+                          left: `${bedPct}%`,
+                          transform: `translateX(${bedShift.toFixed(2)}%)`,
+                        }}
+                        className={`absolute bottom-[20px] text-[14px] font-medium leading-none whitespace-nowrap tabular ${markerMotionCls} ${
+                          isStage ? "text-on-stage-2" : "text-ink-2"
+                        }`}
+                      >
+                        <span className="sm:hidden">Tidur</span>
+                        <span className="hidden sm:inline">
+                          {markersClose ? "Tidur" : `Tidur ${formatHour(bedTime)}`}
+                        </span>
+                      </span>
+                      <div
+                        data-marker-stem="bed"
+                        style={{ left: `${bedPct}%` }}
+                        className={`absolute bottom-0 -translate-x-1/2 flex flex-col items-center ${markerMotionCls}`}
+                      >
+                        <span
+                          className={`w-[1.5px] h-4 ${isStage ? "bg-on-stage-2" : "bg-ink-2"}`}
+                        />
+                      </div>
+                    </>
+                  ) : null}
+                </>
+              );
+            })()}
           </div>
         ) : null}
 

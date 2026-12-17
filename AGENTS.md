@@ -12,7 +12,7 @@ Tenggat: 18 Des 2026 20.00 WIB (code freeze 18 Des 12.00 WIB).
 1. `docs/PROGRESS.md` — status FR, apa yang sudah/belum, next step. **Ini memori utama proyek.**
 2. `docs/DECISIONS.md` — keputusan teknis yang sudah diambil; jangan diubah tanpa alasan.
 3. `README.md` — PRD v2.1 lengkap. Baca bagian yang relevan dengan FR yang dikerjakan.
-4. `BACKEND.md` — wajib jika menyentuh Supabase, `src/app/api/**`, `src/lib/server/**`, `src/lib/ai/**`, `middleware.ts`.
+4. `BACKEND.md` — wajib jika menyentuh Supabase, `src/app/api/**`, `src/lib/server/**`, `src/lib/ai/**`, `proxy.ts`.
 5. `DESIGN.md` + `FRONTEND.md` — wajib jika menyentuh tampilan: `src/app/**` (selain `api`), `src/components/**`, `globals.css`, store, sensor di klien.
 
 Urutan otoritas: README (PRD) > BACKEND.md / DESIGN.md / FRONTEND.md > skill desain > kode yang ada.

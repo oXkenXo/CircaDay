@@ -15,7 +15,7 @@ vi.mock("@supabase/ssr", () => ({
   })),
 }));
 
-import { middleware } from "./middleware";
+import { proxy } from "./proxy";
 
 function mockRole(role: string | null) {
   mockFrom.mockReturnValue({
@@ -30,7 +30,7 @@ function mockRole(role: string | null) {
   });
 }
 
-describe("middleware.ts RBAC proteksi /admin (FR-03)", () => {
+describe("proxy.ts RBAC proteksi /admin (FR-03)", () => {
   beforeEach(() => {
     process.env.NEXT_PUBLIC_SUPABASE_URL = "https://example.supabase.co";
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = "anon-key";
@@ -41,7 +41,7 @@ describe("middleware.ts RBAC proteksi /admin (FR-03)", () => {
   it("mengizinkan rute publik (/) tanpa login jika belum ada cookie cd_seen", async () => {
     mockGetUser.mockResolvedValue({ data: { user: null }, error: null });
     const req = new NextRequest("http://localhost:3000/");
-    const res = await middleware(req);
+    const res = await proxy(req);
     expect(res.status).toBe(200);
     expect(res.headers.get("location")).toBeNull();
   });
@@ -50,7 +50,7 @@ describe("middleware.ts RBAC proteksi /admin (FR-03)", () => {
     const req = new NextRequest("http://localhost:3000/", {
       headers: { cookie: "cd_seen=1" },
     });
-    const res = await middleware(req);
+    const res = await proxy(req);
     expect(res.status).toBe(307);
     expect(res.headers.get("location")).toBe("http://localhost:3000/hari-ini");
   });
@@ -60,7 +60,7 @@ describe("middleware.ts RBAC proteksi /admin (FR-03)", () => {
     const req = new NextRequest("http://localhost:3000/?tentang=1", {
       headers: { cookie: "cd_seen=1" },
     });
-    const res = await middleware(req);
+    const res = await proxy(req);
     expect(res.status).toBe(200);
     expect(res.headers.get("location")).toBeNull();
   });
@@ -68,7 +68,7 @@ describe("middleware.ts RBAC proteksi /admin (FR-03)", () => {
   it("mengalihkan /admin ke /auth jika belum login", async () => {
     mockGetUser.mockResolvedValue({ data: { user: null }, error: null });
     const req = new NextRequest("http://localhost:3000/admin");
-    const res = await middleware(req);
+    const res = await proxy(req);
     expect(res.status).toBe(307);
     expect(res.headers.get("location")).toBe("http://localhost:3000/auth");
   });
@@ -81,7 +81,7 @@ describe("middleware.ts RBAC proteksi /admin (FR-03)", () => {
     mockRole("user");
 
     const req = new NextRequest("http://localhost:3000/admin/logs");
-    const res = await middleware(req);
+    const res = await proxy(req);
     expect(res.status).toBe(307);
     expect(res.headers.get("location")).toBe("http://localhost:3000/auth");
   });
@@ -95,7 +95,7 @@ describe("middleware.ts RBAC proteksi /admin (FR-03)", () => {
       mockRole(role);
 
       const req = new NextRequest("http://localhost:3000/admin");
-      const res = await middleware(req);
+      const res = await proxy(req);
       expect(res.status).toBe(200);
       expect(res.headers.get("location")).toBeNull();
     }

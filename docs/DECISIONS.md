@@ -5,6 +5,16 @@ Format: tanggal · keputusan · alasan · dampak.
 
 ---
 
+### 2026-12-17 · Migrasi Next 16 `src/middleware.ts` → `src/proxy.ts` & penyembunyian `/dev/baterai` di produksi
+- **Keputusan**:
+  1. Mengganti nama `src/middleware.ts` → `src/proxy.ts` dan ekspor `middleware()` → `proxy()` (serta `src/middleware.test.ts` → `src/proxy.test.ts`) mengikuti panduan resmi Next 16 (`node_modules/next/dist/docs/messages/middleware-to-proxy.md`), dengan `config.matcher`, proteksi `/admin`, refresh sesi Supabase, dan pengalihan `cd_seen=1` yang persis sama.
+  2. Menambahkan guard `if (process.env.NODE_ENV === "production") notFound();` di `src/app/dev/baterai/page.tsx` agar halaman uji sementara tidak dapat diakses di build produksi (404), namun tetap berjalan di `npm run dev`.
+  3. Memisahkan teks label `Sekarang` / `Tidur` dari garis penunjuknya di `Battery24.tsx` dengan fungsi jepit kontinu `markerLabelShiftPct()` agar label tetap berada di dalam lebar baterai `[0%, 100%]` pada 375px maupun 1440px (termasuk jam 07.00/07.42 dan 00.00–02.00) dengan transisi mulus.
+- **Alasan**: Menghilangkan peringatan deprecate `middleware-to-proxy` pada `next build` menjelang code freeze, mencegah halaman uji internal terbuka di produksi, dan memperbaiki label `Sekarang HH.MM` yang keluar tepi kiri panggung di mobile 375px.
+- **Dampak**: `AGENTS.md`, `BACKEND.md`, `FRONTEND.md`, dan `src/lib/supabase/server.ts` diperbarui ke `proxy.ts`; `npm run build` bersih tanpa peringatan deprecate; seluruh 176/176 test dan uji produksi `npm run start` hijau.
+
+---
+
 ### 2026-12-15 · Tur Betra (fitur baru di luar PRD, tambahan UX)
 - **Keputusan:** tur 6 langkah (±30 detik) dengan maskot Betra, tampil **otomatis hanya untuk pendaftar baru** (akun masih kosong), begitu onboarding 3 pertanyaan di `/hari-ini`
   selesai; tamu/pengguna lama tidak diganggu. Bisa diulang dari Pengaturan ("Ulangi tur"). Layar digelapkan, satu elemen disorot (meluncur antar langkah),

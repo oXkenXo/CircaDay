@@ -1,7 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   // Pengunjung lama yang sudah pernah membuka simulator langsung menuju /hari-ini (FE9 / FRONTEND.md 7)
   if (
     request.nextUrl.pathname === "/" &&

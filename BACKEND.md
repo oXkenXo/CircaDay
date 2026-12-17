@@ -54,7 +54,7 @@ Backend **tidak pernah** menerima foto, video, atau audio.
 
 ```
 src/
-├── middleware.ts                      # refresh sesi Supabase + jaga /admin (FR-03)
+├── proxy.ts                           # refresh sesi Supabase + jaga /admin (FR-03)
 ├── app/
 │   └── api/
 │       ├── ai/
@@ -165,7 +165,7 @@ Ulangi setiap skema berubah.
 | `admin` | ✓ | ✓ | Kredensial hanya di formulir pengumpulan |
 
 ### 5.2 Tiga lapis penjagaan (FR-03)
-1. **`middleware.ts`**: refresh sesi; untuk path `/admin/**` ambil peran dari `profiles`. Bukan `admin`/`demo_admin` → redirect ke `/auth`.
+1. **`proxy.ts`**: refresh sesi; untuk path `/admin/**` ambil peran dari `profiles`. Bukan `admin`/`demo_admin` → redirect ke `/auth`.
 2. **`requireRole()` di setiap `/api/admin/*`**: tanpa sesi → 401; peran salah → 403; `demo_admin` dengan method selain GET → 403 `READ_ONLY`.
 3. **RLS + trigger `guard_role`** di database sebagai pengaman terakhir.
 

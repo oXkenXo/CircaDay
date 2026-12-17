@@ -352,7 +352,7 @@ menjadi tab aplikasi. Tidak ada elemen yang muncul tiba-tiba di bawah layar.
 ### Rute & kunjungan berulang
 - `/` = landing (8.0), `/hari-ini` = simulator. Semua rute lain tetap.
 - Logo di top bar aplikasi menuju `/hari-ini`. Landing bisa dibuka lagi dari tautan footer "Tentang CircaDay" (`/?tentang=1`).
-- Klik "Buka simulator" atau "Lihat contoh hari yang melelahkan" menyetel cookie `cd_seen=1` (1 tahun, `SameSite=Lax`, bukan data pribadi). `middleware.ts` mengalihkan `/` → `/hari-ini` (307) jika cookie ada dan tidak ada `?tentang=1`. Pengguna lama tidak melihat landing lagi; juri yang membuka URL pertama kali melihatnya.
+- Klik "Buka simulator" atau "Lihat contoh hari yang melelahkan" menyetel cookie `cd_seen=1` (1 tahun, `SameSite=Lax`, bukan data pribadi). `proxy.ts` mengalihkan `/` → `/hari-ini` (307) jika cookie ada dan tidak ada `?tentang=1`. Pengguna lama tidak melihat landing lagi; juri yang membuka URL pertama kali melihatnya.
 - Landing tidak memakai AppShell: top bar sendiri (posisi & tinggi sama dengan header aplikasi), tanpa footer status.
 
 ### Footer (semua halaman kecuali admin dan landing)

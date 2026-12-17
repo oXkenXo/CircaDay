@@ -4,13 +4,13 @@ Diperbarui di akhir setiap sesi kerja (manusia atau AI). Urutan: status ringkas 
 
 ## Status ringkas
 
-- **Hari ini**: H3 (15 Des 2026)
+- **Hari ini**: H4 (17 Des 2026)
 
 - **Fase**: Backend (F0–F11 + penguatan guard non-medis AI), aset & kalibrasi MediaPipe (`origin/mediapipe` digabung ke `fe/auto-malam`), rencana kafein harian (`caffeinePlan.ts`), serta Frontend `DESIGN.md` v2 + revisi bentuk tegas 4px (LANGKAH A `e61089f`, LANGKAH B `27551ce`, LANGKAH C `4aa64d1`) selesai dan terverifikasi.
 
 - **Next step**: (1) Lanjut LANGKAH D (`/settings`, `/auth`, `/privacy`, `404`) lalu LANGKAH E (`/admin`) setelah konfirmasi pemilik; (2) uji kamera & mikrofon live (aset MediaPipe di `public/mediapipe/` sudah tersedia) beserta kalibrasi `?debug=1`; (3) jalankan uji manual BACKEND.md 15 & demo juri README 12.2 untuk mencentang checklist FR.
 
-- **Tugas BE kecil yang tertunda**: Selesai (`POST /api/auth/demo` mereset sandi & `full_name` juri via `auth.admin.updateUserById`; `middleware.ts` mengalihkan `/` → `/hari-ini` 307 jika cookie `cd_seen=1` tanpa `?tentang=1`; guard non-medis `MEDICAL_CLAIM_DETECTED` aktif di semua endpoint AI).
+- **Tugas BE kecil yang tertunda**: Selesai (`POST /api/auth/demo` mereset sandi & `full_name` juri via `auth.admin.updateUserById`; `proxy.ts` mengalihkan `/` → `/hari-ini` 307 jika cookie `cd_seen=1` tanpa `?tentang=1`; guard non-medis `MEDICAL_CLAIM_DETECTED` aktif di semua endpoint AI).
 
 - **UI**: Branch `fe/auto-malam`: **LANGKAH A** (`e61089f`), **LANGKAH B (`/recovery`)** (`27551ce`), **LANGKAH C (`/history`)** (`4aa64d1`), **LANGKAH D (`/settings`, `/auth`, `/privacy`, `404`)**, dan **LANGKAH E (`/admin`)** selesai G0–G4 dalam 2 putaran; `origin/mediapipe` (`6adfd88`) sudah digabung bersih. Seluruh epic frontend LANGKAH A–E dan Modul 9 Paket A–D (FR-46, FR-47, FR-48 + FR-36, FR-49 Mode kerja) selesai; tersisa uji webcam fisik FR-49 & poles lintas halaman (E8).
 
@@ -115,6 +115,15 @@ Diperbarui di akhir setiap sesi kerja (manusia atau AI). Urutan: status ringkas 
 - **Next step**: PAKET B (FR-47 `/cara-kerja` + landing "Kenapa bisa dipercaya" + tombol "Kenapa?") menunggu "lanjut".
 
 ## Log harian
+
+### 2026-12-17 (H4) — Pra-code-freeze: sembunyikan `/dev/baterai`, jepit label `Sekarang`/`Tidur`, & migrasi `middleware.ts` → `proxy.ts` (Antigravity / Gemini)
+- **Dikerjakan**:
+  - **Perbaikan 1 (`/dev/baterai`)**: Menambahkan `if (process.env.NODE_ENV === "production") notFound();` di `src/app/dev/baterai/page.tsx` (tetap aktif di `npm run dev`); grep `src/**` memastikan 0 tautan publik ke `/dev/baterai`.
+  - **Perbaikan 2 (`Battery24.tsx`)**: Memisahkan elemen teks penunjuk `Sekarang` / `Tidur` dari garis penunjuknya dan menjepit posisinya secara kontinu (`markerLabelShiftPct`) agar teks tetap di dalam lebar baterai `[0%, 100%]` pada 375px & 1440px (jam pagi `07.00`/`07.42` maupun tidur akhir `00.00`–`02.00`) dengan transisi mulus tanpa lompatan, plus 1 unit test baru di `src/components/components.test.tsx`.
+  - **Perbaikan 3 (`middleware.ts` → `proxy.ts`)**: Mengganti `src/middleware.ts` → `src/proxy.ts` (`export async function proxy`, `config.matcher` & perilaku RBAC `/admin` + `cd_seen` identik) dan `src/middleware.test.ts` → `src/proxy.test.ts`, serta memperbarui rujukan di `AGENTS.md`, `BACKEND.md`, `FRONTEND.md`, dan `src/lib/supabase/server.ts`.
+- **File utama**: `src/app/dev/baterai/page.tsx`, `src/components/battery/Battery24.tsx`, `src/components/components.test.tsx`, `src/proxy.ts`, `src/proxy.test.ts`, `src/lib/supabase/server.ts`, `AGENTS.md`, `BACKEND.md`, `FRONTEND.md`, `docs/DECISIONS.md`, `docs/PROGRESS.md`, `docs/epics/EPIC/pre-freeze/*`.
+- **Verifikasi**: `npx tsc --noEmit` (0), `npm run lint` (0), `npx vitest run` (**176/176 lulus**, 14 file), `npm run build` (**24/24 rute**, **0 peringatan `middleware-to-proxy`**). Uji produksi `npm run start`: `/dev/baterai` = **404**, `/admin` tanpa login = **307 → `/auth`**, `/?tentang=1` = **200**; Chrome CDP 375px (`07.42` & `07.00`) & 1440px (`07.00`): `nowInsideBattery: true`, `bedInsideBattery: true`, `overflow: 0`, `consoleErrors: []`. Screenshot: `docs/epics/EPIC/pre-freeze/375-sekarang-pagi.png`.
+- **Next step**: Siap menuju code freeze 18 Des 12.00 WIB & uji demo juri final.
 
 ### 2026-12-15 (H3) — Tur Betra (Claude Code / Sonnet 5.5)
 - **Dikerjakan:** `components/tour/BetraTour.tsx` (sorotan meluncur, Betra berekspresi per langkah, Esc/panah/Tab terjebak), `stores/tourStore.ts`, `tourStore.test.ts`; dipasang di `TodayClient.tsx` (auto sekali) + "Ulangi tur" di `/settings`.

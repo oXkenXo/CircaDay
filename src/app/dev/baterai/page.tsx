@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { BatteryDevShowcase } from "@/components/dev/BatteryDevShowcase";
 
@@ -12,6 +13,10 @@ export const metadata: Metadata = {
  * Halaman uji sementara /dev/baterai untuk Epic E1 (dihapus di E8).
  */
 export default function DevBatteryPage() {
+  if (process.env.NODE_ENV === "production") {
+    notFound();
+  }
+
   return (
     <Suspense
       fallback={
