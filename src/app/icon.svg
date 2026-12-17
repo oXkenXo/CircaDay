@@ -1,5 +1,15 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
-  <rect x="11" y="2" width="10" height="3" rx="1.5" fill="#1F2E29"/>
-  <rect x="5" y="5" width="22" height="25" rx="5" fill="#FFFFFF" stroke="#1F2E29" stroke-width="2.2"/>
-  <rect x="8" y="13" width="16" height="14" rx="2.5" fill="#3E9A74"/>
+  <style>
+    .cap { fill: #1F2E29; }
+    .body { fill: #FFFFFF; stroke: #1F2E29; }
+    .fill { fill: #3E9A74; }
+    @media (prefers-color-scheme: dark) {
+      .cap { fill: #EEF4F1; }
+      .body { fill: #18231F; stroke: #EEF4F1; }
+      .fill { fill: #5CCB98; }
+    }
+  </style>
+  <rect class="cap" x="11" y="2" width="10" height="3" rx="1.5"/>
+  <rect class="body" x="5" y="5" width="22" height="25" rx="5" stroke-width="2.2"/>
+  <rect class="fill" x="8" y="13" width="16" height="14" rx="2.5"/>
 </svg>

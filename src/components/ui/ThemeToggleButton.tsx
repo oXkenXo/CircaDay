@@ -20,12 +20,12 @@ function subscribeDomTheme(callback: () => void) {
 }
 
 function getDomThemeSnapshot(): "light" | "dark" {
-  if (typeof document === "undefined") return "light";
-  return document.documentElement.dataset.theme === "dark" ? "dark" : "light";
+  if (typeof document === "undefined") return "dark";
+  return document.documentElement.dataset.theme === "light" ? "light" : "dark";
 }
 
 function getServerThemeSnapshot(): "light" | "dark" {
-  return "light";
+  return "dark";
 }
 
 /**
@@ -45,19 +45,9 @@ export function ThemeToggleButton({
     getDomThemeSnapshot,
     getServerThemeSnapshot,
   );
-  const storeTheme = useProfileStore((s) => s.theme);
   const updateProfile = useProfileStore((s) => s.updateProfile);
 
-  const resolved: "light" | "dark" =
-    storeTheme === "auto"
-      ? domTheme
-      : storeTheme === "dark"
-        ? "dark"
-        : domTheme === "dark" && storeTheme === "light"
-          ? "light"
-          : domTheme;
-
-  const isDark = resolved === "dark";
+  const isDark = domTheme === "dark";
 
   const handleToggle = (e: MouseEvent<HTMLButtonElement>) => {
     const next: ThemePreference = isDark ? "light" : "dark";

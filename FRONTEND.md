@@ -1167,11 +1167,12 @@ Konstanta = `withConstants(cms.constants ?? DEFAULT_CONSTANTS)`. Adapter punya u
 
 ---
 
-## 14. Tema malam (FR-35, P2)
+## 14. Tema malam (FR-35, bawaan)
 
-- Token malam di DESIGN.md bagian 10 sebagai `[data-theme="dark"]` di `globals.css`.
-- Skrip blocking kecil di `<head>` (`layout.tsx`, sebelum CSS dirender) membaca `circaday:v1:theme` (`light` / `dark` / `auto`) dan, untuk `auto`, jam HP off hari ini dari cache `circaday:v1:screenOff`; lalu menyetel `document.documentElement.dataset.theme`. CSP saat ini mengizinkan skrip inline.
-- `<meta name="theme-color">` ikut berganti. Transisi tema tanpa animasi.
+- Token malam di DESIGN.md bagian 15 sebagai `[data-theme="dark"]` di `globals.css`.
+- **Tema bawaan adalah Malam (`dark`)**: `src/app/layout.tsx` merender `data-theme="dark"` langsung pada `<html>` (dengan `suppressHydrationWarning`) dan `viewport.themeColor = "#141A1C"` sehingga kunjungan pertama langsung gelap tanpa kedipan terang→gelap.
+- Skrip blocking eksternal `public/theme-init.js` di `<head>` (tanpa `dangerouslySetInnerHTML` / skrip inline) membaca preferensi tersimpan (`circaday:v1:profile` → fallback `circaday:v1:theme`: `dark` / `light` / `auto`) dan, untuk `auto`, jam HP off hari ini dari cache `circaday:v1:screenOff`; lalu menyetel `document.documentElement.dataset.theme` sebelum paint pertama.
+- `<meta name="theme-color">` ikut berganti (`#141A1C` ↔ `#F3F7F5`). Pergantian manual Siang ↔ Malam oleh pengguna memakai GPU Radial Clip-Path View Transition (`applyThemeToDocument`, mati saat `prefers-reduced-motion`).
 
 ---
 

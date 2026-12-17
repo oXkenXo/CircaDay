@@ -5,6 +5,17 @@ Format: tanggal · keputusan · alasan · dampak.
 
 ---
 
+### 2026-12-17 · Tema malam (`dark`) menjadi tema bawaan CircaDay
+- **Keputusan**:
+  1. Mengubah tema bawaan pengunjung baru (belum pernah memilih tema) dari **Siang (`light`)** menjadi **Malam (`dark`)**.
+  2. Server merender `data-theme="dark"` langsung pada `<html>` di `src/app/layout.tsx` (dengan `suppressHydrationWarning`) serta `viewport.themeColor = "#141A1C"`, sehingga pengunjung baru/penyamaran langsung melihat tema gelap sejak byte pertama tanpa kedipan terang→gelap.
+  3. Skrip blocking eksternal `public/theme-init.js` (tanpa `dangerouslySetInnerHTML` / skrip inline) tetap dijalankan di `<head>` untuk menghormati pilihan tersimpan (`light`, `dark`, `auto` berdasarkan jam HP off) sebelum paint pertama.
+  4. `INITIAL_PROFILE.theme` & `resetProfile()` di `profileStore.ts`, `ThemeToggleButton` (`useSyncExternalStore` default `"dark"`), `src/app/opengraph-image.tsx` (palet panggung gelap + sel crimson), dan `src/app/icon.svg` (`prefers-color-scheme: dark`) disesuaikan agar konsisten dan terbaca di tema gelap maupun terang.
+- **Alasan**: Panggung baterai LED 24 sel dan maskot bit glow tampil paling kuat dan kontras pada tema malam, memberi kesan pertama terbaik bagi juri saat membuka aplikasi.
+- **Dampak**: Pengunjung lama yang pernah memilih Siang/Otomatis tetap terjaga pilihannya saat reload; pengguna baru langsung masuk ke tema malam tanpa hydration mismatch; `FRONTEND.md` §14 diperbarui.
+
+---
+
 ### 2026-12-17 · Migrasi Next 16 `src/middleware.ts` → `src/proxy.ts` & penyembunyian `/dev/baterai` di produksi
 - **Keputusan**:
   1. Mengganti nama `src/middleware.ts` → `src/proxy.ts` dan ekspor `middleware()` → `proxy()` (serta `src/middleware.test.ts` → `src/proxy.test.ts`) mengikuti panduan resmi Next 16 (`node_modules/next/dist/docs/messages/middleware-to-proxy.md`), dengan `config.matcher`, proteksi `/admin`, refresh sesi Supabase, dan pengalihan `cd_seen=1` yang persis sama.

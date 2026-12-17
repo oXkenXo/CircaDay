@@ -46,13 +46,14 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#F3F7F5",
+  themeColor: "#141A1C",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="id"
+      data-theme="dark"
       suppressHydrationWarning
       className={`${gabarito.variable} ${lexend.variable}`}
     >

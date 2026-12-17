@@ -35,7 +35,7 @@ export function applyThemeToDocument(
   }
 
   const root = document.documentElement;
-  const prevTheme = root.dataset.theme || "light";
+  const prevTheme = root.dataset.theme || "dark";
   const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
 
   const commit = () => {
@@ -154,7 +154,7 @@ const INITIAL_PROFILE = {
   caffeineSensitivity: "normal" as CaffeineSensitivity,
   targetSleepHours: 8,
   includeJournalInAi: false, // Bawaan nonaktif (PRD 3.2)
-  theme: "light" as ThemePreference,
+  theme: "dark" as ThemePreference,
   remindersEnabled: false,
 };
 
@@ -179,7 +179,7 @@ export const useProfileStore = create<ProfileState>()(
           return next;
         }),
       resetProfile: () => {
-        applyThemeToDocument("light");
+        applyThemeToDocument("dark");
         set({ ...INITIAL_PROFILE });
       },
     }),

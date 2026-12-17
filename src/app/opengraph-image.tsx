@@ -7,11 +7,11 @@ export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
 const CELL_COLOR: Record<string, string> = {
-  Puncak: "#3E9A74",
-  Stabil: "#7CC0A0",
-  Rendah: "#C4E3D3",
-  Kritis: "#F6C9BC",
-  Tidur: "#E3EAF3",
+  Puncak: "#5CCB98",
+  Stabil: "#3A8C6B",
+  Rendah: "#2B5546",
+  Kritis: "#DC3C44",
+  Tidur: "#1F2B33",
 };
 
 export default function OpenGraphImage() {
@@ -23,8 +23,8 @@ export default function OpenGraphImage() {
         style={{
           width: "1200px",
           height: "630px",
-          backgroundColor: "#E7F0EC",
-          color: "#1F2E29",
+          backgroundColor: "#141A1C",
+          color: "#EEF4F1",
           display: "flex",
           flexDirection: "column",
           justifyContent: "space-between",
@@ -39,8 +39,8 @@ export default function OpenGraphImage() {
               width: "44px",
               height: "58px",
               borderRadius: "10px",
-              border: "3px solid #1F2E29",
-              backgroundColor: "#FFFFFF",
+              border: "3px solid #EEF4F1",
+              backgroundColor: "#18231F",
               display: "flex",
               alignItems: "flex-end",
               padding: "4px",
@@ -51,7 +51,7 @@ export default function OpenGraphImage() {
                 width: "100%",
                 height: "75%",
                 borderRadius: "5px",
-                backgroundColor: "#3E9A74",
+                backgroundColor: "#5CCB98",
               }}
             />
           </div>
@@ -72,7 +72,7 @@ export default function OpenGraphImage() {
           >
             Lihat kapan energimu habis, sebelum benar-benar habis.
           </div>
-          <div style={{ fontSize: "24px", color: "#546962" }}>
+          <div style={{ fontSize: "24px", color: "#A9BAB3" }}>
             Simulator baterai energi 24 jam dari tidur, kopi, layar, dan tugas.
           </div>
         </div>
@@ -85,8 +85,8 @@ export default function OpenGraphImage() {
               flex: 1,
               height: "84px",
               borderRadius: "16px",
-              border: "3px solid #1F2E29",
-              backgroundColor: "#FFFFFF",
+              border: "3px solid #34453E",
+              backgroundColor: "#111916",
               padding: "8px",
               gap: "4px",
             }}
@@ -110,7 +110,7 @@ export default function OpenGraphImage() {
             style={{
               width: "12px",
               height: "36px",
-              backgroundColor: "#1F2E29",
+              backgroundColor: "#34453E",
               borderTopRightRadius: "6px",
               borderBottomRightRadius: "6px",
             }}

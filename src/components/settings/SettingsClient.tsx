@@ -128,11 +128,15 @@ export function SettingsClient() {
     e?: React.MouseEvent<HTMLElement>,
   ) => {
     const origin = e ? { x: e.clientX, y: e.clientY } : undefined;
-    applyThemeToDocument(next, 22, {
+    const rawOff =
+      typeof window !== "undefined"
+        ? Number(window.localStorage.getItem("circaday:v1:screenOff") ?? "22")
+        : 22;
+    applyThemeToDocument(next, Number.isFinite(rawOff) ? rawOff : 22, {
       origin,
       onCommit: () => {
         flushSync(() => {
-          profile.updateProfile({ theme: next });
+          useProfileStore.setState({ theme: next });
         });
       },
     });
