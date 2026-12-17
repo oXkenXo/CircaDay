@@ -116,6 +116,16 @@ Diperbarui di akhir setiap sesi kerja (manusia atau AI). Urutan: status ringkas 
 
 ## Log harian
 
+### 2026-12-17 (H4) — Gabung Scan Wajah & Postur, Kartu Terpisah `/hari-ini`, & Auto-Start Tur Betra (Antigravity / Gemini)
+- **Dikerjakan**:
+  - Menggabungkan deteksi postur kepala (`pitchDeg`) dan jarak layar (`faceWidthRatio`) via `classifyWorkPosture` ke dalam `FatigueScanDialog.tsx`, dan memperbarui label UI menjadi `Scan wajah & postur`.
+  - Menghapus baris pemicu `Mode kerja` dari panel `Cek kondisimu` serta memecah setiap sub-bagian di `Kondisimu` dan `Lakukan ini` menjadi kartu `Panel` terpisah di `TodayClient.tsx`.
+  - Mengaktifkan Tur Betra otomatis 1× untuk pengunjung pertama kali (selama `!seen`) di `TodayClient.tsx`.
+- **File utama**: `src/components/sensors/FatigueScanDialog.tsx`, `src/components/today/TodayClient.tsx`.
+- **Hasil uji**: `npx tsc --noEmit` (0 error), `npm run lint` (0 error/warning), `npx vitest run` (**179/179 lulus** di 14 file tes).
+- **Masalah**: –
+- **Next step**: Uji visual di browser & siapkan code freeze H5 (18 Des 12.00 WIB).
+
 ### 2026-12-17 (H4) — Tambah pengingat 3 waktu makan (Sarapan, Makan siang, Makan malam) & 2 pengingat ramalan di baris "Ingatkan aku" (Antigravity / Gemini)
 - **Dikerjakan**:
   - **Store & jenis baru**: Memperluas `ReminderKindId` (`src/lib/stores/reminderStore.ts`) ke **8 jenis** (`coffee`, `critical`, `screenOff`, `breakfast`, `lunch`, `dinner`, `taskStart`, `nap`) + 3 jam makan sendiri (`breakfastHour` bawaan `07.00`, `lunchHour` `12.00`, `dinnerHour` `19.00`) di `localStorage` persist dengan `merge` aman.

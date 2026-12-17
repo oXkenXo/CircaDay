@@ -206,6 +206,23 @@ describe("computeRecoveryBonus()", () => {
     expect(res.reasonCode).toBe("penuh");
     expect(res.remainingCap).toBe(8); // 20 - (8 + 4) = 8
   });
+
+  it("sesi relaksasi 0% tidak memperpanjang cooldown 20 menit dari sesi sebelumnya", () => {
+    const res = computeRecoveryBonus({
+      entries: [
+        { time: 13.0, boost: 5, protocol_id: "rec-1", verified: true, kind: "session" },
+        { time: 13.25, boost: 0, protocol_id: "rec-2", verified: true, kind: "session" },
+      ],
+      protocol: PROTO_POSE, // 6%
+      nowClock: 13.5, // 30 menit dari sesi 13.00 (50% = 3%), meski baru 15 mnt dari relaksasi 0%
+      wakeHour: 7,
+      bedTime: 23,
+      manual: false,
+      K: { R_harian_max: 20 },
+    });
+    expect(res.boost).toBe(3);
+    expect(res.reasonCode).toBe("jeda_singkat");
+  });
 });
 
 describe("dayStore.setFatigue() — perata-rataan 30 menit", () => {

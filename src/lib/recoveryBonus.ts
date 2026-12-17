@@ -107,14 +107,17 @@ export function computeRecoveryBonus({
     };
   }
 
-  // Cari sesi pemulihan 30 detik terakhir (nap & walk TIDAK memicu aturan jarak 20/60 menit,
-  // tapi tetap ikut kuota harian R_harian_max di atas).
+  // Cari sesi pemulihan 30 detik terakhir yang benar-benar memberi bonus (boost > 0):
+  // - nap & walk tidak memicu cooldown 20/60 menit,
+  // - sesi relaksasi 0% tidak memperpanjang cooldown lagi.
   let lastEntry: RecoveryEntryLike | null = null;
   let lastRel = -Infinity;
   for (const entry of entries) {
     if (entry.kind && entry.kind !== "session") continue;
+    if (entry.boost <= 0) continue;
     const entryRel = rel(entry.time, wakeHour);
-    if (entryRel <= relNow + 1e-6 && entryRel >= lastRel) {
+    // Toleransi selisih jam kecil (<= 2 menit) saat baru saja selesai sesi
+    if (entryRel <= relNow + 2 / 60 && entryRel >= lastRel) {
       lastRel = entryRel;
       lastEntry = entry;
     }

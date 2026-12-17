@@ -144,3 +144,31 @@ export async function logError(params: LogErrorParams): Promise<void> {
     metadata: params.metadata,
   });
 }
+
+export interface LogSensorWarnParams {
+  feature: "fatigue_scan" | "recovery" | "work_mode";
+  kind:
+    | "insecure"
+    | "unsupported"
+    | "denied"
+    | "busy"
+    | "not_found"
+    | "model"
+    | "unknown";
+  ip_hash?: string | null;
+}
+
+/** Log ringan WARN untuk kegagalan kamera/model sensor — metadata ketat { feature, kind } tanpa teks bebas. */
+export async function logSensorWarn(params: LogSensorWarnParams): Promise<void> {
+  await insertSystemLog({
+    category: "error",
+    level: "WARN",
+    action: "sensor.camera_error",
+    ip_hash: params.ip_hash ?? null,
+    status: params.kind.toUpperCase(),
+    metadata: {
+      feature: params.feature,
+      kind: params.kind,
+    },
+  });
+}

@@ -22,9 +22,18 @@ import {
   fatigueSummarySentence,
 } from "@/lib/sensors/fatigue";
 import {
+  type CameraErrorKind,
+  cameraErrorMessage,
+  classifyMediaError,
   type ManagedMediaStream,
   openCameraStream,
+  reportCameraError,
 } from "@/lib/sensors/mediaStream";
+import {
+  classifyWorkPosture,
+  type WorkPostureFrame,
+  type WorkPostureResult,
+} from "@/lib/sensors/workMode";
 import { useDayStore } from "@/lib/stores/dayStore";
 import { useStatusStore } from "@/lib/stores/statusStore";
 
@@ -35,7 +44,14 @@ interface FatigueScanDialogProps {
   onCompleted?: () => void;
 }
 
-type ScanStage = "consent" | "loading" | "scanning" | "retry" | "result" | "manual";
+type ScanStage =
+  | "consent"
+  | "loading"
+  | "scanning"
+  | "error"
+  | "retry"
+  | "result"
+  | "manual";
 
 const SCAN_DURATION_SEC = 10;
 
@@ -47,9 +63,11 @@ export function FatigueScanDialog({
 }: FatigueScanDialogProps) {
   const reduced = useReducedMotion();
   const [stage, setStage] = useState<ScanStage>("consent");
+  const [cameraError, setCameraError] = useState<CameraErrorKind | null>(null);
   const [secondsLeft, setSecondsLeft] = useState<number>(SCAN_DURATION_SEC);
   const [hideVideo, setHideVideo] = useState(false);
   const [resultScore, setResultScore] = useState<number>(40);
+  const [postureResult, setPostureResult] = useState<WorkPostureResult | null>(null);
   const [manualScore, setManualScore] = useState<number>(45);
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -58,12 +76,14 @@ export function FatigueScanDialog({
   const rafRef = useRef<number | null>(null);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const landmarkerRef = useRef<{ close?: () => void } | null>(null);
+  const attemptIdRef = useRef(0);
 
   const setFatigue = useDayStore((s) => s.setFatigue);
   const setDebug = useStatusStore((s) => s.setDebug);
   const showToast = useStatusStore((s) => s.showToast);
 
   const cleanupMedia = useCallback(() => {
+    attemptIdRef.current += 1;
     if (rafRef.current !== null) {
       cancelAnimationFrame(rafRef.current);
       rafRef.current = null;
@@ -113,37 +133,56 @@ export function FatigueScanDialog({
       cleanupMedia();
     } else {
       setStage("consent");
+      setCameraError(null);
       setSecondsLeft(SCAN_DURATION_SEC);
       setHideVideo(false);
+      setPostureResult(null);
     }
     onOpenChange(nextOpen);
   };
 
+  const failCamera = (kind: CameraErrorKind) => {
+    cleanupMedia();
+    setCameraError(kind);
+    setStage("error");
+    reportCameraError("fatigue_scan", kind);
+  };
+
   const startCameraScan = async () => {
+    cleanupMedia();
+    const attemptId = ++attemptIdRef.current;
+    setCameraError(null);
     setStage("loading");
     setSecondsLeft(SCAN_DURATION_SEC);
 
     let managed: ManagedMediaStream;
     try {
       managed = await openCameraStream();
+      if (attemptId !== attemptIdRef.current) {
+        managed.stop();
+        return;
+      }
       streamRef.current = managed;
-    } catch {
-      cleanupMedia();
-      setStage("manual");
+    } catch (err) {
+      if (attemptId !== attemptIdRef.current) return;
+      failCamera(classifyMediaError(err));
       return;
     }
 
-    // Muat MediaPipe FaceLandmarker secara lazy (hanya saat scan dimulai, GPU lalu fallback CPU)
+    // Muat MediaPipe FaceLandmarker secara lazy (dipisahkan dari error kamera)
     let landmarker: FaceLandmarkerInstance | null = null;
-
     try {
       const loaded = await createFaceLandmarker();
+      if (attemptId !== attemptIdRef.current) {
+        loaded.landmarker.close?.();
+        managed.stop();
+        return;
+      }
       landmarker = loaded.landmarker;
       landmarkerRef.current = landmarker;
     } catch {
-      // Jika aset WASM/model belum tersedia atau gagal dimuat, tetap jalankan mode manual mulus
-      cleanupMedia();
-      setStage("manual");
+      if (attemptId !== attemptIdRef.current) return;
+      failCamera("model");
       return;
     }
 
@@ -151,22 +190,38 @@ export function FatigueScanDialog({
 
     // Tunggu elemen video mount agar aman pada perangkat lambat
     const videoEl = await waitForVideoElement(() => videoRef.current);
+    if (attemptId !== attemptIdRef.current) {
+      managed.stop();
+      return;
+    }
     if (!videoEl || !streamRef.current) {
-      cleanupMedia();
-      setStage("manual");
+      failCamera("unknown");
       return;
     }
 
     videoEl.srcObject = managed.stream;
     try {
       await videoEl.play();
-    } catch {
-      cleanupMedia();
-      setStage("manual");
-      return;
+    } catch (err) {
+      if (attemptId !== attemptIdRef.current) return;
+      // Coba ulang sekali bila AbortError transien saat DOM baru mount
+      if ((err as { name?: string } | null)?.name === "AbortError") {
+        await new Promise((r) => setTimeout(r, 120));
+        if (attemptId !== attemptIdRef.current) return;
+        try {
+          await videoEl.play();
+        } catch (retryErr) {
+          failCamera(classifyMediaError(retryErr));
+          return;
+        }
+      } else {
+        failCamera(classifyMediaError(err));
+        return;
+      }
     }
 
     const frames: FatigueFrameSample[] = [];
+    const postureFrames: WorkPostureFrame[] = [];
     const startedAt = performance.now();
     let lastSampleTime = 0;
     let lastDetectTs = -1;
@@ -185,6 +240,8 @@ export function FatigueScanDialog({
           setStage("retry");
           return;
         }
+        const posture = classifyWorkPosture(postureFrames);
+        setPostureResult(posture.valid ? posture : null);
         setResultScore(summary.score);
         setFatigue(date, summary.score, currentClockWib());
         setStage("result");
@@ -242,8 +299,18 @@ export function FatigueScanDialog({
           });
 
           const mat = detection.facialTransformationMatrixes?.[0]?.data;
+          const angles = mat ? extractHeadAngles(mat) : { pitchDeg: 0, yawDeg: 0 };
+          const pts = detection.faceLandmarks?.[0];
+          const faceWidthRatio =
+            pts && pts.length > 454 ? Math.abs(pts[454].x - pts[234].x) : 0;
+
+          postureFrames.push({
+            faceDetected: hasFace,
+            pitchDeg: angles.pitchDeg,
+            faceWidthRatio,
+          });
+
           if (mat) {
-            const angles = extractHeadAngles(mat);
             setDebug({
               lastYawDeg: angles.yawDeg,
               lastPitchDeg: angles.pitchDeg,
@@ -258,7 +325,6 @@ export function FatigueScanDialog({
             const ctx = canvas.getContext("2d");
             if (ctx) {
               ctx.clearRect(0, 0, canvas.width, canvas.height);
-              const pts = detection.faceLandmarks?.[0];
               if (pts) {
                 const cellColor = getComputedStyle(document.documentElement)
                   .getPropertyValue("--stage-segar")
@@ -294,6 +360,7 @@ export function FatigueScanDialog({
     e.preventDefault();
     setFatigue(date, manualScore, currentClockWib());
     setResultScore(manualScore);
+    setPostureResult(null);
     showToast(`Tingkat lelah ${manualScore} tersimpan.`);
     onCompleted?.();
     handleOpenChange(false);
@@ -303,11 +370,11 @@ export function FatigueScanDialog({
     <Sheet
       open={open}
       onOpenChange={handleOpenChange}
-      title="Scan tingkat lelah"
+      title="Scan wajah & postur"
       description={
         stage === "manual"
           ? "Isi tingkat lelah secara manual tanpa kamera."
-          : "Pengukuran singkat 10 detik untuk menyesuaikan baterai energimu."
+          : "Cek tingkat lelah dan postur kepala dalam 10 detik."
       }
     >
       <AnimatePresence mode="popLayout" initial={false}>
@@ -321,7 +388,7 @@ export function FatigueScanDialog({
           >
             <PrivacyConsentView
               sensor="camera"
-              purpose="Kamera dipakai 10 detik untuk membaca kedipan, penyempitan mata, dan tanda lelah wajah secara lokal."
+              purpose="Kamera dipakai 10 detik untuk membaca kedipan, tanda lelah wajah, serta postur kepala dan jarak layar secara lokal."
               onAllow={startCameraScan}
               onUseManual={() => setStage("manual")}
             />
@@ -341,9 +408,46 @@ export function FatigueScanDialog({
               Menyiapkan kamera…
             </p>
             <p className="text-[14px] text-on-stage-2 max-w-[36ch]">
-              Jika model kamera belum tersedia, kamu akan diarahkan ke isian
-              manual.
+              Memuat pratinjau kamera dan model deteksi di perangkatmu.
             </p>
+          </motion.div>
+        ) : null}
+
+        {stage === "error" && cameraError ? (
+          <motion.div
+            key="scan-error"
+            initial={reduced ? false : { opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={reduced ? undefined : { opacity: 0 }}
+            transition={
+              reduced ? { duration: 0.01 } : { duration: 0.18, ease: EASE_OUT }
+            }
+            className="flex flex-col gap-4"
+          >
+            <div
+              role="alert"
+              data-camera-error={cameraError}
+              className="rounded-[4px] bg-stage text-on-stage border border-stage-line px-5 py-8 flex flex-col items-center gap-3 text-center"
+            >
+              <CameraOff
+                size={28}
+                strokeWidth={1.75}
+                absoluteStrokeWidth
+                className="text-accent"
+                aria-hidden="true"
+              />
+              <p className="text-[15px] text-on-stage leading-[1.55] max-w-[40ch]">
+                {cameraErrorMessage(cameraError)}
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <Button variant="secondary" onClick={() => setStage("manual")}>
+                Lanjut tanpa kamera
+              </Button>
+              <Button variant="primary" onClick={() => void startCameraScan()}>
+                Coba lagi
+              </Button>
+            </div>
           </motion.div>
         ) : null}
 
@@ -360,6 +464,7 @@ export function FatigueScanDialog({
             <div className="relative w-full aspect-[4/3] rounded-[4px] overflow-hidden bg-stage border border-stage-line">
               <video
                 ref={videoRef}
+                autoPlay
                 playsInline
                 muted
                 className={`w-full h-full object-cover scale-x-[-1] ${
@@ -466,6 +571,17 @@ export function FatigueScanDialog({
               <p className="text-[16px] text-on-stage">
                 {fatigueSummarySentence(resultScore)}
               </p>
+              {postureResult ? (
+                <p className="text-[14px] text-on-stage-2 border-t border-stage-line pt-2.5">
+                  {postureResult.headDown && postureResult.tooClose
+                    ? "Postur: Kepala menunduk dan wajah terlalu dekat ke layar. Tegakkan kepala dan beri jarak sedikit."
+                    : postureResult.headDown
+                      ? `Postur: Kepala cenderung menunduk (${postureResult.medianPitch}°). Tegakkan pandangan sejajar layar.`
+                      : postureResult.tooClose
+                        ? "Postur: Wajah terlalu dekat ke layar. Mundur sedikit untuk menjaga jarak pandang."
+                        : "Postur: Posisi kepala dan jarak layar sudah aman."}
+                </p>
+              ) : null}
               <span className="inline-flex items-center gap-2 text-[14px] text-on-stage-2 pt-1">
                 <CameraOff size={15} strokeWidth={1.75} absoluteStrokeWidth aria-hidden="true" />
                 <span>Kamera mati</span>

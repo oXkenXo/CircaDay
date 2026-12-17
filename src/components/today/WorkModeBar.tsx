@@ -1,6 +1,6 @@
 "use client";
 
-import { Laptop, Pause, Play, Square } from "lucide-react";
+import { CameraOff, Laptop, Pause, Play, Square } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -21,8 +21,13 @@ import {
   type FatigueFrameSample,
 } from "@/lib/sensors/fatigue";
 import {
+  type CameraErrorKind,
+  cameraErrorMessage,
+  cameraErrorShortStatus,
+  classifyMediaError,
   type ManagedMediaStream,
   openCameraStream,
+  reportCameraError,
 } from "@/lib/sensors/mediaStream";
 import {
   classifyWorkPosture,
@@ -119,6 +124,8 @@ export function WorkModeBar() {
   const [waitingVisible, setWaitingVisible] = useState(false);
   const [checkSecondsLeft, setCheckSecondsLeft] = useState(CHECK_DURATION_SEC);
   const [lastResult, setLastResult] = useState<string | null>(null);
+  const [cameraError, setCameraError] = useState<CameraErrorKind | null>(null);
+  const [cameraMuted, setCameraMuted] = useState(false);
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<ManagedMediaStream | null>(null);
@@ -126,6 +133,8 @@ export function WorkModeBar() {
   const rafRef = useRef<number | null>(null);
   const tickRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const checkingRef = useRef(false);
+  const cameraMutedRef = useRef(false);
+  const lastLoggedCameraErrorRef = useRef<CameraErrorKind | null>(null);
   const checkCountRef = useRef(0);
   const pauseCountRef = useRef(0);
 
@@ -229,35 +238,55 @@ export function WorkModeBar() {
     [notify, setDebug, setFatigue, stopAllMedia],
   );
 
+  const handleCheckCameraError = useCallback(
+    (kind: CameraErrorKind) => {
+      stopAllMedia();
+      setCameraError(kind);
+      // Jangan spam notifikasi/toast maupun log berulang untuk error yang sama
+      if (lastLoggedCameraErrorRef.current !== kind) {
+        lastLoggedCameraErrorRef.current = kind;
+        reportCameraError("work_mode", kind);
+      }
+    },
+    [stopAllMedia],
+  );
+
   // Satu cek 10 detik: buka kamera → sampling → hentikan semua track.
   const runCheck = useCallback(async () => {
-    if (checkingRef.current) return;
+    if (checkingRef.current || cameraMutedRef.current) return;
     checkingRef.current = true;
+    setCameraError(null);
     setChecking(true);
     setCheckSecondsLeft(CHECK_DURATION_SEC);
 
     try {
       streamRef.current = await openCameraStream();
+    } catch (err) {
+      handleCheckCameraError(classifyMediaError(err));
+      return;
+    }
+
+    try {
       landmarkerRef.current = (await createFaceLandmarker()).landmarker;
     } catch {
-      stopAllMedia();
-      showToast("Cek kondisi dilewati, kamera tidak tersedia.");
+      handleCheckCameraError("model");
       return;
     }
 
     const videoEl = await waitForVideoElement(() => videoRef.current);
     const stream = streamRef.current;
     if (!videoEl || !stream) {
-      stopAllMedia();
+      handleCheckCameraError("unknown");
       return;
     }
     videoEl.srcObject = stream.stream;
     try {
       await videoEl.play();
-    } catch {
-      stopAllMedia();
+    } catch (err) {
+      handleCheckCameraError(classifyMediaError(err));
       return;
     }
+    lastLoggedCameraErrorRef.current = null;
 
     const fatigueFrames: FatigueFrameSample[] = [];
     const postureFrames: WorkPostureFrame[] = [];
@@ -313,7 +342,7 @@ export function WorkModeBar() {
       rafRef.current = requestAnimationFrame(loop);
     };
     rafRef.current = requestAnimationFrame(loop);
-  }, [finishCheck, showToast, stopAllMedia]);
+  }, [finishCheck, handleCheckCameraError]);
 
   const endSession = useCallback(
     (message: string) => {
@@ -321,6 +350,10 @@ export function WorkModeBar() {
       setRunning(false);
       setPaused(false);
       setWaitingVisible(false);
+      setCameraError(null);
+      setCameraMuted(false);
+      cameraMutedRef.current = false;
+      lastLoggedCameraErrorRef.current = null;
       setNextCheckAt(null);
       setEndsAt(null);
       showToast(message);
@@ -332,6 +365,10 @@ export function WorkModeBar() {
     const schedule = computeWorkSchedule(Date.now(), intervalMin, sessionMin);
     checkCountRef.current = 0;
     pauseCountRef.current = 0;
+    cameraMutedRef.current = false;
+    lastLoggedCameraErrorRef.current = null;
+    setCameraError(null);
+    setCameraMuted(false);
     setNextCheckAt(schedule.nextCheckAt);
     setEndsAt(schedule.endsAt);
     setNowMs(Date.now());
@@ -419,23 +456,31 @@ export function WorkModeBar() {
   const remainingMs = endsAt !== null && nowMs !== null ? Math.max(0, endsAt - nowMs) : 0;
   const statusText = checking
     ? `Sedang cek · ${checkSecondsLeft} detik`
-    : paused
-      ? "Dijeda"
-      : waitingVisible
-        ? "Cek tertunda"
-        : nextCheckAt !== null
-          ? `Cek berikutnya ${formatClockFromMs(nextCheckAt)}`
-          : "Tidak ada cek lagi";
+    : cameraError
+      ? cameraErrorShortStatus(cameraError)
+      : cameraMuted
+        ? "Tanpa kamera"
+        : paused
+          ? "Dijeda"
+          : waitingVisible
+            ? "Cek tertunda"
+            : nextCheckAt !== null
+              ? `Cek berikutnya ${formatClockFromMs(nextCheckAt)}`
+              : "Tidak ada cek lagi";
 
   const statusTextShort = checking
     ? `Cek · ${checkSecondsLeft}d`
-    : paused
-      ? "Dijeda"
-      : waitingVisible
-        ? "Tertunda"
-        : nextCheckAt !== null
-          ? `Cek ${formatClockFromMs(nextCheckAt)}`
-          : "Selesai cek";
+    : cameraError
+      ? cameraErrorShortStatus(cameraError)
+      : cameraMuted
+        ? "Tanpa kamera"
+        : paused
+          ? "Dijeda"
+          : waitingVisible
+            ? "Tertunda"
+            : nextCheckAt !== null
+              ? `Cek ${formatClockFromMs(nextCheckAt)}`
+              : "Selesai cek";
 
   return (
     <>
@@ -464,6 +509,7 @@ export function WorkModeBar() {
                 >
                   <video
                     ref={videoRef}
+                    autoPlay
                     playsInline
                     muted
                     className="absolute inset-0 w-full h-full object-cover -scale-x-100"
@@ -485,6 +531,60 @@ export function WorkModeBar() {
                       strokeDashoffset={94.25 * (checkSecondsLeft / CHECK_DURATION_SEC)}
                     />
                   </svg>
+                </motion.div>
+              ) : cameraError ? (
+                <motion.div
+                  key="work-camera-error"
+                  role="alert"
+                  data-camera-error={cameraError}
+                  initial={reduced ? false : { opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={reduced ? undefined : { opacity: 0, y: 8 }}
+                  transition={
+                    reduced
+                      ? { duration: 0.01 }
+                      : { duration: 0.2, ease: EASE_OUT }
+                  }
+                  className="absolute right-4 md:right-6 bottom-full mb-3 w-[min(340px,calc(100vw-32px))] rounded-[6px] border border-stage-line bg-stage text-on-stage p-4 shadow-float flex flex-col gap-3"
+                >
+                  <div className="flex items-start gap-2.5">
+                    <CameraOff
+                      size={18}
+                      strokeWidth={1.75}
+                      absoluteStrokeWidth
+                      className="text-accent shrink-0 mt-0.5"
+                      aria-hidden="true"
+                    />
+                    <p className="text-[14px] text-on-stage leading-[1.5]">
+                      {cameraErrorMessage(cameraError)}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <Button
+                      variant="secondary"
+                      surface="stage"
+                      className="!h-10 !px-3.5 text-[14px]"
+                      onClick={() => {
+                        setCameraError(null);
+                        setCameraMuted(true);
+                        cameraMutedRef.current = true;
+                      }}
+                    >
+                      Lanjut tanpa kamera
+                    </Button>
+                    <Button
+                      variant="primary"
+                      surface="stage"
+                      className="!h-10 !px-3.5 text-[14px]"
+                      onClick={() => {
+                        setCameraError(null);
+                        lastLoggedCameraErrorRef.current = null;
+                        void runCheck();
+                      }}
+                    >
+                      Coba lagi
+                    </Button>
+                  </div>
                 </motion.div>
               ) : null}
             </AnimatePresence>

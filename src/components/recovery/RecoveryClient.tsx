@@ -46,9 +46,13 @@ import {
 } from "@/lib/sensors/faceLandmarker";
 import { extractHeadAngles } from "@/lib/sensors/fatigue";
 import {
+  type CameraErrorKind,
+  cameraErrorMessage,
+  classifyMediaError,
   type ManagedMediaStream,
   openCameraStream,
   openMicStream,
+  reportCameraError,
 } from "@/lib/sensors/mediaStream";
 import { computeDbfs } from "@/lib/sensors/noise";
 import { createPoseLandmarker } from "@/lib/sensors/poseLandmarker";
@@ -83,7 +87,13 @@ import { useProfileStore } from "@/lib/stores/profileStore";
 import { useStatusStore } from "@/lib/stores/statusStore";
 import { useTaskStore } from "@/lib/stores/taskStore";
 
-type SessionPhase = "idle" | "consent" | "loading" | "running" | "done";
+type SessionPhase =
+  | "idle"
+  | "consent"
+  | "loading"
+  | "camera_error"
+  | "running"
+  | "done";
 
 const subscribeNoop = () => () => {};
 const getClientTrue = () => true;
@@ -232,6 +242,7 @@ export function RecoveryClient() {
 
   const [selected, setSelected] = useState<CmsRecoveryProtocol | null>(null);
   const [phase, setPhase] = useState<SessionPhase>("idle");
+  const [cameraError, setCameraError] = useState<CameraErrorKind | null>(null);
   const [manualMode, setManualMode] = useState(false);
   const [hideVideo, setHideVideo] = useState(false);
   const [stepIdx, setStepIdx] = useState(0);
@@ -256,6 +267,7 @@ export function RecoveryClient() {
   const tickRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const readingRef = useRef<SensorReading>({});
   const landmarkerRef = useRef<{ close?: () => void } | null>(null);
+  const attemptIdRef = useRef(0);
   const phaseRef = useRef<SessionPhase>(phase);
   const stepIdxRef = useRef(stepIdx);
   const effectiveManualRef = useRef(false);
@@ -297,6 +309,7 @@ export function RecoveryClient() {
   }, []);
 
   const cleanupSensors = useCallback(() => {
+    attemptIdRef.current += 1;
     if (rafRef.current !== null) {
       cancelAnimationFrame(rafRef.current);
       rafRef.current = null;
@@ -386,6 +399,7 @@ export function RecoveryClient() {
       setCompletedBoost(bonusResult.boost);
       setCompletedBonusResult(bonusResult);
       setCompletedAtClock(clock);
+      setClockTick((t) => t + 1);
       setPhase("done");
       const completion = formatRecoveryCompletion(
         bonusResult,
@@ -407,9 +421,21 @@ export function RecoveryClient() {
     ],
   );
 
+  const failCamera = useCallback(
+    (kind: CameraErrorKind) => {
+      cleanupSensors();
+      setCameraError(kind);
+      setPhase("camera_error");
+      reportCameraError("recovery", kind);
+    },
+    [cleanupSensors],
+  );
+
   const beginRunning = useCallback(
     async (protocol: CmsRecoveryProtocol, useManual: boolean) => {
       cleanupSensors();
+      const attemptId = ++attemptIdRef.current;
+      setCameraError(null);
       let effectiveManual = useManual || protocol.sensor_type === "timer";
       effectiveManualRef.current = effectiveManual;
       setManualMode(effectiveManual);
@@ -432,207 +458,291 @@ export function RecoveryClient() {
       }
 
       if (!effectiveManual && protocol.sensor_type === "camera") {
+        let managed: ManagedMediaStream;
         try {
-          const managed = await openCameraStream();
-          streamRef.current = managed;
-
-          const { landmarker } = await createFaceLandmarker();
-          landmarkerRef.current = landmarker;
-
-          setPhase("running");
-          const videoEl = await waitForVideoElement(() => videoRef.current);
-          if (!videoEl || !streamRef.current) {
-            throw new Error("VIDEO_NOT_READY");
+          managed = await openCameraStream();
+          if (attemptId !== attemptIdRef.current) {
+            managed.stop();
+            return;
           }
+          streamRef.current = managed;
+        } catch (err) {
+          if (attemptId !== attemptIdRef.current) return;
+          failCamera(classifyMediaError(err));
+          return;
+        }
 
-          videoEl.srcObject = managed.stream;
+        let landmarker: Awaited<ReturnType<typeof createFaceLandmarker>>["landmarker"];
+        try {
+          const loaded = await createFaceLandmarker();
+          if (attemptId !== attemptIdRef.current) {
+            loaded.landmarker.close?.();
+            managed.stop();
+            return;
+          }
+          landmarker = loaded.landmarker;
+          landmarkerRef.current = landmarker;
+        } catch {
+          if (attemptId !== attemptIdRef.current) return;
+          failCamera("model");
+          return;
+        }
+
+        setPhase("running");
+        const videoEl = await waitForVideoElement(() => videoRef.current);
+        if (attemptId !== attemptIdRef.current) {
+          managed.stop();
+          return;
+        }
+        if (!videoEl || !streamRef.current) {
+          failCamera("unknown");
+          return;
+        }
+
+        videoEl.srcObject = managed.stream;
+        try {
           await videoEl.play();
+        } catch (err) {
+          if (attemptId !== attemptIdRef.current) return;
+          if ((err as { name?: string } | null)?.name === "AbortError") {
+            await new Promise((r) => setTimeout(r, 120));
+            if (attemptId !== attemptIdRef.current) return;
+            try {
+              await videoEl.play();
+            } catch (retryErr) {
+              failCamera(classifyMediaError(retryErr));
+              return;
+            }
+          } else {
+            failCamera(classifyMediaError(err));
+            return;
+          }
+        }
 
-          let lastDetect = 0;
-          let lastDetectTs = -1;
-          const loop = (now: number) => {
-            const curVideo = videoRef.current;
-            if (!curVideo || !streamRef.current) return;
-            if (
-              curVideo.readyState >= 2 &&
-              curVideo.videoWidth > 0 &&
-              curVideo.videoHeight > 0 &&
-              now - lastDetect >= 60
-            ) {
-              lastDetect = now;
-              try {
-                const ts = Math.max(lastDetectTs + 1, Math.floor(now));
-                lastDetectTs = ts;
-                const res = landmarker.detectForVideo(curVideo, ts);
-                const pts = res.faceLandmarks?.[0];
-                const faceDetected = Boolean(pts && pts.length > 0);
-                if (faceDetected) {
-                  const mat = res.facialTransformationMatrixes?.[0]?.data;
-                  const angles = mat ? extractHeadAngles(mat) : { yawDeg: 0, pitchDeg: 0 };
-                  const blendshapes: Record<string, number> = {};
-                  for (const c of res.faceBlendshapes?.[0]?.categories ?? []) {
-                    blendshapes[c.categoryName] = c.score;
-                  }
-                  const lastBlinkAvg =
-                    ((blendshapes.eyeBlinkLeft ?? 0) + (blendshapes.eyeBlinkRight ?? 0)) / 2;
-                  readingRef.current = {
-                    faceDetected: true,
-                    yawDeg: angles.yawDeg,
-                    pitchDeg: angles.pitchDeg,
-                    blendshapes,
-                  };
-                  setDebug({
-                    lastYawDeg: angles.yawDeg,
-                    lastPitchDeg: angles.pitchDeg,
-                    lastBlinkAvg,
-                  });
-                } else {
-                  readingRef.current = { faceDetected: false };
+        let lastDetect = 0;
+        let lastDetectTs = -1;
+        const loop = (now: number) => {
+          const curVideo = videoRef.current;
+          if (!curVideo || !streamRef.current) return;
+          if (
+            curVideo.readyState >= 2 &&
+            curVideo.videoWidth > 0 &&
+            curVideo.videoHeight > 0 &&
+            now - lastDetect >= 60
+          ) {
+            lastDetect = now;
+            try {
+              const ts = Math.max(lastDetectTs + 1, Math.floor(now));
+              lastDetectTs = ts;
+              const res = landmarker.detectForVideo(curVideo, ts);
+              const pts = res.faceLandmarks?.[0];
+              const faceDetected = Boolean(pts && pts.length > 0);
+              if (faceDetected) {
+                const mat = res.facialTransformationMatrixes?.[0]?.data;
+                const angles = mat ? extractHeadAngles(mat) : { yawDeg: 0, pitchDeg: 0 };
+                const blendshapes: Record<string, number> = {};
+                for (const c of res.faceBlendshapes?.[0]?.categories ?? []) {
+                  blendshapes[c.categoryName] = c.score;
                 }
+                const lastBlinkAvg =
+                  ((blendshapes.eyeBlinkLeft ?? 0) + (blendshapes.eyeBlinkRight ?? 0)) / 2;
+                readingRef.current = {
+                  faceDetected: true,
+                  yawDeg: angles.yawDeg,
+                  pitchDeg: angles.pitchDeg,
+                  blendshapes,
+                };
+                setDebug({
+                  lastYawDeg: angles.yawDeg,
+                  lastPitchDeg: angles.pitchDeg,
+                  lastBlinkAvg,
+                });
+              } else {
+                readingRef.current = { faceDetected: false };
+              }
 
-                // Gambar overlay landmark tipis pada canvas (FR-12)
-                const canvas = canvasRef.current;
-                if (canvas) {
-                  if (
-                    canvas.width !== curVideo.videoWidth ||
-                    canvas.height !== curVideo.videoHeight
-                  ) {
-                    canvas.width = curVideo.videoWidth;
-                    canvas.height = curVideo.videoHeight;
-                  }
-                  const ctx = canvas.getContext("2d");
-                  if (ctx) {
-                    ctx.clearRect(0, 0, canvas.width, canvas.height);
-                    if (pts) {
-                      const cellColor = getComputedStyle(document.documentElement)
-                        .getPropertyValue("--cell-segar")
-                        .trim();
-                      if (cellColor) ctx.fillStyle = cellColor;
-                      const radius = Math.max(1.8, canvas.width / 260);
-                      for (let i = 0; i < pts.length; i += 6) {
-                        const p = pts[i];
-                        ctx.beginPath();
-                        ctx.arc(p.x * canvas.width, p.y * canvas.height, radius, 0, Math.PI * 2);
-                        ctx.fill();
-                      }
+              // Gambar overlay landmark tipis pada canvas (FR-12)
+              const canvas = canvasRef.current;
+              if (canvas) {
+                if (
+                  canvas.width !== curVideo.videoWidth ||
+                  canvas.height !== curVideo.videoHeight
+                ) {
+                  canvas.width = curVideo.videoWidth;
+                  canvas.height = curVideo.videoHeight;
+                }
+                const ctx = canvas.getContext("2d");
+                if (ctx) {
+                  ctx.clearRect(0, 0, canvas.width, canvas.height);
+                  if (pts) {
+                    const cellColor = getComputedStyle(document.documentElement)
+                      .getPropertyValue("--cell-segar")
+                      .trim();
+                    if (cellColor) ctx.fillStyle = cellColor;
+                    const radius = Math.max(1.8, canvas.width / 260);
+                    for (let i = 0; i < pts.length; i += 6) {
+                      const p = pts[i];
+                      ctx.beginPath();
+                      ctx.arc(p.x * canvas.width, p.y * canvas.height, radius, 0, Math.PI * 2);
+                      ctx.fill();
                     }
                   }
                 }
-              } catch {
-                // Lewati frame bermasalah
               }
+            } catch {
+              // Lewati frame bermasalah
             }
-            rafRef.current = requestAnimationFrame(loop);
-          };
-          rafRef.current = requestAnimationFrame(loop);
-        } catch {
-          cleanupSensors();
-          effectiveManual = true;
-          effectiveManualRef.current = true;
-          setManualMode(true);
-        }
-      } else if (!effectiveManual && protocol.sensor_type === "camera_pose") {
-        try {
-          const managed = await openCameraStream();
-          streamRef.current = managed;
-
-          const { landmarker } = await createPoseLandmarker();
-          landmarkerRef.current = landmarker;
-
-          setPhase("running");
-          const videoEl = await waitForVideoElement(() => videoRef.current);
-          if (!videoEl || !streamRef.current) {
-            throw new Error("VIDEO_NOT_READY");
           }
+          rafRef.current = requestAnimationFrame(loop);
+        };
+        rafRef.current = requestAnimationFrame(loop);
+        return;
+      }
 
-          videoEl.srcObject = managed.stream;
-          await videoEl.play();
-
-          poseColorsRef.current = readPoseOverlayColors();
-          let lastDetect = 0;
-          let lastDetectTs = -1;
-
-          const loopPose = (now: number) => {
-            const curVideo = videoRef.current;
-            if (!curVideo || !streamRef.current) return;
-            if (
-              curVideo.readyState >= 2 &&
-              curVideo.videoWidth > 0 &&
-              curVideo.videoHeight > 0 &&
-              now - lastDetect >= 33
-            ) {
-              lastDetect = now;
-              try {
-                const ts = Math.max(lastDetectTs + 1, Math.floor(now));
-                lastDetectTs = ts;
-                const res = landmarker.detectForVideo(curVideo, ts);
-                const landmarks = res.landmarks?.[0];
-                const curStep =
-                  protocol.steps[stepIdxRef.current] ?? protocol.steps[0];
-
-                if (curStep.check.type === "shoulder_shrug_reps") {
-                  const prevReps = shrugStateRef.current.reps;
-                  const nextState = updateShrugRepState(
-                    shrugStateRef.current,
-                    landmarks,
-                    now,
-                  );
-                  shrugStateRef.current = nextState;
-                  if (nextState.reps !== prevReps) {
-                    setShrugReps(nextState.reps);
-                  }
-                }
-
-                readingRef.current = {
-                  poseLandmarks: landmarks,
-                  shrugReps: shrugStateRef.current.reps,
-                };
-
-                const metNow = isStepConditionMet(
-                  curStep,
-                  readingRef.current,
-                  false,
-                );
-                const nextCue = getPoseCoachingCue(
-                  curStep,
-                  landmarks,
-                  metNow,
-                  shrugStateRef.current,
-                );
-                if (nextCue !== poseCueRef.current) {
-                  poseCueRef.current = nextCue;
-                  setPoseCue(nextCue);
-                }
-
-                const canvas = canvasRef.current;
-                if (canvas) {
-                  drawPoseOverlay({
-                    canvas,
-                    videoWidth: curVideo.videoWidth,
-                    videoHeight: curVideo.videoHeight,
-                    landmarks,
-                    step: curStep,
-                    conditionMet: metNow,
-                    colors: poseColorsRef.current,
-                    nowMs: now,
-                    lastRepAtMs: shrugStateRef.current.lastRepAtMs,
-                    reducedMotion: reducedRef.current,
-                  });
-                }
-              } catch {
-                // Lewati frame bermasalah
-              }
-            }
-            rafRef.current = requestAnimationFrame(loopPose);
-          };
-          rafRef.current = requestAnimationFrame(loopPose);
-        } catch {
-          cleanupSensors();
-          effectiveManual = true;
-          effectiveManualRef.current = true;
-          setManualMode(true);
+      if (!effectiveManual && protocol.sensor_type === "camera_pose") {
+        let managed: ManagedMediaStream;
+        try {
+          managed = await openCameraStream();
+          if (attemptId !== attemptIdRef.current) {
+            managed.stop();
+            return;
+          }
+          streamRef.current = managed;
+        } catch (err) {
+          if (attemptId !== attemptIdRef.current) return;
+          failCamera(classifyMediaError(err));
+          return;
         }
-      } else if (!effectiveManual && protocol.sensor_type === "mic") {
+
+        let landmarker: Awaited<ReturnType<typeof createPoseLandmarker>>["landmarker"];
+        try {
+          const loaded = await createPoseLandmarker();
+          if (attemptId !== attemptIdRef.current) {
+            loaded.landmarker.close?.();
+            managed.stop();
+            return;
+          }
+          landmarker = loaded.landmarker;
+          landmarkerRef.current = landmarker;
+        } catch {
+          if (attemptId !== attemptIdRef.current) return;
+          failCamera("model");
+          return;
+        }
+
+        setPhase("running");
+        const videoEl = await waitForVideoElement(() => videoRef.current);
+        if (attemptId !== attemptIdRef.current) {
+          managed.stop();
+          return;
+        }
+        if (!videoEl || !streamRef.current) {
+          failCamera("unknown");
+          return;
+        }
+
+        videoEl.srcObject = managed.stream;
+        try {
+          await videoEl.play();
+        } catch (err) {
+          if (attemptId !== attemptIdRef.current) return;
+          if ((err as { name?: string } | null)?.name === "AbortError") {
+            await new Promise((r) => setTimeout(r, 120));
+            if (attemptId !== attemptIdRef.current) return;
+            try {
+              await videoEl.play();
+            } catch (retryErr) {
+              failCamera(classifyMediaError(retryErr));
+              return;
+            }
+          } else {
+            failCamera(classifyMediaError(err));
+            return;
+          }
+        }
+
+        poseColorsRef.current = readPoseOverlayColors();
+        let lastDetect = 0;
+        let lastDetectTs = -1;
+
+        const loopPose = (now: number) => {
+          const curVideo = videoRef.current;
+          if (!curVideo || !streamRef.current) return;
+          if (
+            curVideo.readyState >= 2 &&
+            curVideo.videoWidth > 0 &&
+            curVideo.videoHeight > 0 &&
+            now - lastDetect >= 33
+          ) {
+            lastDetect = now;
+            try {
+              const ts = Math.max(lastDetectTs + 1, Math.floor(now));
+              lastDetectTs = ts;
+              const res = landmarker.detectForVideo(curVideo, ts);
+              const landmarks = res.landmarks?.[0];
+              const curStep =
+                protocol.steps[stepIdxRef.current] ?? protocol.steps[0];
+
+              if (curStep.check.type === "shoulder_shrug_reps") {
+                const prevReps = shrugStateRef.current.reps;
+                const nextState = updateShrugRepState(
+                  shrugStateRef.current,
+                  landmarks,
+                  now,
+                );
+                shrugStateRef.current = nextState;
+                if (nextState.reps !== prevReps) {
+                  setShrugReps(nextState.reps);
+                }
+              }
+
+              readingRef.current = {
+                poseLandmarks: landmarks,
+                shrugReps: shrugStateRef.current.reps,
+              };
+
+              const metNow = isStepConditionMet(
+                curStep,
+                readingRef.current,
+                false,
+              );
+              const nextCue = getPoseCoachingCue(
+                curStep,
+                landmarks,
+                metNow,
+                shrugStateRef.current,
+              );
+              if (nextCue !== poseCueRef.current) {
+                poseCueRef.current = nextCue;
+                setPoseCue(nextCue);
+              }
+
+              const canvas = canvasRef.current;
+              if (canvas) {
+                drawPoseOverlay({
+                  canvas,
+                  videoWidth: curVideo.videoWidth,
+                  videoHeight: curVideo.videoHeight,
+                  landmarks,
+                  step: curStep,
+                  conditionMet: metNow,
+                  colors: poseColorsRef.current,
+                  nowMs: now,
+                  lastRepAtMs: shrugStateRef.current.lastRepAtMs,
+                  reducedMotion: reducedRef.current,
+                });
+              }
+            } catch {
+              // Lewati frame bermasalah
+            }
+          }
+          rafRef.current = requestAnimationFrame(loopPose);
+        };
+        rafRef.current = requestAnimationFrame(loopPose);
+        return;
+      }
+
+      if (!effectiveManual && protocol.sensor_type === "mic") {
         try {
           const managed = await openMicStream();
           streamRef.current = managed;
@@ -693,7 +803,7 @@ export function RecoveryClient() {
 
       setPhase("running");
     },
-    [cleanupSensors, simResult.energyAtBed, setDebug],
+    [cleanupSensors, failCamera, simResult.energyAtBed, setDebug],
   );
 
   // Interval verifikasi langkah (tiap 200ms)
@@ -909,6 +1019,7 @@ export function RecoveryClient() {
                   <div className="relative w-full aspect-[4/3] rounded-[4px] overflow-hidden bg-stage-well border border-stage-line">
                     <video
                       ref={videoRef}
+                      autoPlay
                       playsInline
                       muted
                       className={`w-full h-full object-cover scale-x-[-1] ${
@@ -1566,14 +1677,18 @@ export function RecoveryClient() {
           </div>
         </div>
 
-        {/* Modal privasi FR-10 sebelum izin kamera/mikrofon + status menyiapkan sensor */}
+        {/* Modal privasi FR-10 sebelum izin kamera/mikrofon + status menyiapkan & error kamera */}
         <Sheet
           open={
-            (phase === "consent" || phase === "loading") && selected !== null
+            (phase === "consent" ||
+              phase === "loading" ||
+              phase === "camera_error") &&
+            selected !== null
           }
           onOpenChange={(open) => {
             if (!open) {
               cleanupSensors();
+              setCameraError(null);
               setPhase("idle");
             }
           }}
@@ -1588,8 +1703,41 @@ export function RecoveryClient() {
                   : "Menyiapkan mikrofon…"}
               </p>
               <p className="text-[14px] text-on-stage-2 max-w-[38ch]">
-                Jika sensor tidak tersedia, sesi otomatis beralih ke mode manual.
+                Memuat pratinjau sensor dan model deteksi secara lokal di perangkatmu.
               </p>
+            </div>
+          ) : phase === "camera_error" && selected && cameraError ? (
+            <div className="flex flex-col gap-4">
+              <div
+                role="alert"
+                data-camera-error={cameraError}
+                className="rounded-[4px] bg-stage text-on-stage border border-stage-line px-5 py-8 flex flex-col items-center gap-3 text-center"
+              >
+                <CameraOff
+                  size={28}
+                  strokeWidth={1.75}
+                  absoluteStrokeWidth
+                  className="text-accent"
+                  aria-hidden="true"
+                />
+                <p className="text-[15px] text-on-stage leading-[1.55] max-w-[40ch]">
+                  {cameraErrorMessage(cameraError)}
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <Button
+                  variant="secondary"
+                  onClick={() => void beginRunning(selected, true)}
+                >
+                  Lanjut tanpa kamera
+                </Button>
+                <Button
+                  variant="primary"
+                  onClick={() => void beginRunning(selected, false)}
+                >
+                  Coba lagi
+                </Button>
+              </div>
             </div>
           ) : selected && selected.sensor_type !== "timer" ? (
             <PrivacyConsentView

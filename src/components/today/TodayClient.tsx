@@ -91,7 +91,6 @@ import { OnboardingPreviewBattery } from "@/components/today/OnboardingPreviewBa
 import { BetraTour } from "@/components/tour/BetraTour";
 import { useTourStore } from "@/lib/stores/tourStore";
 import { ReminderRow } from "@/components/today/ReminderRow";
-import { WorkModeBar, WorkModeTrigger } from "@/components/today/WorkModeBar";
 import { useLiveEnergy } from "@/lib/hooks/useLiveEnergy";
 
 type MobileZone = "kondisimu" | "lakukan";
@@ -1093,224 +1092,215 @@ export function TodayClient() {
     [effectiveLog.recovery_entries],
   );
 
-  // Konten ZONA KONDISIMU (baris bergaris rambut di dalam satu wadah, bukan kartu bertumpuk)
+  // Konten ZONA KONDISIMU: setiap judul menjadi satu kartu Panel terpisah
   const kondisimuZoneContent = (
-    <Panel id="kondisimu" className="!p-5 sm:!p-6">
-      <div className="flex flex-col">
-        <div className="pb-4 border-b border-border flex flex-col gap-1">
-          <h2 className="text-section-title !text-[20px] text-ink">
-            Kondisimu{" "}
-            <span className="font-normal text-ink-2">yang mengubah baterai</span>
-          </h2>
-        </div>
+    <div id="kondisimu" className="flex flex-col gap-4">
+      <h2 className="text-section-title !text-[20px] text-ink px-0.5">
+        Kondisimu{" "}
+        <span className="font-normal text-ink-2">yang mengubah baterai</span>
+      </h2>
 
-        <div className="divide-y divide-border">
-          <div className="py-5">
-            <TodaySentencePanel
-              log={effectiveLog}
-              showDefaultHint={false}
-              embedded
-              K={K}
-              unfilledFields={unfilledFields}
-              onPatch={handleInlinePatch}
-              onJournalChange={(text) => setJournal(today, text)}
-              onOpenFullSheet={() => setCheckinOpen(true)}
-            />
-          </div>
+      <Panel className="!p-5">
+        <TodaySentencePanel
+          log={effectiveLog}
+          showDefaultHint={false}
+          embedded
+          K={K}
+          unfilledFields={unfilledFields}
+          onPatch={handleInlinePatch}
+          onJournalChange={(text) => setJournal(today, text)}
+          onOpenFullSheet={() => setCheckinOpen(true)}
+        />
+      </Panel>
 
-          <div className="py-5">
-            <CaffeineSection
-              entries={effectiveLog.caffeine_entries}
-              presets={cms.caffeinePresets}
-              caffeineAtBed={baseResult.caffeineAtBed}
-              caffeineCutoff={baseResult.caffeineCutoff}
-              embedded
-              plan={isFirstVisitEmpty ? undefined : caffeinePlan}
-              onAdd={(entry) => {
-                setExamplePresetName(null);
-                addCaffeine(today, entry);
-                triggerActionsUpdatedCue();
-                showToast(
-                  `${entry.name || "Kopi"} jam ${formatHour(entry.time)} ditambahkan.`,
-                );
-              }}
-              onRemove={(idx) => {
-                removeCaffeine(today, idx);
-                triggerActionsUpdatedCue();
-              }}
-            />
-          </div>
+      <Panel className="!p-5">
+        <CaffeineSection
+          entries={effectiveLog.caffeine_entries}
+          presets={cms.caffeinePresets}
+          caffeineAtBed={baseResult.caffeineAtBed}
+          caffeineCutoff={baseResult.caffeineCutoff}
+          embedded
+          plan={isFirstVisitEmpty ? undefined : caffeinePlan}
+          onAdd={(entry) => {
+            setExamplePresetName(null);
+            addCaffeine(today, entry);
+            triggerActionsUpdatedCue();
+            showToast(
+              `${entry.name || "Kopi"} jam ${formatHour(entry.time)} ditambahkan.`,
+            );
+          }}
+          onRemove={(idx) => {
+            removeCaffeine(today, idx);
+            triggerActionsUpdatedCue();
+          }}
+        />
+      </Panel>
 
-          {/* Cek kondisimu: 2 baris bergaris (Scan wajah & Cek bising — Isi ulang pindah ke Lakukan ini) */}
-          <div id="cek-kondisi" className="pt-5 flex flex-col gap-3">
-            <h3 className="text-[16px] font-semibold tracking-[-0.01em] text-ink">
-              Cek kondisimu
-            </h3>
+      {/* Cek kondisimu: 2 baris bergaris (Scan wajah & postur + Cek bising) */}
+      <Panel id="cek-kondisi" className="!p-5 flex flex-col gap-3">
+        <h3 className="text-[16px] font-semibold tracking-[-0.01em] text-ink">
+          Cek kondisimu
+        </h3>
 
-            <div className="divide-y divide-border border-t border-border">
-              <div className="py-3.5 flex items-center justify-between gap-3">
-                <div className="flex items-start gap-3 min-w-0">
-                  <ScanFace
-                    size={22}
-                    strokeWidth={1.75}
-                    absoluteStrokeWidth
-                    className="text-ink shrink-0 mt-0.5"
-                    aria-hidden="true"
-                  />
-                  <div className="min-w-0">
-                    <p className="text-[16px] font-medium text-ink">
-                      Scan wajah
-                    </p>
-                    <p className="text-[14px] text-ink-2 tabular">
-                      {effectiveLog.fatigue_score !== null &&
-                      effectiveLog.fatigue_time !== null
-                        ? `10 detik · lelah ${effectiveLog.fatigue_score}`
-                        : "10 detik"}
-                    </p>
-                  </div>
-                </div>
-                <Button
-                  variant="secondary"
-                  onClick={() => setScanOpen(true)}
-                  className="!h-10 !px-3.5 text-[14px] shrink-0"
-                >
-                  Mulai scan
-                </Button>
+        <div className="divide-y divide-border border-t border-border">
+          <div className="py-3.5 flex items-center justify-between gap-3">
+            <div className="flex items-start gap-3 min-w-0">
+              <ScanFace
+                size={22}
+                strokeWidth={1.75}
+                absoluteStrokeWidth
+                className="text-ink shrink-0 mt-0.5"
+                aria-hidden="true"
+              />
+              <div className="min-w-0">
+                <p className="text-[16px] font-medium text-ink">
+                  Scan wajah &amp; postur
+                </p>
+                <p className="text-[14px] text-ink-2 tabular">
+                  {effectiveLog.fatigue_score !== null &&
+                  effectiveLog.fatigue_time !== null
+                    ? `10 detik · lelah ${effectiveLog.fatigue_score}`
+                    : "10 detik"}
+                </p>
               </div>
-
-              <div className="py-3.5 flex items-center justify-between gap-3">
-                <div className="flex items-start gap-3 min-w-0">
-                  <AudioLines
-                    size={22}
-                    strokeWidth={1.75}
-                    absoluteStrokeWidth
-                    className="text-ink shrink-0 mt-0.5"
-                    aria-hidden="true"
-                  />
-                  <div className="min-w-0">
-                    <p className="text-[16px] font-medium text-ink">
-                      Cek bising
-                    </p>
-                    <p className="text-[14px] text-ink-2 tabular">
-                      {effectiveLog.noise_category &&
-                      effectiveLog.noise_time !== null
-                        ? `5 detik · ${effectiveLog.noise_category.toLowerCase()}`
-                        : "5 detik"}
-                    </p>
-                  </div>
-                </div>
-                <Button
-                  variant="secondary"
-                  onClick={() => setNoiseOpen(true)}
-                  className="!h-10 !px-3.5 text-[14px] shrink-0"
-                >
-                  Mulai cek
-                </Button>
-              </div>
-
-              <WorkModeTrigger />
             </div>
+            <Button
+              variant="secondary"
+              onClick={() => setScanOpen(true)}
+              className="!h-10 !px-3.5 text-[14px] shrink-0"
+            >
+              Mulai scan
+            </Button>
+          </div>
+
+          <div className="pt-3.5 flex items-center justify-between gap-3">
+            <div className="flex items-start gap-3 min-w-0">
+              <AudioLines
+                size={22}
+                strokeWidth={1.75}
+                absoluteStrokeWidth
+                className="text-ink shrink-0 mt-0.5"
+                aria-hidden="true"
+              />
+              <div className="min-w-0">
+                <p className="text-[16px] font-medium text-ink">
+                  Cek bising
+                </p>
+                <p className="text-[14px] text-ink-2 tabular">
+                  {effectiveLog.noise_category &&
+                  effectiveLog.noise_time !== null
+                    ? `5 detik · ${effectiveLog.noise_category.toLowerCase()}`
+                    : "5 detik"}
+                </p>
+              </div>
+            </div>
+            <Button
+              variant="secondary"
+              onClick={() => setNoiseOpen(true)}
+              className="!h-10 !px-3.5 text-[14px] shrink-0"
+            >
+              Mulai cek
+            </Button>
           </div>
         </div>
-      </div>
-    </Panel>
+      </Panel>
+    </div>
   );
 
-  // Konten ZONA LAKUKAN INI (kosong → 1 pesan ringkas; terisi → baris bergaris rambut)
+  // Konten ZONA LAKUKAN INI: setiap judul menjadi satu kartu Panel terpisah
   const lakukanIniZoneContent = (
-    <Panel id="lakukan-ini" className="!p-5 sm:!p-6">
-      <div className="flex flex-col">
-        <div className="pb-4 border-b border-border flex flex-col gap-1">
-          <h2 className="text-section-title !text-[20px] text-ink">
-            Lakukan ini{" "}
-            <span className="font-normal text-ink-2">saran dari bateraimu</span>
-          </h2>
-        </div>
+    <div id="lakukan-ini" className="flex flex-col gap-4">
+      <h2 className="text-section-title !text-[20px] text-ink px-0.5">
+        Lakukan ini{" "}
+        <span className="font-normal text-ink-2">saran dari bateraimu</span>
+      </h2>
 
-        <AnimatePresence mode="wait" initial={false}>
-          {isFirstVisitEmpty ? (
-            <motion.div
-              key="lakukan-empty"
-              initial={reduced ? false : { opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={reduced ? undefined : { opacity: 0 }}
-              transition={
-                reduced
-                  ? { duration: 0.01 }
-                  : { duration: 0.2, ease: EASE_OUT }
-              }
-              className="py-10"
-            >
+      <AnimatePresence mode="wait" initial={false}>
+        {isFirstVisitEmpty ? (
+          <motion.div
+            key="lakukan-empty"
+            initial={reduced ? false : { opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={reduced ? undefined : { opacity: 0 }}
+            transition={
+              reduced
+                ? { duration: 0.01 }
+                : { duration: 0.2, ease: EASE_OUT }
+            }
+          >
+            <Panel className="!p-5 sm:!p-6">
               <p className="text-[16px] text-ink-2 max-w-[46ch] leading-[1.6]">
                 Isi kondisimu dulu, sarannya muncul di sini.
               </p>
-            </motion.div>
-          ) : (
-            <motion.div
-              key="lakukan-filled"
-              initial={reduced ? false : { opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={reduced ? undefined : { opacity: 0 }}
-              transition={
-                reduced
-                  ? { duration: 0.01 }
-                  : { duration: 0.22, ease: EASE_OUT }
-              }
-              className="divide-y divide-border"
-            >
-              <div className="py-5">
-                <ActNowCard
-                  actions={actNowActions}
-                  caffeineCutoffLabel={
-                    effectiveLog.caffeine_entries.length > 0
-                      ? formatHour(baseResult.caffeineCutoff)
-                      : null
-                  }
-                  recentlyUpdated={actionsUpdatedCue}
-                />
-              </div>
+            </Panel>
+          </motion.div>
+        ) : (
+          <motion.div
+            key="lakukan-filled"
+            initial={reduced ? false : { opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={reduced ? undefined : { opacity: 0 }}
+            transition={
+              reduced
+                ? { duration: 0.01 }
+                : { duration: 0.22, ease: EASE_OUT }
+            }
+            className="flex flex-col gap-4"
+          >
+            <Panel className="!p-5">
+              <ActNowCard
+                actions={actNowActions}
+                caffeineCutoffLabel={
+                  effectiveLog.caffeine_entries.length > 0
+                    ? formatHour(baseResult.caffeineCutoff)
+                    : null
+                }
+                recentlyUpdated={actionsUpdatedCue}
+              />
+            </Panel>
 
-              <div className="py-5">
-                <InsightPanel
-                  insight={savedInsight}
-                  source={aiSource}
-                  loading={insightLoading}
-                  rateLimitSeconds={rateLimitSec}
-                  embedded
-                  onAction={handleInsightAction}
-                  onRefresh={() => void fetchInsight(true)}
-                />
-              </div>
+            <Panel className="!p-5">
+              <InsightPanel
+                insight={savedInsight}
+                source={aiSource}
+                loading={insightLoading}
+                rateLimitSeconds={rateLimitSec}
+                embedded
+                onAction={handleInsightAction}
+                onRefresh={() => void fetchInsight(true)}
+              />
+            </Panel>
 
-              <div className="py-5">
-                <TaskListPanel
-                  date={today}
-                  tasks={todayTasks}
-                  result={shownResult}
-                  currentClock={currentClock}
-                  deferReasons={deferReasons}
-                  scheduleNote={scheduleNote}
-                  canUndo={canUndoSchedule}
-                  scheduleSource={scheduleSource}
-                  scheduling={scheduling}
-                  rateLimitSeconds={rateLimitSec}
-                  embedded
-                  onAdd={(input) => {
-                    setExamplePresetName(null);
-                    addTask(input);
-                    triggerActionsUpdatedCue();
-                  }}
-                  onToggle={toggleComplete}
-                  onDelete={(id) => {
-                    deleteTask(id);
-                    triggerActionsUpdatedCue();
-                  }}
-                  onAutoSchedule={handleAutoSchedule}
-                  onUndoSchedule={undoSchedule}
-                />
-              </div>
+            <Panel className="!p-5">
+              <TaskListPanel
+                date={today}
+                tasks={todayTasks}
+                result={shownResult}
+                currentClock={currentClock}
+                deferReasons={deferReasons}
+                scheduleNote={scheduleNote}
+                canUndo={canUndoSchedule}
+                scheduleSource={scheduleSource}
+                scheduling={scheduling}
+                rateLimitSeconds={rateLimitSec}
+                embedded
+                onAdd={(input) => {
+                  setExamplePresetName(null);
+                  addTask(input);
+                  triggerActionsUpdatedCue();
+                }}
+                onToggle={toggleComplete}
+                onDelete={(id) => {
+                  deleteTask(id);
+                  triggerActionsUpdatedCue();
+                }}
+                onAutoSchedule={handleAutoSchedule}
+                onUndoSchedule={undoSchedule}
+              />
+            </Panel>
 
-              {/* FR-36: Pengingat (3 sakelar, satu store dengan /settings) */}
+            {/* FR-36: Pengingat (satu store dengan /settings) */}
+            <Panel className="!p-5">
               <ReminderRow
                 targets={reminderTargets}
                 result={baseResult}
@@ -1320,27 +1310,26 @@ export function TodayClient() {
                 chronotype={profile.chronotype}
                 K={K}
               />
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </div>
-    </Panel>
+            </Panel>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
   );
 
-  // Tur Betra: otomatis HANYA untuk pendaftar baru, begitu onboarding 3 pertanyaan selesai.
+  // Tur Betra: otomatis 1× untuk pengunjung pertama kali (selama belum pernah selesai/dilewati).
+  const tourSeen = useTourStore((s) => s.seen);
   const tourPending = useTourStore((s) => s.pending);
   const startTour = useTourStore((s) => s.start);
   useEffect(() => {
-    if (!hydratedDays || isFirstVisitEmpty || !tourPending) return;
+    if (!hydratedDays || isFirstVisitEmpty || (tourSeen && !tourPending)) return;
     const t = setTimeout(startTour, 1200);
     return () => clearTimeout(t);
-  }, [hydratedDays, isFirstVisitEmpty, tourPending, startTour]);
+  }, [hydratedDays, isFirstVisitEmpty, tourSeen, tourPending, startTour]);
 
   return (
     <>
       <BetraTour />
-      {/* Mode kerja (FR-49): satu instans pemegang kamera; pemicunya ada di zona Kondisimu */}
-      <WorkModeBar />
 
       {/* INSTRUMEN RINGKAS sticky 64px saat panggung keluar viewport (A5, TANPA tokoh) */}
       <CompactInstrumentBar
@@ -1372,7 +1361,7 @@ export function TodayClient() {
                 className="inline-flex items-center gap-1.5 text-ink hover:underline underline-offset-4 cursor-pointer"
               >
                 <ScanFace size={16} strokeWidth={1.75} absoluteStrokeWidth aria-hidden="true" />
-                <span>Scan wajah (10 detik)</span>
+                <span>Scan wajah &amp; postur (10 detik)</span>
               </button>
               <span aria-hidden="true" className="text-border">·</span>
               <button
