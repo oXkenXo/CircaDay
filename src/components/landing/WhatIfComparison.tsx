@@ -1,6 +1,5 @@
 "use client";
 
-import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Battery24 } from "@/components/battery/Battery24";
@@ -206,12 +205,6 @@ export function WhatIfComparison() {
               className="btn-press btn-trim inline-flex items-center gap-2 h-11 px-5 rounded-full bg-on-stage text-stage font-medium text-[15px] no-underline whitespace-nowrap"
             >
               <span>Coba sendiri di simulator</span>
-              <ArrowRight
-                size={16}
-                strokeWidth={1.75}
-                absoluteStrokeWidth
-                aria-hidden="true"
-              />
             </Link>
           </div>
         </div>

@@ -1371,7 +1371,32 @@ export function TodayClient() {
               withGrid
               className="!gap-y-4"
             >
-              {isFirstVisitEmpty ? (
+              {!hydratedDays ? (
+                /* §2.2 #3: Skeleton 24 sel redup selama hidrasi agar panggung tidak pernah kosong atau berkedip angka bawaan */
+                <>
+                  <div className="col-span-4 md:col-span-5 lg:col-span-8 flex flex-col gap-3">
+                    <div className="h-4 w-48 rounded-[4px] bg-stage-line/60" />
+                    <div className="h-16 md:h-24 w-44 rounded-[4px] bg-stage-line/50" />
+                    <div className="h-4 w-72 max-w-full rounded-[4px] bg-stage-line/40" />
+                  </div>
+                  <div className="hidden md:flex md:col-span-3 lg:col-span-4 items-end justify-end">
+                    <div className="h-28 w-20 rounded-[16px] bg-stage-line/40" />
+                  </div>
+                  <div className="col-span-4 md:col-span-8 lg:col-span-12">
+                    <div
+                      aria-hidden="true"
+                      className="h-[80px] md:h-[112px] rounded-[18px] bg-stage-well border-2 border-stage-line p-2 flex items-center gap-[3px]"
+                    >
+                      {Array.from({ length: 24 }, (_, idx) => (
+                        <span
+                          key={idx}
+                          className="flex-1 h-full rounded-[6px] bg-stage-line/35"
+                        />
+                      ))}
+                    </div>
+                  </div>
+                </>
+              ) : isFirstVisitEmpty ? (
                 /* FR-46 ONBOARDING: baterai kosong bergaris putus-putus + panel 3 pertanyaan di dalam panggung */
                 <>
                   <div className="col-span-4 md:col-span-8 lg:col-span-12 flex items-start justify-between gap-4 sm:gap-6 min-w-0">
@@ -1790,42 +1815,35 @@ export function TodayClient() {
 
                   {/* Kolom 1–12: Baterai 24 sel penuh + garis waktu seret langsung */}
                   <div data-tour="baterai" className="col-span-4 md:col-span-8 lg:col-span-12">
-                    {!hydratedDays ? (
-                      <div
-                        aria-hidden="true"
-                        className="h-[112px] rounded-[18px] bg-stage-well border-2 border-stage-line"
-                      />
-                    ) : (
-                      <Battery24
-                        result={baseResult}
-                        compareResult={compareResult}
-                        bedTime={effectiveLog.target_bedtime}
-                        screenOffTime={shownScreenOff}
-                        currentClock={currentClock}
-                        lastCaffeineTime={shownCoffeeForTimeline}
-                        napTime={napTime}
-                        napMinutes={
-                          whatIfActive ? (whatIfSliders.napMinutes ?? 0) : 0
-                        }
-                        tasks={timelineTasks}
-                        whatIfActive={whatIfActive}
-                        isDragging={isDraggingSlider}
-                        variant="stage-full"
-                        animateEntrance
-                        onCoffeeChange={(t) =>
-                          setWhatIfSliders({ lastCaffeineTime: t })
-                        }
-                        onScreenOffChange={(t) =>
-                          setWhatIfSliders({ screenOffTime: t })
-                        }
-                        onNapChange={({ time, minutes }) => {
-                          if (time !== undefined) setNapTime(time);
-                          setWhatIfSliders({ napMinutes: minutes });
-                        }}
-                        onDragStateChange={setDraggingSlider}
-                        onOpenDetail={() => setDetailOpen(true)}
-                      />
-                    )}
+                    <Battery24
+                      result={baseResult}
+                      compareResult={compareResult}
+                      bedTime={effectiveLog.target_bedtime}
+                      screenOffTime={shownScreenOff}
+                      currentClock={currentClock}
+                      lastCaffeineTime={shownCoffeeForTimeline}
+                      napTime={napTime}
+                      napMinutes={
+                        whatIfActive ? (whatIfSliders.napMinutes ?? 0) : 0
+                      }
+                      tasks={timelineTasks}
+                      whatIfActive={whatIfActive}
+                      isDragging={isDraggingSlider}
+                      variant="stage-full"
+                      animateEntrance
+                      onCoffeeChange={(t) =>
+                        setWhatIfSliders({ lastCaffeineTime: t })
+                      }
+                      onScreenOffChange={(t) =>
+                        setWhatIfSliders({ screenOffTime: t })
+                      }
+                      onNapChange={({ time, minutes }) => {
+                        if (time !== undefined) setNapTime(time);
+                        setWhatIfSliders({ napMinutes: minutes });
+                      }}
+                      onDragStateChange={setDraggingSlider}
+                      onOpenDetail={() => setDetailOpen(true)}
+                    />
                   </div>
 
                   {/* Baris ringkas simulasi + Kembalikan seperti semula */}

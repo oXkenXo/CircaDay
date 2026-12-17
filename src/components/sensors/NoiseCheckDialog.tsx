@@ -5,6 +5,7 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { PrivacyConsentView } from "@/components/sensors/PrivacyModal";
 import { Button } from "@/components/ui/Button";
+import { RollingNumber } from "@/components/ui/RollingNumber";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { Sheet } from "@/components/ui/Sheet";
 import type { NoiseCategory } from "@/lib/engine/engine";
@@ -198,7 +199,7 @@ export function NoiseCheckDialog({
             className="flex flex-col gap-4"
           >
             {/* Area instrumen panggung: 5 batang level 120px + hitung mundur 48px (FRONTEND 8.4) */}
-            <div className="rounded-[16px] bg-stage text-on-stage border border-stage-line py-8 px-6 flex flex-col items-center gap-6">
+            <div className="rounded-[4px] bg-stage text-on-stage border border-stage-line py-8 px-6 flex flex-col items-center gap-6">
               <div
                 aria-hidden="true"
                 className="flex items-end justify-center gap-3.5 h-[120px]"
@@ -220,9 +221,11 @@ export function NoiseCheckDialog({
                 <span className="text-[15px] text-on-stage-2">
                   Mengukur suara ruangan…
                 </span>
-                <span className="font-display font-bold text-[44px] leading-none text-on-stage tabular">
-                  {secondsLeft}d
-                </span>
+                <RollingNumber
+                  value={String(secondsLeft)}
+                  unit="d"
+                  className="font-display font-bold text-[44px] leading-none text-on-stage tabular"
+                />
               </div>
             </div>
 
@@ -243,7 +246,7 @@ export function NoiseCheckDialog({
             transition={reduced ? { duration: 0.01 } : { duration: 0.2, ease: EASE_OUT }}
             className="flex flex-col gap-4"
           >
-            <div className="rounded-[16px] bg-stage text-on-stage border border-stage-line p-6 flex flex-col gap-3">
+            <div className="rounded-[4px] bg-stage text-on-stage border border-stage-line p-6 flex flex-col gap-3">
               <p className="font-display font-bold text-[36px] leading-tight text-on-stage">
                 Ruangan {resultCategory.toLowerCase()}
               </p>

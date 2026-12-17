@@ -335,7 +335,7 @@ export function FatigueScanDialog({
             animate={{ opacity: 1 }}
             exit={reduced ? undefined : { opacity: 0 }}
             transition={reduced ? { duration: 0.01 } : { duration: 0.18, ease: EASE_OUT }}
-            className="rounded-[16px] bg-stage text-on-stage border border-stage-line py-12 px-5 flex flex-col items-center gap-3 text-center"
+            className="rounded-[4px] bg-stage text-on-stage border border-stage-line py-12 px-5 flex flex-col items-center gap-3 text-center"
           >
             <p className="text-[16px] font-medium text-on-stage">
               Menyiapkan kamera…
@@ -357,7 +357,7 @@ export function FatigueScanDialog({
             className="flex flex-col gap-4"
           >
             {/* Bingkai panggung kamera dengan 4 penanda sudut + hitung mundur 48px di kiri bawah (FRONTEND 8.3 & DESIGN 12) */}
-            <div className="relative w-full aspect-[4/3] rounded-[16px] overflow-hidden bg-stage border border-stage-line">
+            <div className="relative w-full aspect-[4/3] rounded-[4px] overflow-hidden bg-stage border border-stage-line">
               <video
                 ref={videoRef}
                 playsInline
@@ -387,10 +387,12 @@ export function FatigueScanDialog({
                 </div>
               ) : null}
 
-              <div className="absolute bottom-3 left-3 rounded-[10px] bg-stage/80 border border-stage-line px-3 py-1.5 backdrop-blur-xs">
-                <span className="font-display font-bold text-[36px] leading-none text-on-stage tabular">
-                  {secondsLeft}d
-                </span>
+              <div className="absolute bottom-3 left-3 rounded-[4px] bg-stage/80 border border-stage-line px-3 py-1.5 backdrop-blur-xs">
+                <RollingNumber
+                  value={String(secondsLeft)}
+                  unit="d"
+                  className="font-display font-bold text-[36px] leading-none text-on-stage tabular"
+                />
               </div>
             </div>
 
@@ -450,7 +452,7 @@ export function FatigueScanDialog({
             transition={reduced ? { duration: 0.01 } : { duration: 0.2, ease: EASE_OUT }}
             className="flex flex-col gap-4"
           >
-            <div className="rounded-[16px] bg-stage text-on-stage border border-stage-line p-6 flex flex-col gap-3">
+            <div className="rounded-[4px] bg-stage text-on-stage border border-stage-line p-6 flex flex-col gap-3">
               <div className="flex items-baseline gap-3">
                 <span className="text-[15px] text-on-stage-2">
                   Tingkat lelah

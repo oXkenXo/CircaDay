@@ -6,7 +6,7 @@ import { DEFAULT_CONSTANTS } from "@/lib/engine/engine";
 import { FACTORS, FACTOR_ORDER, BIBLIOGRAPHY } from "@/lib/howItWorks";
 
 export const metadata: Metadata = {
-  title: "Cara kerja — CircaDay",
+  title: "Cara kerja",
   description:
     "Bagaimana CircaDay menghitung baterai energi 24 jam: rumus dalam bahasa biasa, faktor dan sumbernya, serta yang belum kami klaim.",
 };

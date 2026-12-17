@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Battery24 } from "@/components/battery/Battery24";
+import { RollingNumber } from "@/components/ui/RollingNumber";
 import { EASE_OUT } from "@/lib/motion";
 import {
   FACTOR_ORDER,
@@ -101,14 +102,20 @@ export function CaraKerjaStage({ K }: { K: EngineConstants }) {
           aria-live="polite"
         >
           {allOn ? (
-            <span className="text-on-stage-2">
-              Semua faktor aktif · energi saat tidur{" "}
-              {Math.round(result.energyAtBed)}%
+            <span className="text-on-stage-2 inline-flex items-baseline gap-1">
+              <span>Semua faktor aktif · energi saat tidur</span>
+              <RollingNumber
+                value={String(Math.round(result.energyAtBed))}
+                unit="%"
+              />
             </span>
           ) : (
-            <span className="text-stage-segar font-medium">
-              {off.size} faktor dimatikan · energi saat tidur{" "}
-              {Math.round(result.energyAtBed)}%
+            <span className="text-stage-segar font-medium inline-flex items-baseline gap-1">
+              <span>{off.size} faktor dimatikan · energi saat tidur</span>
+              <RollingNumber
+                value={String(Math.round(result.energyAtBed))}
+                unit="%"
+              />
             </span>
           )}
         </span>

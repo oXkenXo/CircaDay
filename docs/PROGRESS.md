@@ -116,6 +116,27 @@ Diperbarui di akhir setiap sesi kerja (manusia atau AI). Urutan: status ringkas 
 
 ## Log harian
 
+### 2026-12-17 (H4) — Audit poles (§5.1), slop (§3), dan mikrointeraksi (§2.2) lintas 8 halaman sebelum code freeze (Antigravity / Gemini)
+- **Dikerjakan**:
+  - **Audit menyeluruh 8 halaman** (`/`, `/hari-ini`, `/recovery`, `/history`, `/settings`, `/cara-kerja`, `/auth`, `404`) lewat analisis kode statis & Chrome CDP produksi (`1440px`, `360px`, dan `prefers-reduced-motion: reduce`).
+  - **Perbaikan kecil & aman**:
+    1. `src/app/globals.css`: Mengganti `--shadow-float` tema malam dari hitam murni `rgba(0, 0, 0, ...)` ke bayangan tinta hijau gelap `rgba(10, 17, 14, ...)` (§5.1 #16).
+    2. `src/components/today/TodayClient.tsx`: Menambahkan cabang skeleton 24 sel redup (`!hydratedDays`) di dalam panggung `#panggung-energi` agar `/hari-ini` tidak pernah kosong atau berkedip nilai default selama hidrasi (§2.2 #3).
+    3. `src/components/today/TaskListPanel.tsx`: Membungkus pergantian keadaan kosong daftar tugas ↔ daftar tugas dalam `<AnimatePresence mode="wait" initial={false}>` agar penambahan tugas pertama berganti mulus (§2.2 #11).
+    4. `src/components/how/CaraKerjaStage.tsx` + `src/components/sensors/NoiseCheckDialog.tsx` + `src/components/sensors/FatigueScanDialog.tsx`: Menggunakan `<RollingNumber>` pada angka energi saat tidur di `/cara-kerja` dan hitung mundur sensor 5d/10d; merapikan radius wadah dialog/debug (`rounded-[16px]`/`rounded-[12px]` → `rounded-[4px]`, DESIGN 4.2).
+    5. `src/app/cara-kerja/page.tsx`: Memperbaiki judul ganda `"Cara kerja — CircaDay — CircaDay"` menjadi `title: "Cara kerja"`.
+    6. `src/components/landing/LandingTrust.tsx` + `src/components/landing/WhatIfComparison.tsx` + `src/components/landing/SensorFlowStage.tsx`: Menghapus panah dekoratif (`→` / `<ArrowRight>`) dari tautan `"Lihat cara kerjanya"` & tombol `"Coba sendiri di simulator"` (§3 #15), serta menambahkan `.hanging-quote` pada kutipan blok di peraga sensor (§5.1 #17).
+  - **Daftar ditunda (tidak dikerjakan sebelum freeze)**:
+    - §2.2 #5 (scroll linked timeline / parallax) — berstatus P2.
+    - §2.2 #6 bagian geser tugas (usap tugas untuk selesai/hapus di mobile) — berstatus P2 (segmen mobile `Kondisimu | Lakukan ini` sudah aktif).
+    - §2.2 #7 (confetti / partikel ringan) — berstatus P2.
+    - §2.2 #10 (pull-to-refresh) — tidak dipakai.
+    - Judul `<title>` khusus halaman `404` (`not-found.tsx` App Router mewarisi judul segmen induk; butuh refactor routing).
+    - Halaman uji internal `src/app/dev/baterai` (`BatteryDevShowcase.tsx`) yang masih memakai nomor `01–05` — sudah diblokir `404` di produksi dan tanpa tautan publik; dihapus pasca-freeze.
+- **File utama**: `src/app/globals.css`, `src/app/cara-kerja/page.tsx`, `src/components/today/TodayClient.tsx`, `src/components/today/TaskListPanel.tsx`, `src/components/how/CaraKerjaStage.tsx`, `src/components/landing/LandingTrust.tsx`, `src/components/landing/WhatIfComparison.tsx`, `src/components/landing/SensorFlowStage.tsx`, `src/components/sensors/NoiseCheckDialog.tsx`, `src/components/sensors/FatigueScanDialog.tsx`, `src/components/sensors/DebugPanel.tsx`, `docs/epics/EPIC/audit-freeze/*`.
+- **Verifikasi**: `npx tsc --noEmit` (0), `npm run lint` (0), `npx vitest run` (**179/179 lulus**, 14 file), `npm run build` (**24/24 rute**, 0 warning). Chrome CDP produksi: `scrollWidth === innerWidth` (**360/360** di seluruh 8 halaman), `prefers-reduced-motion: reduce` (**0 animasi aktif** di seluruh 8 halaman), animasi Radix Popover (`cd-pop-in`) terverifikasi aktif, `darkShadow` bebas hitam murni (`#0a110e`), `consoleErrors: []` di semua halaman.
+- **Next step**: Siap code freeze 18 Des 12.00 WIB & uji demo juri final.
+
 ### 2026-12-17 (H4) — Zona Lakukan ini ringkas: lipat jadwal & saran, 1 baris Lakukan sekarang, hapus duplikat (Antigravity / Gemini)
 - **Dikerjakan**:
   - **Hapus duplikat (`TodayClient.tsx`)**: Menghapus blok "Isi ulang energi 30 detik" terpisah di zona Lakukan ini; langkah "Sesi pemulihan 30 detik" tetap di `Lakukan sekarang` dengan angka bonus harian ringkas (`0/40%`) di kanan (`sm+`).

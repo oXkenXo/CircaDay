@@ -257,7 +257,7 @@ export function SensorFlowStage() {
                     Jika sibuk → Saran lokal
                   </span>
                 </div>
-                <p className="text-[15px] text-on-stage leading-[1.5]">
+                <p className="text-[15px] text-on-stage leading-[1.5] hanging-quote">
                   “Geser tugas berat ke pagi dan ambil jeda pemulihan 30 detik
                   jam 15.00.”
                 </p>

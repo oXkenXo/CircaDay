@@ -447,7 +447,7 @@ export function LandingTrust() {
                 href="/cara-kerja"
                 className="inline-flex items-center min-h-11 text-[15px] font-medium text-ink link-clean"
               >
-                Lihat cara kerjanya →
+                Lihat cara kerjanya
               </Link>
             </div>
           </div>

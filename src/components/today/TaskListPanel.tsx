@@ -260,84 +260,108 @@ export function TaskListPanel({
           ) : null}
         </div>
 
-        {tasks.length === 0 ? (
-          <p className="text-[15px] text-ink-2">
-            Belum ada tugas. Tambahkan supaya jadwalmu bisa disusun.
-          </p>
-        ) : (
-          <div className="flex flex-col">
-            {visibleTasks.length > 0 ? (
-              <ul className="divide-y divide-border">
-                <AnimatePresence initial={false}>
-                  {visibleTasks.map((task, idx) => renderTaskRow(task, idx))}
-                </AnimatePresence>
-              </ul>
-            ) : !showAll ? (
-              <p className="text-[15px] text-ink-2 py-1">
-                Semua tugas hari ini sudah selesai.
-              </p>
-            ) : null}
-
-            <AnimatePresence initial={false}>
-              {showAll && hasHiddenTasks ? (
-                <motion.div
-                  key="extra-tasks"
-                  initial={reduced ? false : { opacity: 0, height: 0 }}
-                  animate={{ opacity: 1, height: "auto" }}
-                  exit={reduced ? undefined : { opacity: 0, height: 0 }}
-                  transition={
-                    reduced
-                      ? { duration: 0.01 }
-                      : { duration: 0.22, ease: EASE_OUT }
-                  }
-                  className="overflow-hidden"
-                >
-                  {hiddenActiveTasks.length > 0 ? (
-                    <ul
-                      className={`divide-y divide-border ${
-                        visibleTasks.length > 0 ? "border-t border-border" : ""
-                      }`}
-                    >
-                      {hiddenActiveTasks.map((task, idx) =>
-                        renderTaskRow(task, idx + 3),
-                      )}
-                    </ul>
-                  ) : null}
-
-                  {deferredTasks.length > 0 ? (
-                    <div className="pt-3 border-t border-border">
-                      <h4 className="text-[15px] font-medium text-ink-2 mb-1.5">
-                        Digeser ke besok
-                      </h4>
-                      <ul className="divide-y divide-border">
-                        {deferredTasks.map((task) => (
-                          <li
-                            key={task.id}
-                            className="py-2 flex items-start justify-between gap-3"
-                          >
-                            <div className="min-w-0">
-                              <p className="text-[15px] text-ink-2 clamp-2">
-                                {task.title}
-                              </p>
-                              {deferReasons[task.id] ? (
-                                <p className="text-[14px] text-ink-2 mt-0.5">
-                                  {deferReasons[task.id]}
-                                </p>
-                              ) : null}
-                            </div>
-                            <span className="text-[14px] text-ink-2 shrink-0">
-                              {LOAD_LABEL[task.mental_load]}
-                            </span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  ) : null}
-                </motion.div>
+        <AnimatePresence mode="wait" initial={false}>
+          {tasks.length === 0 ? (
+            <motion.p
+              key="tasks-empty"
+              initial={reduced ? false : { opacity: 0, y: 4 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={reduced ? undefined : { opacity: 0, y: -4 }}
+              transition={
+                reduced
+                  ? { duration: 0.01 }
+                  : { duration: 0.18, ease: EASE_OUT }
+              }
+              className="text-[15px] text-ink-2"
+            >
+              Belum ada tugas. Tambahkan supaya jadwalmu bisa disusun.
+            </motion.p>
+          ) : (
+            <motion.div
+              key="tasks-list"
+              initial={reduced ? false : { opacity: 0, y: 4 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={reduced ? undefined : { opacity: 0, y: -4 }}
+              transition={
+                reduced
+                  ? { duration: 0.01 }
+                  : { duration: 0.2, ease: EASE_OUT }
+              }
+              className="flex flex-col"
+            >
+              {visibleTasks.length > 0 ? (
+                <ul className="divide-y divide-border">
+                  <AnimatePresence initial={false}>
+                    {visibleTasks.map((task, idx) => renderTaskRow(task, idx))}
+                  </AnimatePresence>
+                </ul>
+              ) : !showAll ? (
+                <p className="text-[15px] text-ink-2 py-1">
+                  Semua tugas hari ini sudah selesai.
+                </p>
               ) : null}
-            </AnimatePresence>
-          </div>
-        )}
+
+              <AnimatePresence initial={false}>
+                {showAll && hasHiddenTasks ? (
+                  <motion.div
+                    key="extra-tasks"
+                    initial={reduced ? false : { opacity: 0, height: 0 }}
+                    animate={{ opacity: 1, height: "auto" }}
+                    exit={reduced ? undefined : { opacity: 0, height: 0 }}
+                    transition={
+                      reduced
+                        ? { duration: 0.01 }
+                        : { duration: 0.22, ease: EASE_OUT }
+                    }
+                    className="overflow-hidden"
+                  >
+                    {hiddenActiveTasks.length > 0 ? (
+                      <ul
+                        className={`divide-y divide-border ${
+                          visibleTasks.length > 0 ? "border-t border-border" : ""
+                        }`}
+                      >
+                        {hiddenActiveTasks.map((task, idx) =>
+                          renderTaskRow(task, idx + 3),
+                        )}
+                      </ul>
+                    ) : null}
+
+                    {deferredTasks.length > 0 ? (
+                      <div className="pt-3 border-t border-border">
+                        <h4 className="text-[15px] font-medium text-ink-2 mb-1.5">
+                          Digeser ke besok
+                        </h4>
+                        <ul className="divide-y divide-border">
+                          {deferredTasks.map((task) => (
+                            <li
+                              key={task.id}
+                              className="py-2 flex items-start justify-between gap-3"
+                            >
+                              <div className="min-w-0">
+                                <p className="text-[15px] text-ink-2 clamp-2">
+                                  {task.title}
+                                </p>
+                                {deferReasons[task.id] ? (
+                                  <p className="text-[14px] text-ink-2 mt-0.5">
+                                    {deferReasons[task.id]}
+                                  </p>
+                                ) : null}
+                              </div>
+                              <span className="text-[14px] text-ink-2 shrink-0">
+                                {LOAD_LABEL[task.mental_load]}
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    ) : null}
+                  </motion.div>
+                ) : null}
+              </AnimatePresence>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         {scheduleNote ? (
           <p className="text-[14px] text-ink-2">{scheduleNote}</p>
