@@ -5,7 +5,7 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { EASE_OUT } from "@/lib/motion";
-import { formatHour } from "@/lib/format";
+import { currentClockWib, formatHour } from "@/lib/format";
 
 export interface OnboardingAnswers {
   /** Jam bangun (desimal, kelipatan 0,5). */
@@ -41,9 +41,9 @@ export function OnboardingQuestions({
   const [step, setStep] = useState(0);
   const [dir, setDir] = useState(1);
 
-  // Jawaban sementara (bawaan masuk akal: bangun = jam sekarang dibulatkan ke bawah ke 0,5)
+  // Jawaban sementara (bawaan masuk akal: bangun = jam WIB sekarang dibulatkan ke bawah ke 0,5)
   const [wakeHour, setWakeHour] = useState(() =>
-    roundDownHalf(new Date().getHours() + new Date().getMinutes() / 60),
+    roundDownHalf(currentClockWib()),
   );
   const [sleepHours, setSleepHours] = useState(7);
   const [coffeeHour, setCoffeeHour] = useState<number | null>(null);

@@ -321,7 +321,14 @@ export function FatigueScanDialog({
           }
 
           const canvas = canvasRef.current;
-          if (canvas) {
+          if (canvas && videoRef.current) {
+            if (
+              canvas.width !== videoRef.current.videoWidth ||
+              canvas.height !== videoRef.current.videoHeight
+            ) {
+              canvas.width = videoRef.current.videoWidth;
+              canvas.height = videoRef.current.videoHeight;
+            }
             const ctx = canvas.getContext("2d");
             if (ctx) {
               ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -330,13 +337,14 @@ export function FatigueScanDialog({
                   .getPropertyValue("--stage-segar")
                   .trim();
                 if (cellColor) ctx.fillStyle = cellColor;
+                const radius = Math.max(1.8, canvas.width / 260);
                 for (let i = 0; i < pts.length; i += 6) {
                   const p = pts[i];
                   ctx.beginPath();
                   ctx.arc(
                     p.x * canvas.width,
                     p.y * canvas.height,
-                    1.8,
+                    radius,
                     0,
                     Math.PI * 2,
                   );
@@ -476,7 +484,7 @@ export function FatigueScanDialog({
                 width={480}
                 height={360}
                 aria-hidden="true"
-                className="absolute inset-0 w-full h-full scale-x-[-1] pointer-events-none"
+                className="absolute inset-0 w-full h-full object-cover scale-x-[-1] pointer-events-none"
               />
               <span aria-hidden="true" className="pointer-events-none absolute top-3 left-3 w-5 h-5 border-t-2 border-l-2 border-stage-segar rounded-tl-[4px]" />
               <span aria-hidden="true" className="pointer-events-none absolute top-3 right-3 w-5 h-5 border-t-2 border-r-2 border-stage-segar rounded-tr-[4px]" />

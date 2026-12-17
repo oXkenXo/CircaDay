@@ -199,15 +199,41 @@ export function isStepConditionMet(
       const name = step.check.name;
       const minVal = step.check.min ?? 0.5;
       if (!name || !reading.blendshapes) return false;
-      const direct = reading.blendshapes[name];
+      const bs = reading.blendshapes;
+      const direct = bs[name];
       if (typeof direct === "number" && direct >= minVal) return true;
-      // Gerakan lirik horizontal (eyeLookOut / eyeLookIn) bersifat konjugat: satu mata keluar, mata lain masuk
-      const left = reading.blendshapes[`${name}Left`];
-      const right = reading.blendshapes[`${name}Right`];
-      if (typeof left === "number" || typeof right === "number") {
-        if (name === "eyeLookOut" || name === "eyeLookIn") {
-          return Math.max(left ?? 0, right ?? 0) >= minVal;
+
+      // Gerakan lirik horizontal bersifat konjugat berarah (MediaPipe memakai kiri/kanan anatomis
+      // pengguna pada frame video mentah sebelum dicerminkan CSS):
+      // - eyeLookOut ("Lirik ke kiri"): mata kiri melirik keluar (eyeLookOutLeft) + mata kanan masuk (eyeLookInRight)
+      // - eyeLookIn ("Lirik ke kanan"): mata kanan melirik keluar (eyeLookOutRight) + mata kiri masuk (eyeLookInLeft)
+      if (name === "eyeLookOut" || name === "eyeLookIn") {
+        const primary = name === "eyeLookOut" ? bs.eyeLookOutLeft : bs.eyeLookOutRight;
+        const conjugate = name === "eyeLookOut" ? bs.eyeLookInRight : bs.eyeLookInLeft;
+        const oppositePrimary =
+          name === "eyeLookOut" ? bs.eyeLookOutRight : bs.eyeLookOutLeft;
+        const oppositeConjugate =
+          name === "eyeLookOut" ? bs.eyeLookInLeft : bs.eyeLookInRight;
+
+        if (typeof primary !== "number" && typeof conjugate !== "number") {
+          return false;
         }
+        const pairAvg =
+          typeof primary === "number" && typeof conjugate === "number"
+            ? (primary + conjugate) / 2
+            : (primary ?? conjugate ?? 0);
+        const bothActive =
+          typeof primary === "number" && typeof conjugate === "number"
+            ? primary >= minVal * 0.6 && conjugate >= minVal * 0.6
+            : pairAvg >= minVal;
+        const oppositeAvg =
+          ((oppositePrimary ?? 0) + (oppositeConjugate ?? 0)) / 2;
+        return bothActive && pairAvg >= minVal && pairAvg > oppositeAvg;
+      }
+
+      const left = bs[`${name}Left`];
+      const right = bs[`${name}Right`];
+      if (typeof left === "number" || typeof right === "number") {
         const avg =
           ((left ?? 0) + (right ?? 0)) /
           (left !== undefined && right !== undefined ? 2 : 1);

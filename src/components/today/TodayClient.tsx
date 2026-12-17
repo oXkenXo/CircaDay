@@ -55,9 +55,7 @@ import { DEFAULT_SCENARIOS } from "@/lib/cms/fallback";
 import { generateDemoSeed } from "@/lib/demo/seed";
 import {
   applyWhatIf,
-  DEFAULT_CONSTANTS,
   simulate,
-  withConstants,
   type Zone,
   zoneOf,
 } from "@/lib/engine/engine";
@@ -73,7 +71,7 @@ import {
   isSharpDrop,
   isSharpRise,
 } from "@/lib/hooks/useCharacterState";
-import { useTodayIsoWib } from "@/lib/hooks/useClientClock";
+import { useTodaySimulation } from "@/lib/hooks/useTodaySimulation";
 import { EASE_OUT, SPRING_SNAP } from "@/lib/motion";
 import type { DailyLogRecord } from "@/lib/schemas/dailyLog";
 import type { TaskRecord } from "@/lib/schemas/task";
@@ -111,11 +109,24 @@ function stageNowColorClass(zone: Zone): string {
 export function TodayClient() {
   const router = useRouter();
   const reduced = useReducedMotion();
-  const today = useTodayIsoWib();
 
-  const hydratedDays = useDayStore((s) => s.hydrated);
+  const [checkinPreview, setCheckinPreview] =
+    useState<Partial<DailyLogRecord> | null>(null);
+
+  const {
+    today,
+    hydrated: hydratedDays,
+    storedLog,
+    baseLog,
+    effectiveLog,
+    todayTasks,
+    profile,
+    K,
+    engineInput,
+    result: baseResult,
+  } = useTodaySimulation(checkinPreview);
+
   const hasSavedFirstCheckin = useDayStore((s) => s.hasSavedFirstCheckin);
-  const storedLog = useDayStore((s) => s.logs[today]);
   const upsertLog = useDayStore((s) => s.upsertLog);
   const clearDateLog = useDayStore((s) => s.clearDateLog);
   const addCaffeine = useDayStore((s) => s.addCaffeine);
@@ -123,7 +134,6 @@ export function TodayClient() {
   const setJournal = useDayStore((s) => s.setJournal);
   const setAiInsight = useDayStore((s) => s.setAiInsight);
 
-  const allTasks = useTaskStore((s) => s.tasks);
   const addTask = useTaskStore((s) => s.addTask);
   const toggleComplete = useTaskStore((s) => s.toggleComplete);
   const deleteTask = useTaskStore((s) => s.deleteTask);
@@ -137,9 +147,6 @@ export function TodayClient() {
   const scheduleNote = useTaskStore((s) => s.scheduleNote);
 
   const displayName = useProfileStore((s) => s.displayName);
-  const chronotype = useProfileStore((s) => s.chronotype);
-  const caffeineSensitivity = useProfileStore((s) => s.caffeineSensitivity);
-  const targetSleepHours = useProfileStore((s) => s.targetSleepHours);
   const includeJournalInAi = useProfileStore((s) => s.includeJournalInAi);
 
   const cms = useCmsStore((s) => s.cms);
@@ -172,8 +179,6 @@ export function TodayClient() {
   const setScanOpen = useUiStore((s) => s.setScanOpen);
   const setNoiseOpen = useUiStore((s) => s.setNoiseOpen);
 
-  const [checkinPreview, setCheckinPreview] =
-    useState<Partial<DailyLogRecord> | null>(null);
   const [scenarioMenuOpen, setScenarioMenuOpen] = useState(false);
   const [scheduleSource, setScheduleSource] = useState<AiSource | null>(null);
   const [scheduling, setScheduling] = useState(false);
@@ -255,11 +260,6 @@ export function TodayClient() {
     };
   }, []);
 
-  const todayTasks = useMemo(
-    () => allTasks.filter((t) => t.log_date === today),
-    [allTasks, today],
-  );
-
   // FR-46: Kunjungan pertama benar-benar kosong (tanpa data tersimpan, tanpa mode demo, tanpa tugas)
   // — tampil onboarding 3 pertanyaan di dalam panggung, bukan nilai karangan.
   const isFirstVisitEmpty =
@@ -280,16 +280,6 @@ export function TodayClient() {
     setMobileZoneManual(next);
   };
 
-  const baseLog = useMemo<DailyLogRecord>(
-    () => storedLog ?? createDefaultDailyLog(today),
-    [storedLog, today],
-  );
-
-  const effectiveLog = useMemo<DailyLogRecord>(
-    () => (checkinPreview ? { ...baseLog, ...checkinPreview } : baseLog),
-    [baseLog, checkinPreview],
-  );
-
   const timelineTasks = useMemo(
     () =>
       todayTasks
@@ -303,23 +293,6 @@ export function TodayClient() {
         })),
     [todayTasks],
   );
-
-  const profile = useMemo(
-    () => ({ chronotype, caffeineSensitivity, targetSleepHours }),
-    [chronotype, caffeineSensitivity, targetSleepHours],
-  );
-
-  const K = useMemo(
-    () => withConstants(cms.engineConstants ?? DEFAULT_CONSTANTS),
-    [cms.engineConstants],
-  );
-
-  const engineInput = useMemo(
-    () => toEngineInput(effectiveLog, todayTasks, profile),
-    [effectiveLog, todayTasks, profile],
-  );
-
-  const baseResult = useMemo(() => simulate(engineInput, K), [engineInput, K]);
 
   const caffeinePlan = useMemo(
     () =>
@@ -852,7 +825,7 @@ export function TodayClient() {
   const shownBedPct = Math.round(shownResult.energyAtBed);
 
   // FR-48: energi "sekarang" interpolated per menit (aktif hanya saat hari sudah terisi)
-  const live = useLiveEnergy(baseResult, !isFirstVisitEmpty && hydratedDays);
+  const live = useLiveEnergy(baseResult, !isFirstVisitEmpty && hydratedDays, K);
   const liveClock = live.clock ?? currentClock;
 
   // FR-48: document.title memuat persen sekarang dengan keterangan waktu

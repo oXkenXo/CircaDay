@@ -1,7 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { EngineResult } from "@/lib/engine/engine";
+import {
+  DEFAULT_CONSTANTS,
+  type EngineConstants,
+  type EngineResult,
+} from "@/lib/engine/engine";
 import { energyAtClock, zoneAtEnergy } from "@/lib/liveEnergy";
 
 export interface LiveEnergy {
@@ -13,11 +17,11 @@ export interface LiveEnergy {
   clock: number | null;
 }
 
-function computeNow(result: EngineResult): LiveEnergy {
+function computeNow(result: EngineResult, K: EngineConstants): LiveEnergy {
   const wib = new Date(Date.now() + 7 * 60 * 60 * 1000);
   const clock = wib.getUTCHours() + wib.getUTCMinutes() / 60;
   const pct = energyAtClock(result, clock);
-  return { nowPct: pct, zone: zoneAtEnergy(pct), clock };
+  return { nowPct: pct, zone: zoneAtEnergy(pct, K), clock };
 }
 
 /**
@@ -28,6 +32,7 @@ function computeNow(result: EngineResult): LiveEnergy {
 export function useLiveEnergy(
   result: EngineResult,
   enabled: boolean,
+  K: EngineConstants = DEFAULT_CONSTANTS,
 ): LiveEnergy {
   const [live, setLive] = useState<LiveEnergy>(() => ({
     nowPct: 0,
@@ -46,7 +51,7 @@ export function useLiveEnergy(
     let timer: ReturnType<typeof setTimeout> | null = null;
 
     const tick = () => {
-      setLive(computeNow(result));
+      setLive(computeNow(result, K));
       // Tunda ke menit berikutnya (batas menit + 2 detik agar penunjuk bergerak pas)
       const wib = new Date(Date.now() + 7 * 60 * 60 * 1000);
       const secNow = wib.getUTCSeconds();
@@ -70,7 +75,7 @@ export function useLiveEnergy(
       if (timer) clearTimeout(timer);
       document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [result, enabled]);
+  }, [result, enabled, K]);
 
   return live;
 }

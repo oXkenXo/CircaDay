@@ -20,8 +20,17 @@ const sensorWarnSchema = z.object({
  * Hanya menerima pasangan enum `{ feature, kind }` — tanpa teks bebas maupun PII.
  */
 export async function POST(req: Request) {
+  let body: unknown;
   try {
-    const body: unknown = await req.json();
+    body = await req.json();
+  } catch {
+    return Response.json(
+      { error: { code: "VALIDATION_ERROR", message: "Format JSON tidak valid." } },
+      { status: 400 },
+    );
+  }
+
+  try {
     const parsed = sensorWarnSchema.safeParse(body);
     if (!parsed.success) {
       return Response.json(

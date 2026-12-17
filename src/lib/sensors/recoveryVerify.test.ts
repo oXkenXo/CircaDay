@@ -107,4 +107,55 @@ describe("recoveryVerify.ts — hembusan berkelanjutan & reset kamera hilang", (
     expect(hold.holdSec).toBe(0);
     expect(hold.wasReset).toBe(true);
   });
+
+  it("senam mata rec-2 membedakan arah lirik kiri vs kanan (tidak lolos ke arah berlawanan)", () => {
+    const lookLeftStep = {
+      text: "Lirik ke kiri tanpa menggerakkan kepala",
+      check: { type: "blendshape" as const, name: "eyeLookOut", min: 0.5 },
+      hold_sec: 2,
+    };
+    const lookRightStep = {
+      text: "Lirik ke kanan tanpa menggerakkan kepala",
+      check: { type: "blendshape" as const, name: "eyeLookIn", min: 0.5 },
+      hold_sec: 2,
+    };
+
+    const gazingLeft = {
+      faceDetected: true,
+      blendshapes: {
+        eyeLookOutLeft: 0.76,
+        eyeLookInRight: 0.68,
+        eyeLookOutRight: 0.04,
+        eyeLookInLeft: 0.03,
+      },
+    };
+    const gazingRight = {
+      faceDetected: true,
+      blendshapes: {
+        eyeLookOutRight: 0.78,
+        eyeLookInLeft: 0.66,
+        eyeLookOutLeft: 0.03,
+        eyeLookInRight: 0.04,
+      },
+    };
+    const gazingStraight = {
+      faceDetected: true,
+      blendshapes: {
+        eyeLookOutLeft: 0.05,
+        eyeLookInRight: 0.05,
+        eyeLookOutRight: 0.05,
+        eyeLookInLeft: 0.05,
+      },
+    };
+
+    // Lirik kiri hanya lolos saat benar-benar melirik kiri
+    expect(isStepConditionMet(lookLeftStep, gazingLeft, false)).toBe(true);
+    expect(isStepConditionMet(lookLeftStep, gazingRight, false)).toBe(false);
+    expect(isStepConditionMet(lookLeftStep, gazingStraight, false)).toBe(false);
+
+    // Lirik kanan hanya lolos saat benar-benar melirik kanan
+    expect(isStepConditionMet(lookRightStep, gazingRight, false)).toBe(true);
+    expect(isStepConditionMet(lookRightStep, gazingLeft, false)).toBe(false);
+    expect(isStepConditionMet(lookRightStep, gazingStraight, false)).toBe(false);
+  });
 });

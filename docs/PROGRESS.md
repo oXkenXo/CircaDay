@@ -116,6 +116,33 @@ Diperbarui di akhir setiap sesi kerja (manusia atau AI). Urutan: status ringkas 
 
 ## Log harian
 
+### 2026-12-17 (H4) — Audit Menyeluruh Pra-Code Freeze & Perbaikan P0/P1 (Antigravity / Gemini)
+- **Dikerjakan**:
+  - Menyusun laporan audit lengkap di `docs/AUDIT-2026-12-17.md` mencakup pemeriksaan otomatis, buru hardcode/secret/UTC, konsistensi angka, sensor & kamera, E2E 1280px & 375px (9 rute), dan fuzzing Zod API.
+  - **Perbaikan P0**:
+    - Menyatukan simulasi `/hari-ini` & `/recovery` lewat `selectTodaySimulation` / `useTodaySimulation()` (`src/lib/hooks/useTodaySimulation.ts`), memperbarui `useTodayIsoWib()` agar berganti otomatis melewati `00.00 WIB`, dan mengganti angka `33%` palsu di `/recovery` saat `!hasStoredLog` dengan tautan `"Isi kondisi hari ini"` (+ 4 tes di `src/lib/todaySimulation.test.ts`).
+    - Memperbaiki verifikasi senam mata `rec-2` (`src/lib/sensors/recoveryVerify.ts`) agar `eyeLookOut` (lirik kiri) dan `eyeLookIn` (lirik kanan) memverifikasi pasangan konjugat berarah dan menolak arah berlawanan (+ tes di `recoveryVerify.test.ts`).
+  - **Perbaikan P1**:
+    - Menyamakan proyeksi `object-cover` + `videoWidth×videoHeight` pada `<canvas>` `FatigueScanDialog.tsx` agar titik wajah akurat di portrait HP & 16:9.
+    - Menarik `GET /api/logs/daily` 30 hari terakhir saat login di `AuthClient.tsx` meski data lokal tamu kosong.
+    - Menghapus hardcode zona `70/40/25` di `liveEnergy.ts`/`useLiveEnergy.ts` dan `65/40/20` di `Battery24.tsx`; menghapus impor mati `useWorkModeStore` di `ReminderRow.tsx`; memakai `currentClockWib()` di `OnboardingQuestions.tsx`; melengkapi pesan Zod Indonesia di `src/lib/ai/schemas.ts` & `400` JSON rusak di `/api/logs/sensor`.
+- **Verifikasi**: `npx tsc --noEmit` (0), `npm run lint` (0), `npx vitest run` (**217/217 lulus**, 21 file), `npm run build` (**25/25 rute**, 0 warning). Uji Chrome produksi 1280px & 375px + fuzzing API Zod hijau (`0` overflow di 9 rute 375px, `0` hydration/console error, `0` secret di `.next/static`).
+- **Next step**: Tim menjalankan daftar **"Wajib diuji manusia"** di `docs/AUDIT-2026-12-17.md` (webcam fisik `?debug=1`, mikrofon, notifikasi OS, login Supabase live) sebelum commit & code freeze 18 Des 12.00 WIB.
+
+### 2026-12-17 (H4) — Fix error kamera terklasifikasi (Scan wajah, Pemulihan, Mode kerja) & bug cooldown 0% `/recovery` (Antigravity / Gemini)
+- **Dikerjakan**:
+  - **Klasifikasi error & retry kamera (`src/lib/sensors/mediaStream.ts`, `mediaStream.test.ts`)**: Menambah `classifyMediaError(err): CameraErrorKind`, `cameraErrorMessage(kind)`, `cameraErrorShortStatus(kind)`, `reportCameraError(feature, kind)`, cek `window.isSecureContext`, serta retry otomatis satu kali `{ video: true, audio: false }` bila `OverconstrainedError` / `ConstraintNotSatisfiedError` (+ 3 unit test).
+  - **UI error kamera di 3 fitur (`FatigueScanDialog.tsx`, `RecoveryClient.tsx`, `WorkModeBar.tsx`)**: Memisahkan `try/catch` kamera vs pemuatan model (`FaceLandmarker` / `PoseLandmarker`), menampilkan alasan spesifik di dalam panel kamera gelap dengan tombol `"Coba lagi"` dan `"Lanjut tanpa kamera"` (tidak lagi diam-diam pindah manual), serta menambah `attemptIdRef`, `autoPlay`, dan retry transien `AbortError` pada `videoEl.play()`. Di `WorkModeBar`, error menampilkan status singkat di pita bawah tanpa spam notifikasi/toast.
+  - **Log sensor ringan (`src/app/api/logs/sensor/route.ts`, `src/lib/server/log.ts`)**: Endpoint `POST /api/logs/sensor` tervalidasi Zod ketat mencatat `system_logs` level `WARN` dengan metadata `{ feature, kind }` saja (tanpa teks bebas/PII).
+  - **Fix bug cooldown `/recovery` (`src/lib/recoveryBonus.ts`, `recoveryBonus.test.ts`, `RecoveryClient.tsx`)**: Sesi relaksasi yang menghasilkan bonus `0%` (`boost <= 0`) tidak lagi memperpanjang jeda 20/60 menit; jam internal disegarkan langsung saat sesi selesai dengan toleransi selisih 2 menit.
+- **Verifikasi**: `npx tsc --noEmit` (0), `npm run lint` (0), `npx vitest run` (**212/212 lulus**, 20 file), `npm run build` (**25/25 rute**). Uji Chrome produksi (`http://localhost:3006`):
+  - `POST /api/logs/sensor`: payload valid `200`, payload teks bebas `400`;
+  - `FatigueScanDialog` `NotAllowedError` → pesan `denied` tampil di panel + `"Coba lagi"` & `"Lanjut tanpa kamera"` (tidak loncat ke manual) + kirim log `{"feature":"fatigue_scan","kind":"denied"}` → klik `"Coba lagi"` setelah izin pulih → `<video>` menyala (`640px`);
+  - `RecoveryClient` (`Regangkan badan`) `NotReadableError` → pesan `busy` tampil di panel + kirim log `{"feature":"recovery","kind":"busy"}` → klik `"Coba lagi"` setelah kamera bebas → `<video>` (`640px`) + `<canvas>` kerangka pose menyala;
+  - Bug cooldown `0%`: entri `boost: 0` 2 menit lalu tidak menggeser jeda 20 menit dari sesi `boost: 5` 30 menit lalu (semua kartu tampil `+2%/+3% · sesi terakhir 30 menit lalu`);
+  - `consoleErrors: []`. Screenshot: `docs/epics/EPIC/camera-errors/`.
+- **Next step**: Menunggu instruksi commit/push dari pemilik (belum commit/push).
+
 ### 2026-12-17 (H4) — Gabung Scan Wajah & Postur, Kartu Terpisah `/hari-ini`, & Auto-Start Tur Betra (Antigravity / Gemini)
 - **Dikerjakan**:
   - Menggabungkan deteksi postur kepala (`pitchDeg`) dan jarak layar (`faceWidthRatio`) via `classifyWorkPosture` ke dalam `FatigueScanDialog.tsx`, dan memperbarui label UI menjadi `Scan wajah & postur`.

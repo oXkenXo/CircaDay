@@ -29,16 +29,10 @@ import { Panel } from "@/components/ui/Panel";
 import { RollingNumber } from "@/components/ui/RollingNumber";
 import { Sheet } from "@/components/ui/Sheet";
 import { Stage } from "@/components/ui/Stage";
-import { toEngineInput } from "@/lib/adapters/toEngineInput";
 import type { CmsRecoveryProtocol } from "@/lib/cms/fallback";
-import {
-  DEFAULT_CONSTANTS,
-  simulate,
-  withConstants,
-  zoneOf,
-} from "@/lib/engine/engine";
+import { zoneOf } from "@/lib/engine/engine";
 import { currentClockWib, formatHour, ZONE_LABEL } from "@/lib/format";
-import { useTodayIsoWib } from "@/lib/hooks/useClientClock";
+import { useTodaySimulation } from "@/lib/hooks/useTodaySimulation";
 import { EASE_IN_OUT, EASE_OUT, SPRING_BOUNCY } from "@/lib/motion";
 import {
   createFaceLandmarker,
@@ -82,10 +76,8 @@ import {
   updateExhaleTracker,
 } from "@/lib/sensors/recoveryVerify";
 import { useCmsStore } from "@/lib/stores/cmsStore";
-import { createDefaultDailyLog, useDayStore } from "@/lib/stores/dayStore";
-import { useProfileStore } from "@/lib/stores/profileStore";
+import { useDayStore } from "@/lib/stores/dayStore";
 import { useStatusStore } from "@/lib/stores/statusStore";
-import { useTaskStore } from "@/lib/stores/taskStore";
 
 type SessionPhase =
   | "idle"
@@ -168,42 +160,19 @@ function breathingPhaseWord(
  */
 export function RecoveryClient() {
   const reduced = useReducedMotion();
-  const today = useTodayIsoWib();
   const cms = useCmsStore((s) => s.cms);
-  const storedLog = useDayStore((s) => s.logs[today]);
   const addRecovery = useDayStore((s) => s.addRecovery);
-  const allTasks = useTaskStore((s) => s.tasks);
-  const chronotype = useProfileStore((s) => s.chronotype);
-  const caffeineSensitivity = useProfileStore((s) => s.caffeineSensitivity);
-  const targetSleepHours = useProfileStore((s) => s.targetSleepHours);
   const showToast = useStatusStore((s) => s.showToast);
   const setDebug = useStatusStore((s) => s.setDebug);
 
-  const K = useMemo(
-    () => withConstants(cms.engineConstants ?? DEFAULT_CONSTANTS),
-    [cms.engineConstants],
-  );
-  const log = useMemo(
-    () => storedLog ?? createDefaultDailyLog(today),
-    [storedLog, today],
-  );
-  const todayTasks = useMemo(
-    () => allTasks.filter((t) => t.log_date === today),
-    [allTasks, today],
-  );
-  const simResult = useMemo(
-    () =>
-      simulate(
-        toEngineInput(log, todayTasks, {
-          chronotype,
-          caffeineSensitivity,
-          targetSleepHours,
-        }),
-        K,
-      ),
-    [log, todayTasks, chronotype, caffeineSensitivity, targetSleepHours, K],
-  );
-  const currentZone = zoneOf(simResult.energyAtBed, K);
+  const {
+    today,
+    hasStoredLog,
+    effectiveLog: log,
+    K,
+    result: simResult,
+    zoneAtBed: currentZone,
+  } = useTodaySimulation();
 
   const usedBoost = log.recovery_entries.reduce((sum, r) => sum + r.boost, 0);
   const cappedUsed = Math.min(K.R_harian_max, usedBoost);
@@ -1477,11 +1446,25 @@ export function RecoveryClient() {
                     </span>
                   </div>
                   <p className="text-[14px] text-on-stage-2 pt-1">
-                    Perkiraan saat tidur:{" "}
-                    <strong className="font-medium text-on-stage tabular">
-                      {Math.round(simResult.energyAtBed)}% (
-                      {ZONE_LABEL[currentZone]})
-                    </strong>
+                    {hasStoredLog ? (
+                      <>
+                        Perkiraan saat tidur:{" "}
+                        <strong className="font-medium text-on-stage tabular">
+                          {Math.round(simResult.energyAtBed)}% (
+                          {ZONE_LABEL[currentZone]})
+                        </strong>
+                      </>
+                    ) : (
+                      <>
+                        Belum ada catatan hari ini.{" "}
+                        <Link
+                          href="/hari-ini"
+                          className="text-on-stage underline underline-offset-4"
+                        >
+                          Isi kondisi hari ini
+                        </Link>
+                      </>
+                    )}
                   </p>
                 </div>
 

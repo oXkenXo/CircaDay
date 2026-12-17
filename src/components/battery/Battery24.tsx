@@ -7,7 +7,7 @@ import {
   BatteryTimeline,
   type TimelineTaskMarker,
 } from "@/components/battery/BatteryTimeline";
-import type { EngineResult, HourRow, Zone } from "@/lib/engine/engine";
+import { type EngineResult, type HourRow, type Zone, zoneOf } from "@/lib/engine/engine";
 import {
   describeRedZoneOnset,
   formatHour,
@@ -885,15 +885,7 @@ export function Battery24({
           <div
             role="group"
             aria-label="Baterai energi 24 jam"
-            data-zone={
-              displayedResult.energyAtBed >= 65
-                ? "Puncak"
-                : displayedResult.energyAtBed >= 40
-                  ? "Stabil"
-                  : displayedResult.energyAtBed >= 20
-                    ? "Rendah"
-                    : "Kritis"
-            }
+            data-zone={zoneOf(displayedResult.energyAtBed)}
             className={`flex-1 min-w-0 ${heightCls} rounded-[18px] p-[6px] flex gap-[2px] sm:gap-1 overflow-visible ${
               isStage
                 ? "bg-stage-well border-2 border-on-stage-2 battery-well-stage"

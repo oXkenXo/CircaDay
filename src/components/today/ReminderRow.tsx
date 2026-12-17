@@ -41,7 +41,6 @@ import {
   useReminderStore,
 } from "@/lib/stores/reminderStore";
 import { useStatusStore } from "@/lib/stores/statusStore";
-import { useWorkModeStore } from "@/lib/stores/workModeStore";
 
 export interface ReminderRowProps {
   targets: ReminderTargets;
@@ -54,7 +53,7 @@ export interface ReminderRowProps {
 }
 
 const LUNCH_SNOOZE_MS = 15 * 60 * 1000;
-const WORKMODE_BREAK_DEDUP_MS = 5 * 60 * 1000;
+const BREAK_DEDUP_MS = 5 * 60 * 1000;
 const subscribeNoop = () => () => {};
 /** Pastikan hanya satu instance ReminderRow yang menjalankan timer walau desktop & mobile sama-sama terpasang. */
 let activeSchedulerOwner: symbol | null = null;
@@ -85,7 +84,6 @@ export function ReminderRow({
   const setDinnerHour = useReminderStore((s) => s.setDinnerHour);
   const showToast = useStatusStore((s) => s.showToast);
   const markBreakNotified = useStatusStore((s) => s.markBreakNotified);
-  const workModeRunning = useWorkModeStore((s) => s.running);
 
   const supported = useSyncExternalStore(
     subscribeNoop,
@@ -115,11 +113,7 @@ export function ReminderRow({
   );
   const snoozeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const fireEventRef = useRef<(ev: ScheduledReminderEvent) => void>(() => {});
-  const workModeRunningRef = useRef(workModeRunning);
   const ownerIdRef = useRef<symbol | null>(null);
-  useEffect(() => {
-    workModeRunningRef.current = workModeRunning;
-  }, [workModeRunning]);
 
   useEffect(() => {
     const myId = Symbol("reminder-scheduler");
@@ -146,10 +140,8 @@ export function ReminderRow({
       const isBreakLike = ev.kind === "critical" || ev.kind === "nap";
       const nowMs = Date.now();
       const recentBreak =
-        nowMs - useStatusStore.getState().lastBreakNotifyAt <
-        WORKMODE_BREAK_DEDUP_MS;
-      const skipDuplicateSystemNotif =
-        isBreakLike && workModeRunningRef.current && recentBreak;
+        nowMs - useStatusStore.getState().lastBreakNotifyAt < BREAK_DEDUP_MS;
+      const skipDuplicateSystemNotif = isBreakLike && recentBreak;
 
       if (isBreakLike && !skipDuplicateSystemNotif) {
         markBreakNotified(nowMs);

@@ -12,6 +12,7 @@ import { LandscapeBackdrop } from "@/components/ui/LandscapeBackdrop";
 import { Panel } from "@/components/ui/Panel";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { EASE_OUT } from "@/lib/motion";
+import { shiftIsoDate, todayIsoWib } from "@/lib/format";
 import { useDayStore } from "@/lib/stores/dayStore";
 import { useProfileStore } from "@/lib/stores/profileStore";
 import { useStatusStore } from "@/lib/stores/statusStore";
@@ -53,41 +54,54 @@ export function AuthClient() {
 
   const syncLocalGuestData = async () => {
     const logList = Object.values(logs);
-    if (logList.length === 0 && tasks.length === 0) return;
+    const hasLocal = logList.length > 0 || tasks.length > 0;
 
     try {
       setSyncStatus("syncing");
-      const res = await fetch("/api/logs/daily", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          logs: logList.slice(-31),
-          tasks: tasks.slice(-200),
-        }),
-      });
-      if (!res.ok) {
-        setSyncStatus("error");
-        return;
-      }
-      const merged = (await res.json()) as {
-        logs?: Record<string, unknown>[];
-        tasks?: Record<string, unknown>[];
-      };
-      if (Array.isArray(merged.logs) && merged.logs.length > 0) {
-        const nextMap = { ...logs };
-        for (const item of merged.logs) {
-          const logDate = String(item.log_date ?? "");
-          if (logDate) {
-            nextMap[logDate] = item as unknown as (typeof logs)[string];
-          }
+      if (hasLocal) {
+        const res = await fetch("/api/logs/daily", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            logs: logList.slice(-31),
+            tasks: tasks.slice(-200),
+          }),
+        });
+        if (!res.ok) {
+          setSyncStatus("error");
+          return;
         }
-        replaceAllLogs(nextMap, true);
       }
-      if (Array.isArray(merged.tasks) && merged.tasks.length > 0) {
-        replaceAllTasks(merged.tasks as unknown as typeof tasks);
+
+      // Tarik juga riwayat 30 hari terakhir dari cloud agar akun lama di perangkat baru langsung terisi
+      const today = todayIsoWib();
+      const from = shiftIsoDate(today, -30);
+      const pullRes = await fetch(
+        `/api/logs/daily?from=${encodeURIComponent(from)}&to=${encodeURIComponent(today)}`,
+      );
+      if (pullRes.ok) {
+        const pulled = (await pullRes.json()) as {
+          logs?: Record<string, unknown>[];
+          tasks?: Record<string, unknown>[];
+        };
+        if (Array.isArray(pulled.logs) && pulled.logs.length > 0) {
+          const nextMap = { ...logs };
+          for (const item of pulled.logs) {
+            const logDate = String(item.log_date ?? "");
+            if (logDate) {
+              nextMap[logDate] = item as unknown as (typeof logs)[string];
+            }
+          }
+          replaceAllLogs(nextMap, true);
+        }
+        if (Array.isArray(pulled.tasks) && pulled.tasks.length > 0) {
+          replaceAllTasks(pulled.tasks as unknown as typeof tasks);
+        }
       }
       markSyncedNow();
-      showToast("Data di perangkat ini sudah disimpan ke akunmu.");
+      if (hasLocal) {
+        showToast("Data di perangkat ini sudah disimpan ke akunmu.");
+      }
     } catch {
       setSyncStatus("error");
     }

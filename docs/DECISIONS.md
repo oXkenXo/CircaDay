@@ -5,6 +5,28 @@ Format: tanggal · keputusan · alasan · dampak.
 
 ---
 
+### 2026-12-17 · Audit pra-code freeze: satukan simulasi hari ini (`useTodaySimulation`), arah lirik `rec-2`, & tarik cloud saat login
+- **Keputusan**:
+  1. Menyatukan pembacaan log hari ini, tugas, profil biologis, konstanta `app_config`, dan `simulate()` ke selektor/hook bersama `selectTodaySimulation` / `useTodaySimulation()` (`src/lib/hooks/useTodaySimulation.ts`), dipakai bersama oleh `/hari-ini` dan `/recovery`. `useTodayIsoWib()` (`src/lib/hooks/useClientClock.ts`) kini otomatis berganti saat melewati 00.00 WIB atau saat tab kembali terlihat. Di `/recovery`, bila belum ada catatan hari ini (`!hasStoredLog`), tampil tautan `"Isi kondisi hari ini"` alih-alih angka `33%` dari `createDefaultDailyLog` palsu.
+  2. Memperbaiki verifikasi arah lirik mata `rec-2` di `src/lib/sensors/recoveryVerify.ts` agar `eyeLookOut` ("Lirik ke kiri") mengecek pasangan konjugat `eyeLookOutLeft` + `eyeLookInRight` dan `eyeLookIn` ("Lirik ke kanan") mengecek `eyeLookOutRight` + `eyeLookInLeft` (arah berlawanan tidak lagi lolos).
+  3. Menyelaraskan kanvas overlay wajah `FatigueScanDialog.tsx` ke `videoWidth × videoHeight` + `object-cover` agar cocok pada kamera 4:3, 16:9, maupun portrait HP; melepas impor mati `useWorkModeStore` di `ReminderRow.tsx`; memakai `currentClockWib()` di `OnboardingQuestions.tsx`; meneruskan `K` ke `useLiveEnergy`/`zoneAtEnergy` dan `zoneOf` di `Battery24.tsx`; serta menarik `GET /api/logs/daily` 30 hari terakhir saat login di `AuthClient.tsx` meski data lokal tamu kosong.
+- **Alasan**: Mencegah ketidaksesuaian angka antar halaman (`0%` di `/hari-ini` vs `33%` di `/recovery`), memastikan verifikasi senam mata akurat sesuai arah, dan memastikan pengguna lama yang login di perangkat baru langsung melihat riwayatnya.
+- **Dampak**: Lihat laporan lengkap di `docs/AUDIT-2026-12-17.md`; seluruh 217/217 Vitest, `tsc`, `lint`, `build`, dan uji Chrome hijau.
+
+---
+
+### 2026-12-17 · Penanganan error kamera terklasifikasi + perbaikan cooldown pemulihan 0%
+- **Keputusan**:
+  1. Menambah klasifikasi error murni `classifyMediaError(err): CameraErrorKind` (`insecure | unsupported | denied | busy | not_found | model | unknown`), pesan langkah perbaikan `cameraErrorMessage(kind)`, status singkat `cameraErrorShortStatus(kind)`, serta retry tunggal `{ video: true, audio: false }` pada `OverconstrainedError` / `ConstraintNotSatisfiedError` di `src/lib/sensors/mediaStream.ts` (+ unit test `mediaStream.test.ts`).
+  2. Memisahkan `try/catch` akses kamera vs pemuatan model (`FaceLandmarker` / `PoseLandmarker`) di ketiga fitur kamera (`FatigueScanDialog.tsx`, `RecoveryClient.tsx`, `WorkModeBar.tsx`). Kegagalan tidak lagi diam-diam melompat ke mode manual: panel kamera gelap menampilkan alasan spesifik beserta tombol **“Coba lagi”** dan **“Lanjut tanpa kamera”**. Di `WorkModeBar`, gagal kamera menampilkan status singkat di pita bawah tanpa spam notifikasi/toast.
+  3. Menambah pengaman `attemptIdRef`, atribut `autoPlay`, dan retry satu kali untuk `AbortError` transien saat `videoEl.play()` di `FatigueScanDialog` & `RecoveryClient` agar kamera tidak gagal muncul karena *race condition* atau bocor saat batal di tengah pemuatan model.
+  4. Menambah endpoint ringan `POST /api/logs/sensor` + `logSensorWarn()` (`src/lib/server/log.ts`) yang mencatat `system_logs` `WARN` hanya dengan pasangan enum `{ feature, kind }` (validasi Zod ketat, tanpa teks bebas atau PII).
+  5. Memperbaiki bug cooldown `/recovery` di `src/lib/recoveryBonus.ts` (+ unit test): sesi relaksasi yang memberi bonus `0%` (`boost <= 0`) tidak lagi ikut memperpanjang jendela jeda 20/60 menit, dan jam internal `/recovery` segera disegarkan saat sesi selesai dengan toleransi selisih jam 2 menit.
+- **Alasan**: Sebelumnya error `getUserMedia`/MediaPipe ditelan dan pengguna langsung dilempar ke mode manual tanpa tahu penyebabnya (izin ditolak, kamera dipakai Zoom/OBS, atau model gagal muat), dan sesi relaksasi `0%` ikut menggeser waktu tunggu `"coba lagi HH.MM"` di `/recovery`.
+- **Dampak**: `mediaStream.ts`, `FatigueScanDialog.tsx`, `RecoveryClient.tsx`, `WorkModeBar.tsx`, `recoveryBonus.ts`, `log.ts`, dan `/api/logs/sensor` diperbarui; 212/212 Vitest, `tsc`, `lint`, `build`, dan uji Chrome produksi hijau.
+
+---
+
 ### 2026-12-17 · Mode kerja (FR-49) dilepas dari UI
 
 - **Keputusan**: Tombol dan bar Mode kerja tidak lagi dipasang di `/hari-ini` (commit Ihsan `5123be3`, disetujui pemilik). Deteksi kepala menunduk & jarak layar pindah ke "Scan wajah & postur".

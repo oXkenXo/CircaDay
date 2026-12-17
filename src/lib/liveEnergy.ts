@@ -1,4 +1,10 @@
-import type { EngineResult } from "@/lib/engine/engine";
+import {
+  DEFAULT_CONSTANTS,
+  type EngineConstants,
+  type EngineResult,
+  type Zone,
+  zoneOf,
+} from "@/lib/engine/engine";
 
 /**
  * Utilitas FR-48 (energi "sekarang" hidup) & FR-36 (jadwal pengingat).
@@ -31,12 +37,12 @@ export function energyAtClock(result: EngineResult, clock: number): number {
   return rows[0].energy;
 }
 
-/** Zona dari persen energi (memakai zona batas bawaan — untuk tampilan "sekarang"). */
-export function zoneAtEnergy(e: number): "Puncak" | "Stabil" | "Rendah" | "Kritis" {
-  if (e >= 70) return "Puncak";
-  if (e >= 40) return "Stabil";
-  if (e >= 25) return "Rendah";
-  return "Kritis";
+/** Zona dari persen energi menggunakan konstanta K (default: DEFAULT_CONSTANTS). */
+export function zoneAtEnergy(
+  e: number,
+  K: EngineConstants = DEFAULT_CONSTANTS,
+): Zone {
+  return zoneOf(e, K);
 }
 
 export interface ReminderTargets {
