@@ -19,6 +19,7 @@ import {
   useState,
 } from "react";
 import { Battery24, MiniBattery } from "@/components/battery/Battery24";
+import { BetraSpeechBubble } from "@/components/battery/BetraSpeechBubble";
 import { Character } from "@/components/battery/Character";
 import { FatigueScanDialog } from "@/components/sensors/FatigueScanDialog";
 import { NoiseCheckDialog } from "@/components/sensors/NoiseCheckDialog";
@@ -2110,25 +2111,17 @@ export function TodayClient() {
 
                     <SafeViewTransition name="tokoh" share="morph" default="none">
                       <div className="relative shrink-0 origin-right scale-[0.76] sm:scale-100 -my-3 sm:my-0">
-                        {/* Balon ucapan singkat saat Betra diketuk / bereaksi (tidak menggeser layout) */}
+                        {/* Balon awan komik smooth saat Betra diketuk / bereaksi (tidak menggeser layout) */}
                         <AnimatePresence>
                           {betraBubble ? (
-                            <motion.div
+                            <BetraSpeechBubble
                               key={betraBubble}
-                              role="status"
-                              aria-live="polite"
-                              initial={reduced ? false : { opacity: 0, y: 6, scale: 0.96 }}
-                              animate={{ opacity: 1, y: 0, scale: 1 }}
-                              exit={reduced ? undefined : { opacity: 0, y: -4, scale: 0.97 }}
-                              transition={
-                                reduced
-                                  ? { duration: 0.01 }
-                                  : { duration: 0.18, ease: EASE_OUT }
-                              }
-                              className="pointer-events-none absolute -top-3 right-0 -translate-y-full z-30 w-[min(230px,62vw)] rounded-[4px] border border-stage-line bg-stage-well px-3 py-2 text-[14px] leading-[1.4] text-on-stage shadow-float"
+                              tail="bottom-right"
+                              highlight={stageCharacterState.zone === "Puncak"}
+                              className="pointer-events-none absolute -top-2 right-0 -translate-y-full z-30 w-[min(244px,66vw)]"
                             >
                               {betraBubble}
-                            </motion.div>
+                            </BetraSpeechBubble>
                           ) : null}
                         </AnimatePresence>
 

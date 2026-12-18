@@ -20,6 +20,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
+import { BetraSpeechBubble } from "@/components/battery/BetraSpeechBubble";
 import { Character } from "@/components/battery/Character";
 import { AmbientPlayer } from "@/components/recovery/AmbientPlayer";
 import { PrivacyConsentView } from "@/components/sensors/PrivacyModal";
@@ -1256,7 +1257,7 @@ export function RecoveryClient() {
                 </div>
               </div>
 
-              {/* Balon semangat langsung dari Betra selama sesi berlangsung */}
+              {/* Balon awan semangat langsung dari Betra selama sesi berlangsung */}
               {(() => {
                 const cheer = betraRecoveryCheer({
                   protocolId: selected.id,
@@ -1270,31 +1271,16 @@ export function RecoveryClient() {
                   justAdvancedStep: stepJustDone,
                 });
                 return (
-                  <div
-                    aria-live="polite"
-                    className={`rounded-[4px] border px-3.5 py-2 text-[14px] leading-[1.45] transition-colors ${
-                      stepJustDone || conditionMet
-                        ? "bg-stage-well border-stage-segar/40 text-on-stage"
-                        : "bg-stage-well/70 border-stage-line text-on-stage-2"
-                    }`}
-                  >
-                    <AnimatePresence mode="wait" initial={false}>
-                      <motion.p
-                        key={cheer}
-                        initial={reduced ? false : { opacity: 0, y: 3 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={reduced ? undefined : { opacity: 0, y: -3 }}
-                        transition={
-                          reduced
-                            ? { duration: 0.01 }
-                            : { duration: 0.16, ease: EASE_OUT }
-                        }
-                      >
-                        <span className="font-medium text-stage-segar">Betra:</span>{" "}
-                        {cheer}
-                      </motion.p>
-                    </AnimatePresence>
-                  </div>
+                  <AnimatePresence mode="wait" initial={false}>
+                    <BetraSpeechBubble
+                      key={cheer}
+                      tail="top-right"
+                      highlight={stepJustDone || conditionMet}
+                    >
+                      <span className="font-medium text-stage-segar">Betra:</span>{" "}
+                      {cheer}
+                    </BetraSpeechBubble>
+                  </AnimatePresence>
                 );
               })()}
 
@@ -1465,16 +1451,11 @@ export function RecoveryClient() {
               </motion.div>
             </div>
 
-            {/* Balon semangat personal dari Betra setelah sesi berhasil */}
-            <motion.div
-              initial={reduced ? false : { opacity: 0, y: 5 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={
-                reduced
-                  ? { duration: 0.01 }
-                  : { duration: 0.24, delay: 0.14, ease: EASE_OUT }
-              }
-              className="rounded-[4px] border border-stage-segar/35 bg-stage-well px-4 py-2.5 text-[15px] text-on-stage max-w-[44ch] leading-[1.5]"
+            {/* Balon awan semangat personal dari Betra setelah sesi berhasil */}
+            <BetraSpeechBubble
+              tail="top-center"
+              highlight
+              className="max-w-[44ch]"
             >
               <span className="font-medium text-stage-segar">Betra:</span>{" "}
               {betraRecoveryDoneLine({
@@ -1484,7 +1465,7 @@ export function RecoveryClient() {
                 remainingCap,
                 doneCountToday: log.recovery_entries.length,
               })}
-            </motion.div>
+            </BetraSpeechBubble>
 
             {/* RollingNumber naik dari energi saat tidur sebelum → sesudah */}
             <div className="flex flex-col items-center gap-2">
