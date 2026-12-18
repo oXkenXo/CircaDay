@@ -1,6 +1,6 @@
 "use client";
 
-import { Check } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/Button";
@@ -16,6 +16,8 @@ export interface OnboardingAnswers {
   coffeeHour: number | null;
 }
 
+const QUICK_WAKE_HOURS = [5, 5.5, 6, 6.5, 7, 7.5, 8, 9] as const;
+const HALF_HOUR_OPTIONS = Array.from({ length: 48 }, (_, i) => i * 0.5);
 const SLEEP_OPTIONS = [4, 5, 6, 7, 8, 9] as const;
 
 function roundDownHalf(value: number): number {
@@ -26,7 +28,7 @@ function roundDownHalf(value: number): number {
  * Panel onboarding 30 detik di DALAM panggung (bukan modal) — FR-46.
  * Tiga pertanyaan muncul satu per satu, meluncur horizontal (AnimatePresence).
  * Indikator = 3 bar tipis yang terisi (bukan "1/3").
- * Setiap jawaban dipanggil ke onAnswer agar sel baterai langsung terisi di TodayClient.
+ * Semua pilihan dikunci dalam grid tetap agar kotak tidak pernah bergeser/pindah baris saat diklik.
  */
 export function OnboardingQuestions({
   onComplete,
@@ -75,26 +77,75 @@ export function OnboardingQuestions({
       key: "wake",
       question: "Jam berapa kamu bangun tadi?",
       body: (
-        <div className="flex items-center gap-4">
-          <button
-            type="button"
-            aria-label="Kurangi setengah jam"
-            onClick={() => setWakeHour((h) => (h - 0.5 + 24) % 24)}
-            className="btn-press inline-flex items-center justify-center w-11 h-11 rounded-full bg-stage-well border border-stage-line text-on-stage text-[20px] cursor-pointer shrink-0"
-          >
-            −
-          </button>
-          <span className="text-med-num text-on-stage tabular min-w-[120px] text-center">
-            {formatHour(wakeHour)}
-          </span>
-          <button
-            type="button"
-            aria-label="Tambah setengah jam"
-            onClick={() => setWakeHour((h) => (h + 0.5) % 24)}
-            className="btn-press inline-flex items-center justify-center w-11 h-11 rounded-full bg-stage-well border border-stage-line text-on-stage text-[20px] cursor-pointer shrink-0"
-          >
-            +
-          </button>
+        <div className="flex flex-col gap-3">
+          {/* Pil cepat 1-ketuk dalam grid tetap (4 kolom, 0 geser) */}
+          <div className="grid grid-cols-4 gap-2 max-w-[380px]">
+            {QUICK_WAKE_HOURS.map((h) => {
+              const active = wakeHour === h;
+              return (
+                <button
+                  key={h}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setWakeHour(h)}
+                  className={`btn-press h-11 rounded-full text-[15px] tabular cursor-pointer border transition-colors whitespace-nowrap ${
+                    active
+                      ? "bg-on-stage text-stage border-on-stage font-medium"
+                      : "bg-stage-well text-on-stage-2 border-stage-line hover:border-on-stage-2 hover:text-on-stage"
+                  }`}
+                >
+                  {formatHour(h)}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Pilih langsung jam lain (tanpa perlu pencet +/- berkali-kali) */}
+          <div className="flex items-center gap-2 max-w-[380px]">
+            <label
+              htmlFor="onb-wake-select"
+              className="text-[14px] text-on-stage-2 shrink-0"
+            >
+              Jam lain
+            </label>
+            <div className="relative flex-1 min-w-[120px]">
+              <select
+                id="onb-wake-select"
+                value={wakeHour}
+                onChange={(e) => setWakeHour(Number(e.target.value))}
+                className="h-11 w-full appearance-none rounded-[4px] border border-stage-line bg-stage-well pl-3.5 pr-9 text-[16px] sm:text-[15px] text-on-stage tabular cursor-pointer transition-colors hover:border-on-stage-2"
+              >
+                {HALF_HOUR_OPTIONS.map((opt) => (
+                  <option key={opt} value={opt} className="bg-stage text-on-stage">
+                    {formatHour(opt)}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown
+                size={16}
+                strokeWidth={1.75}
+                absoluteStrokeWidth
+                aria-hidden="true"
+                className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-on-stage-2"
+              />
+            </div>
+            <button
+              type="button"
+              aria-label="Kurangi setengah jam"
+              onClick={() => setWakeHour((h) => (h - 0.5 + 24) % 24)}
+              className="btn-press inline-flex items-center justify-center w-11 h-11 rounded-full bg-stage-well border border-stage-line text-on-stage text-[18px] cursor-pointer shrink-0 hover:border-on-stage-2"
+            >
+              −
+            </button>
+            <button
+              type="button"
+              aria-label="Tambah setengah jam"
+              onClick={() => setWakeHour((h) => (h + 0.5) % 24)}
+              className="btn-press inline-flex items-center justify-center w-11 h-11 rounded-full bg-stage-well border border-stage-line text-on-stage text-[18px] cursor-pointer shrink-0 hover:border-on-stage-2"
+            >
+              +
+            </button>
+          </div>
         </div>
       ),
       cta: (
@@ -108,7 +159,8 @@ export function OnboardingQuestions({
       question: "Semalam tidur berapa jam?",
       body: (
         <div className="flex flex-col gap-3">
-          <div className="flex flex-wrap gap-2">
+          {/* Grid tetap (3 kolom mobile / 6 kolom desktop): lebar kotak terkunci 100%, tidak pernah bergeser/pindah baris */}
+          <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 max-w-[520px]">
             {SLEEP_OPTIONS.map((h) => {
               const active = sleepHours === h;
               return (
@@ -117,31 +169,13 @@ export function OnboardingQuestions({
                   type="button"
                   aria-pressed={active}
                   onClick={() => setSleepHours(h)}
-                  className={`relative inline-flex items-center justify-center h-11 px-4 rounded-full text-[15px] cursor-pointer border transition-colors ${
+                  className={`btn-press inline-flex items-center justify-center h-11 px-2 rounded-full text-[15px] tabular whitespace-nowrap cursor-pointer border transition-colors ${
                     active
                       ? "bg-on-stage text-stage border-on-stage font-medium"
-                      : "bg-stage-well text-on-stage-2 border-stage-line hover:border-on-stage-2"
+                      : "bg-stage-well text-on-stage-2 border-stage-line hover:border-on-stage-2 hover:text-on-stage"
                   }`}
                 >
-                  {active ? (
-                    <motion.span
-                      layoutId="onb-sleep-pill"
-                      transition={reduced ? { duration: 0.01 } : undefined}
-                      aria-hidden="true"
-                      className="absolute inset-0 rounded-full bg-on-stage"
-                    />
-                  ) : null}
-                  <span className="relative z-10 inline-flex items-center gap-1.5">
-                    {active ? (
-                      <Check
-                        size={15}
-                        strokeWidth={2}
-                        absoluteStrokeWidth
-                        aria-hidden="true"
-                      />
-                    ) : null}
-                    {h} jam
-                  </span>
+                  {h} jam
                 </button>
               );
             })}
@@ -167,15 +201,15 @@ export function OnboardingQuestions({
       question: "Sudah ngopi hari ini?",
       body: (
         <div className="flex flex-col gap-3">
-          <div className="flex flex-wrap gap-2">
+          <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 max-w-[520px]">
             <button
               type="button"
               aria-pressed={coffeeHour === null}
               onClick={() => setCoffeeHour(null)}
-              className={`inline-flex items-center justify-center h-11 px-4 rounded-full text-[15px] cursor-pointer border transition-colors ${
+              className={`btn-press inline-flex items-center justify-center h-11 px-2 rounded-full text-[15px] whitespace-nowrap cursor-pointer border transition-colors ${
                 coffeeHour === null
                   ? "bg-on-stage text-stage border-on-stage font-medium"
-                  : "bg-stage-well text-on-stage-2 border-stage-line hover:border-on-stage-2"
+                  : "bg-stage-well text-on-stage-2 border-stage-line hover:border-on-stage-2 hover:text-on-stage"
               }`}
             >
               Belum
@@ -188,10 +222,10 @@ export function OnboardingQuestions({
                   type="button"
                   aria-pressed={active}
                   onClick={() => setCoffeeHour(h)}
-                  className={`inline-flex items-center justify-center h-11 px-4 rounded-full text-[15px] cursor-pointer border transition-colors ${
+                  className={`btn-press inline-flex items-center justify-center h-11 px-2 rounded-full text-[15px] tabular whitespace-nowrap cursor-pointer border transition-colors ${
                     active
                       ? "bg-on-stage text-stage border-on-stage font-medium"
-                      : "bg-stage-well text-on-stage-2 border-stage-line hover:border-on-stage-2"
+                      : "bg-stage-well text-on-stage-2 border-stage-line hover:border-on-stage-2 hover:text-on-stage"
                   }`}
                 >
                   {formatHour(h)}

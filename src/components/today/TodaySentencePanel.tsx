@@ -206,8 +206,27 @@ export function TodaySentencePanel({
                 <Popover.Content
                   align="start"
                   sideOffset={8}
-                  className="z-50 w-[260px] rounded-[4px] bg-surface border border-border shadow-float p-4 flex flex-col gap-3"
+                  className="z-50 w-[280px] rounded-[4px] bg-surface border border-border shadow-float p-4 flex flex-col gap-3"
                 >
+                  <div className="grid grid-cols-4 gap-1.5">
+                    {[5.5, 6, 7, 8].map((h) => {
+                      const active = log.wake_hour === h;
+                      return (
+                        <button
+                          key={h}
+                          type="button"
+                          onClick={() => onPatch({ wake_hour: h })}
+                          className={`h-9 rounded-full text-[14px] tabular border cursor-pointer transition-colors ${
+                            active
+                              ? "bg-ink text-on-ink border-ink font-medium"
+                              : "bg-bg text-ink-2 border-border hover:border-ink-2 hover:text-ink"
+                          }`}
+                        >
+                          {formatHour(h)}
+                        </button>
+                      );
+                    })}
+                  </div>
                   <TimeInput
                     id="tok-wake"
                     label="Jam bangun"
@@ -226,7 +245,10 @@ export function TodaySentencePanel({
               onOpenChange={(o) => setOpenToken(o ? "sleep" : null)}
             >
               <Popover.Trigger asChild>
-                <ValueToken selected={openToken === "sleep"}>
+                <ValueToken
+                  selected={openToken === "sleep"}
+                  className="min-w-[6.8ch] justify-center"
+                >
                   {formatNumberId(sleepRounded, sleepRounded % 1 === 0 ? 0 : 1)} jam
                 </ValueToken>
               </Popover.Trigger>

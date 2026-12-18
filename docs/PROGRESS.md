@@ -116,6 +116,13 @@ Diperbarui di akhir setiap sesi kerja (manusia atau AI). Urutan: status ringkas 
 
 ## Log harian
 
+### 2026-12-18 (H5) — Fix UX pemilih jam bangun cepat & kotak durasi tidur tidak bergeser (`OnboardingQuestions`, `TodaySentencePanel`) (Antigravity / Gemini)
+- **Dikerjakan**:
+  - **Pemilih jam bangun (`OnboardingQuestions.tsx`)**: menambah 8 pil cepat 1-ketuk (`05.00`–`09.00`) dalam `grid-cols-4` tetap + dropdown pilih jam langsung (`00.00–23.30`) dan tombol `−`/`+` untuk geser 30 menit agar tidak perlu klik berkali-kali.
+  - **Kotak durasi tidur & kopi tidak lagi pindah-pindah (`OnboardingQuestions.tsx`)**: menghapus ikon `<Check>` dinamis & `flex-wrap`/`layoutId` yang sebelumnya memperlebar tombol aktif +21px sehingga kotak bergeser/pindah baris; mengunci seluruh pilihan dalam `grid grid-cols-3 sm:grid-cols-6`.
+  - **Popover Kalimat hari ini (`TodaySentencePanel.tsx`)**: menambah 4 pintasan jam bangun cepat (`05.30`, `06.00`, `07.00`, `08.00`) di popover bangun dan mengunci `min-w-[6.8ch]` pada token durasi tidur agar kalimat/popover tidak bergeser saat nilainya berubah.
+- **Verifikasi**: `npx tsc --noEmit` (0), `npm run lint` (0), `npx vitest run` (**244/244 lulus**), `npm run build` (**27/27 rute**).
+
 ### 2026-12-18 (H5) — Detail mikro ekspresif Betra & umpan balik hangat (`betraVoice.ts`, `/recovery`, `/hari-ini`, `/history`) (Antigravity / Gemini)
 - **Dikerjakan**:
   - Menambah utilitas murni `src/lib/betraVoice.ts` (+ 4 unit test `betraVoice.test.ts`): sapaan peka waktu WIB (`greetingByWibClock`), kutipan reaksi ketuk per zona (`betraTapQuote`), semangat live saat pemulihan (`betraRecoveryCheer`), ucapan selesai personal per protokol (`betraRecoveryDoneLine`), dan perhitungan streak hari berturut-turut (`computeConsecutiveStreak`).
