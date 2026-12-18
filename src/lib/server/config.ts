@@ -13,7 +13,7 @@ export const DEFAULT_APP_CONFIG: AppConfig = {
   engine_constants: { ...DEFAULT_CONSTANTS },
   ai_rate_limit_per_min: 10,
   ai_daily_cap: 500,
-  ai_timeout_ms: 5000,
+  ai_timeout_ms: 12000,
 };
 
 const CACHE_TTL_MS = 60_000;

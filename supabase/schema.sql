@@ -379,7 +379,7 @@ insert into public.app_config (key, value, description) values
   ('engine_constants', $j${"k_tidur":10.0,"E0_min":25.0,"B_dasar":2.5,"P_sirk":1.5,"P_larut":1.5,"dip_start":13,"dip_len":3,"late_start":22,"late_len":6,"w_layar":1.0,"I_layar":{"rendah":0.5,"sedang":1.0,"tinggi":1.5},"w_tugas":{"light":1.5,"medium":3.0,"heavy":5.0},"P_bising":{"Tenang":0.0,"Sedang":0.5,"Bising":1.5},"dur_bising":3,"w_lelah":0.02,"dur_lelah":4,"H":5.0,"s_k":{"rendah":0.8,"normal":1.0,"tinggi":1.4},"w_kafein":0.02,"cap_kafein":4.0,"rasio_kafein":0.6,"R_nap":0.4,"R_nap_max":12.0,"R_harian_max":20.0,"R_tidur":12.5,"q_min_kafein":300.0,"q_max_turun":0.6,"w_kt":0.3,"P_layar_30":10.0,"P_layar_0":20.0,"m_mental":{"baik":1.0,"biasa":1.05,"tertekan":1.2},"shift":{"morning":-1,"normal":0,"night":2},"zona_puncak":70.0,"zona_stabil":40.0,"zona_rendah":25.0,"kafein_aman_tidur":50.0,"kafein_acuan_cutoff":100.0,"caffeine_min_lead_h":8.0}$j$::jsonb, 'Konstanta mesin energi (PRD Tabel 7)'),
   ('ai_rate_limit_per_min', $j$10$j$::jsonb, 'Maks. permintaan AI per menit per IP'),
   ('ai_daily_cap', $j$500$j$::jsonb, 'Batas panggilan AI global per hari'),
-  ('ai_timeout_ms', $j$5000$j$::jsonb, 'Batas waktu panggilan Gemini sebelum fallback')
+  ('ai_timeout_ms', $j$12000$j$::jsonb, 'Batas waktu panggilan Gemini sebelum fallback')
 on conflict (key) do nothing;
 
 -- =====================================================================

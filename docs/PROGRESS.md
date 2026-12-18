@@ -116,6 +116,13 @@ Diperbarui di akhir setiap sesi kerja (manusia atau AI). Urutan: status ringkas 
 
 ## Log harian
 
+### 2026-12-18 (H5) — Perbaiki timeout AI Gemini 2.5 di produksi (`thinkingBudget: 0` & `ai_timeout_ms` 12 dtk) (Antigravity / Gemini)
+- **Dikerjakan**:
+  - `src/lib/ai/gemini.ts`: Mematikan *thinking mode* bawaan (`thinkingConfig: { thinkingBudget: 0 }`) untuk model `gemini-2.5-flash*` agar output JSON terstruktur membalas cepat (~1–2 dtk) dan tidak terpotong timeout serverless; menambah log status/alasan non-sensitif di server saat gagal.
+  - `src/lib/server/config.ts`, `tools/build_schema.py`, `supabase/schema.sql`: Menaikkan bawaan `ai_timeout_ms` dari `5000` → `12000` ms dan menyusun ulang `supabase/schema.sql`.
+  - `docs/DECISIONS.md`: Mencatat keputusan optimasi latensi & timeout Gemini 2.5.
+- **Next step**: Push ke `fe/auto-malam` dan verifikasi langsung `POST https://circaday-sand.vercel.app/api/ai/insight` mengembalikan `source: "ai"`.
+
 ### 2026-12-18 (H5) — Dokumen pengumpulan Techcomfest 2027 (`docs/PRD.md`, `README.md` juri, `docs/media/`, `docs/VIDEO-SCRIPT.md`) (Antigravity / Gemini)
 - **Dikerjakan**:
   - **A) Pindahkan PRD**: Memindahkan seluruh isi PRD v2.1 dari `README.md` ke `docs/PRD.md` tanpa mengubah isi (9 tautan relatif diperbarui) dan memperbarui rujukan di `AGENTS.md`, `FRONTEND.md`, `BACKEND.md`, dan `DESIGN.md` (+ catatan `Rujukan lama 'README §x' = docs/PRD.md §x` di `AGENTS.md`).

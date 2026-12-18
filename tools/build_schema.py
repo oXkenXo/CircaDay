@@ -20,7 +20,7 @@ cfg = [
     ("engine_constants", json.dumps(eng.DEFAULTS, separators=(",", ":")), "Konstanta mesin energi (PRD Tabel 7)"),
     ("ai_rate_limit_per_min", "10", "Maks. permintaan AI per menit per IP"),
     ("ai_daily_cap", "500", "Batas panggilan AI global per hari"),
-    ("ai_timeout_ms", "5000", "Batas waktu panggilan Gemini sebelum fallback"),
+    ("ai_timeout_ms", "12000", "Batas waktu panggilan Gemini sebelum fallback"),
 ]
 seed_cfg = ("insert into public.app_config (key, value, description) values\n"
             + ",\n".join(f"  ('{k}', $j${v}$j$::jsonb, '{d}')" for k, v, d in cfg)

@@ -59,6 +59,9 @@ export async function callGemini(
       apiKey,
       ...(apiKey.startsWith("AQ.") ? { vertexai: true } : {}),
     });
+    // Matikan thinking mode pada Gemini 2.5 Flash/Flash-Lite agar JSON terstruktur
+    // membalas cepat (~1-2 dtk) tanpa terpotong batas timeout serverless.
+    const disableThinking = /^gemini-2\.5-flash/i.test(model);
     const response = await Promise.race([
       ai.models.generateContent({
         model,
@@ -68,6 +71,7 @@ export async function callGemini(
           temperature: 0.4,
           responseMimeType: "application/json",
           responseSchema: responseSchema as Schema,
+          ...(disableThinking ? { thinkingConfig: { thinkingBudget: 0 } } : {}),
           abortSignal: controller.signal,
         },
       }),
@@ -81,12 +85,24 @@ export async function callGemini(
 
     return { ok: true, rawText, model };
   } catch (err) {
+    const status =
+      err && typeof err === "object"
+        ? ((err as { status?: unknown; code?: unknown }).status ??
+          (err as { code?: unknown }).code)
+        : undefined;
     if (timedOut || isAbortError(err)) {
+      console.error("[gemini] TIMEOUT", { model, timeoutMs });
       return { ok: false, reason: "TIMEOUT", model };
     }
     if (isQuotaError(err)) {
+      console.error("[gemini] QUOTA", { model, status });
       return { ok: false, reason: "QUOTA", model };
     }
+    console.error("[gemini] UPSTREAM_ERROR", {
+      model,
+      status,
+      name: err instanceof Error ? err.name : typeof err,
+    });
     return { ok: false, reason: "UPSTREAM_ERROR", model };
   } finally {
     if (timer) clearTimeout(timer);

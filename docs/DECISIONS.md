@@ -5,6 +5,13 @@ Format: tanggal · keputusan · alasan · dampak.
 
 ---
 
+### 2026-12-18 · Nonaktifkan *thinking mode* Gemini 2.5 Flash (`thinkingBudget: 0`) & naikkan batas bawaan `ai_timeout_ms` ke `12000`
+- **Keputusan**: Menambahkan `thinkingConfig: { thinkingBudget: 0 }` pada pemanggilan `@google/genai` di `src/lib/ai/gemini.ts` khusus untuk model `gemini-2.5-flash*`, mencatat kode status error non-sensitif ke `console.error` server saat gagal, serta menaikkan nilai bawaan `ai_timeout_ms` dari `5000` ms menjadi `12000` ms di `src/lib/server/config.ts` dan seed `tools/build_schema.py` → `supabase/schema.sql`.
+- **Alasan**: Pengukuran langsung di produksi (`POST https://circaday-sand.vercel.app/api/ai/insight`) menunjukkan respons selalu terpotong di `5,2–5,6` detik dan jatuh ke `fallback` karena *thinking mode* bawaan Gemini 2.5 membutuhkan waktu melebihi timeout `5000` ms sebelum mengeluarkan JSON singkat.
+- **Dampak**: Memangkas latensi respons JSON terstruktur Gemini 2.5 Flash menjadi ~1–2 detik sehingga tidak terpotong batas 5 detik (termasuk bila DB produksi lama masih menyimpan `ai_timeout_ms = 5000`), sementara instalasi baru dan default fallback memakai batas aman `12000` ms; rumus energi dan kontrak API tidak berubah.
+
+---
+
 ### 2026-12-18 · README menjadi dokumen juri; PRD pindah ke `docs/PRD.md`
 - **Keputusan**: Memindahkan PRD v2.1 dari `README.md` ke `docs/PRD.md` (dengan 9 tautan relatif disesuaikan), memperbarui rujukan di `AGENTS.md`, `FRONTEND.md`, `BACKEND.md`, dan `DESIGN.md` (menambahkan catatan `Rujukan lama 'README §x' di kode/dokumen = docs/PRD.md §x.` di `AGENTS.md`), lalu mengganti `README.md` root menjadi dokumen juri Techcomfest 2027 beserta aset tangkapan layar aktual di `docs/media/` dan naskah video demo di `docs/VIDEO-SCRIPT.md`.
 - **Alasan**: Halaman depan repositori perlu langsung ramah bagi juri kompetisi (ringkas, bisa diuji dalam 1 menit, lengkap dengan diagram alur, bukti uji, dan skenario 3–4 menit sesuai aplikasi nyata pasca-freeze), sementara PRD v2.1 tetap tersimpan utuh sebagai rujukan otoritas di `docs/PRD.md`.
