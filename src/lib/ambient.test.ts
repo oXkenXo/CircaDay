@@ -3,6 +3,7 @@ import {
   ambientZoneVar,
   circadianConstellationBits,
   dataToColumns,
+  decayCurvePaths,
   idleBitSlots,
   scanSweepCycleSec,
   zoneToAmbientZone,
@@ -152,5 +153,31 @@ describe("Utilitas Lapisan Bit (src/lib/ambient.ts)", () => {
     expect(sec).toBe(scanSweepCycleSec("hero"));
     expect(sec).toBeGreaterThanOrEqual(7);
     expect(sec).toBeLessThanOrEqual(11);
+  });
+
+  it("decayCurvePaths menghasilkan kurva SVG mulus ketika ada kafein dan kosong saat nol", () => {
+    const emptyCols = dataToColumns({
+      kind: "decay",
+      entries: [],
+      wakeHour: 7,
+      bedTime: 23,
+      nowClock: 11,
+      halfLifeEff: 5,
+    });
+    expect(decayCurvePaths(emptyCols).hasData).toBe(false);
+
+    const filledCols = dataToColumns({
+      kind: "decay",
+      entries: [{ time: 9, mg: 100 }],
+      wakeHour: 7,
+      bedTime: 23,
+      nowClock: 11,
+      halfLifeEff: 5,
+    });
+    const curve = decayCurvePaths(filledCols, 240, 40);
+    expect(curve.hasData).toBe(true);
+    expect(curve.linePath.startsWith("M ")).toBe(true);
+    expect(curve.areaPath.endsWith("Z")).toBe(true);
+    expect(curve.linePath.includes("NaN")).toBe(false);
   });
 });

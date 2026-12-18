@@ -797,7 +797,7 @@ export function HistoryClient() {
         </Stage>
 
         {/* Pemisah Lapisan Bit (1/1 di /history) */}
-        <BitDivider zone={ambientZone} className="!px-0" />
+        <BitDivider zone={ambientZone} variant="pulse" className="!px-0" />
 
         {/* =================================================================
             BARIS 2 (8+4 sejajar impas): TREN ENERGI + RINGKASAN PERIODE

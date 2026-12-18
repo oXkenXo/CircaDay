@@ -16,18 +16,18 @@ import {
   ambientZoneVar,
   type BitFieldVariant,
   dataToColumns,
-  idleBitSlots,
+  decayCurvePaths,
 } from "@/lib/ambient";
 import { useTabVisible } from "@/lib/motion";
 
 export interface BitFieldProps {
   /** Zona warna dari energi SEKARANG (token `--cell-*`, tanpa hex). */
   zone?: AmbientZone;
-  /** Mode latar: `idle` (bernapas), `decay` (kafein), `ticks` (pengingat/tugas), `progress` (hari berjalan). */
+  /** Mode instrumen halus: `idle` (kilau matte), `decay` (kurva kafein), `ticks` (penggaris skala jam), `progress` (bilah hari). */
   variant?: BitFieldVariant;
   /** Data opsional untuk varian pembawa data (`decay`, `ticks`, `progress`). */
   data?: AmbientColumnInput;
-  /** Seed stabil per kartu agar posisi bit deterministik dan bebas hydration mismatch. */
+  /** Seed stabil per kartu (dipertahankan untuk konsistensi API). */
   seed?: string | number;
   className?: string;
 }
@@ -35,18 +35,20 @@ export interface BitFieldProps {
 const subscribeNoop = () => () => {};
 
 /**
- * Latar kartu "bernapas" turunan matriks bit LED baterai 24 sel (DESIGN.md §4.10).
- * - Titik dasar via CSS radial-gradient (tanpa ribuan node DOM).
- * - Bit menyala maks 8 elemen absolut per kartu pada varian `idle` (dihitung klien setelah mount).
- * - Varian `decay`, `ticks`, dan `progress` membawa data nyata dari mesin energi.
- * - Sentuhan kursor desktop (`pointer: fine` saja, rAF-throttled) menerangi bit dalam radius ±80px.
- * - Berhenti otomatis di luar viewport (`IntersectionObserver`), tab tersembunyi, dan `prefers-reduced-motion`.
+ * Lapisan ambient instrumen tenang di dalam `Panel` (DESIGN.md §4.10):
+ * - Bebas bintik-bintik grid & kotak piksel acak agar mata tetap nyaman.
+ * - Setiap varian punya bahasa instrumen berbeda sesuai fungsi kartu:
+ *   • `idle`     → garis kilau rambut tepi atas + sapuan sudut kanan-bawah super redup
+ *   • `progress` → bilah progres 3px di tepi bawah (bangun→sekarang) + ujung bernapas halus
+ *   • `decay`    → kurva peluruhan kafein mulus (`caffeineAt`, 12 titik sampel)
+ *   • `ticks`    → penggaris skala jam tipis di tepi bawah (tugas berat/pengingat aktif lebih tegas)
+ * - Sentuhan kursor desktop (`pointer: fine` saja, rAF-throttled) berupa kilau matte lembut 140px.
+ * - Berhenti otomatis di luar viewport (DOM `data-paused`, 0 React re-render), tab tersembunyi, dan reduced motion.
  */
 export function BitField({
   zone = "segar",
   variant = "idle",
   data,
-  seed = "panel",
   className = "",
 }: BitFieldProps) {
   const reducedHook = useReducedMotion();
@@ -60,7 +62,7 @@ export function BitField({
   );
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const inViewportRef = useRef(true);
-  const patternId = useId().replace(/:/g, "");
+  const gradId = useId().replace(/:/g, "");
 
   useEffect(() => {
     if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
@@ -100,7 +102,7 @@ export function BitField({
     return () => obs.disconnect();
   }, [reduced, tabVisible]);
 
-  // Sentuhan kursor desktop (`pointer: fine` saja, rAF-throttled, 0 React re-render)
+  // Sentuhan kursor desktop (`pointer: fine` saja, rAF-throttled, kilau matte halus tanpa bintik)
   useEffect(() => {
     if (
       reduced ||
@@ -157,13 +159,6 @@ export function BitField({
   const isPaused = reduced || !tabVisible;
   const zoneColor = ambientZoneVar(zone);
 
-  // Posisi bit varian idle dihitung deterministik di klien setelah mount (hindari hydration mismatch)
-  const idleSlots = useMemo(
-    () => (mounted && variant === "idle" ? idleBitSlots(seed) : []),
-    [mounted, variant, seed],
-  );
-
-  // Kolom pembawa data (decay / ticks / progress)
   const dataColumns = useMemo(() => {
     if (!mounted || !data) return [];
     if (variant === "decay" && data.kind === "decay") return dataToColumns(data);
@@ -172,6 +167,21 @@ export function BitField({
       return dataToColumns(data);
     return [];
   }, [mounted, variant, data]);
+
+  const decayCurve = useMemo(
+    () =>
+      variant === "decay" && dataColumns.length > 1
+        ? decayCurvePaths(dataColumns, 240, 40)
+        : { linePath: "", areaPath: "", hasData: false },
+    [variant, dataColumns],
+  );
+
+  const progressPct = useMemo(() => {
+    if (variant !== "progress" || dataColumns.length === 0) return 0;
+    const headIdx = dataColumns.findIndex((c) => c.head);
+    if (headIdx < 0) return 0;
+    return Number((((headIdx + 1) / dataColumns.length) * 100).toFixed(1));
+  }, [variant, dataColumns]);
 
   return (
     <div
@@ -184,155 +194,119 @@ export function BitField({
       style={{ "--bit-zone-color": zoneColor } as CSSProperties}
       className={`cd-ambient-layer pointer-events-none select-none absolute inset-0 overflow-hidden rounded-[inherit] z-0 ${className}`.trim()}
     >
-      {/* Lapisan dasar: grid titik LED 2px (12px desktop / 14px mobile) dipudarkan di area teks */}
-      <div className="cd-bit-grid absolute inset-0" />
+      {/* Sentuhan kursor permukaan matte halus (desktop pointer: fine saja) */}
+      <div className="cd-card-cursor-sheen absolute inset-0" />
 
-      {/* Sentuhan kursor desktop: menerangi titik sekitar ±80px dari kursor */}
-      <div className="cd-bit-cursor absolute inset-0" />
+      {/* Varian 1: idle — kilau tepi rambut atas & sapuan sudut kanan-bawah super tenang */}
+      {variant === "idle" ? (
+        <>
+          <div className="cd-card-top-hairline absolute top-0 inset-x-0 h-px" />
+          <div className="cd-card-idle-wash absolute inset-0" />
+        </>
+      ) : null}
 
-      {/* Varian 1: idle — 5–8 bit acak deterministik menyala-padam tenang */}
-      {variant === "idle" && mounted
-        ? (reduced ? idleSlots.slice(0, 3) : idleSlots).map((slot) => (
+      {/* Varian 2: decay (Kafein) — kurva peluruhan mulus mengikuti sisa kafein sekarang→tidur */}
+      {variant === "decay" && decayCurve.hasData ? (
+        <svg
+          viewBox="0 0 240 40"
+          preserveAspectRatio="none"
+          className="absolute inset-x-0 bottom-0 w-full h-10"
+        >
+          <defs>
+            <linearGradient
+              id={`cd-decay-grad-${gradId}`}
+              x1="0"
+              y1="0"
+              x2="0"
+              y2="1"
+            >
+              <stop offset="0%" stopColor={zoneColor} stopOpacity="0.14" />
+              <stop offset="100%" stopColor={zoneColor} stopOpacity="0" />
+            </linearGradient>
+          </defs>
+          <path
+            d={decayCurve.areaPath}
+            fill={`url(#cd-decay-grad-${gradId})`}
+            style={{
+              transition: reduced ? "none" : "opacity 320ms var(--ease-out)",
+            }}
+          />
+          <path
+            d={decayCurve.linePath}
+            fill="none"
+            stroke={zoneColor}
+            strokeWidth="1.25"
+            strokeOpacity="0.34"
+            vectorEffect="non-scaling-stroke"
+          />
+        </svg>
+      ) : null}
+
+      {/* Varian 3: ticks (Jadwal & Pengingat) — penggaris skala jam tipis di tepi bawah */}
+      {variant === "ticks" && dataColumns.length > 0 ? (
+        <div className="absolute inset-x-4 bottom-0 h-3 flex items-end">
+          <span className="absolute inset-x-0 bottom-0 h-px bg-border/50" />
+          <div className="relative w-full h-full flex items-end justify-between">
+            {dataColumns.map((col, idx) => {
+              const isMajor = idx % 6 === 0;
+              const isLit = col.intensity > 0;
+              const hClass = col.heavy
+                ? "h-2.5"
+                : isLit
+                  ? "h-2"
+                  : isMajor
+                    ? "h-1.5"
+                    : "h-1";
+              return (
+                <span
+                  key={col.index}
+                  className={`w-[1.5px] rounded-t-[1px] ${hClass}`}
+                  style={{
+                    backgroundColor: isLit ? zoneColor : "var(--ink-3)",
+                    opacity: col.heavy
+                      ? 0.52
+                      : isLit
+                        ? 0.34
+                        : isMajor
+                          ? 0.16
+                          : 0.08,
+                    transition: reduced
+                      ? "none"
+                      : "opacity 260ms var(--ease-out), height 260ms var(--ease-out)",
+                  }}
+                />
+              );
+            })}
+          </div>
+        </div>
+      ) : null}
+
+      {/* Varian 4: progress (Kalimat hari ini) — bilah tipis 3px tepi bawah bangun→sekarang */}
+      {variant === "progress" && mounted && progressPct > 0 ? (
+        <div className="absolute inset-x-0 bottom-0 h-[3px] bg-border/35">
+          <div
+            className="relative h-full rounded-r-full"
+            style={{
+              width: `${progressPct}%`,
+              background: `linear-gradient(90deg, transparent 0%, ${zoneColor} 100%)`,
+              opacity: 0.42,
+              transition: reduced ? "none" : "width 360ms var(--ease-out)",
+            }}
+          >
             <span
-              key={slot.id}
-              className={`absolute rounded-[1px] ${
+              className={`absolute right-0 top-0 h-full w-3 rounded-full ${
                 reduced ? "" : "cd-bit-pulse"
               }`}
               style={
                 {
-                  left: `${slot.xPct}%`,
-                  top: `${slot.yPct}%`,
-                  width: `${slot.sizePx}px`,
-                  height: `${slot.sizePx}px`,
                   backgroundColor: zoneColor,
-                  opacity: reduced ? 0.16 : undefined,
-                  "--bit-dur": `${slot.durationSec}s`,
-                  "--bit-delay": `${slot.delaySec}s`,
+                  opacity: reduced ? 0.6 : undefined,
+                  "--bit-dur": "3.6s",
+                  "--bit-peak": "0.85",
                 } as CSSProperties
               }
             />
-          ))
-        : null}
-
-      {/* Varian 2: decay (Kafein) — 12 kolom bit menurun kiri→kanan sesuai sisa kafein */}
-      {variant === "decay" && dataColumns.length > 0 ? (
-        <svg
-          viewBox="0 0 240 44"
-          preserveAspectRatio="none"
-          className="absolute inset-x-0 bottom-0 w-full h-11"
-        >
-          <defs>
-            <pattern
-              id={`cd-decay-pat-${patternId}`}
-              width="6"
-              height="6"
-              patternUnits="userSpaceOnUse"
-            >
-              <rect width="2.2" height="2.2" rx="0.5" fill={zoneColor} />
-            </pattern>
-          </defs>
-          {dataColumns.map((col) => {
-            const colW = 240 / dataColumns.length;
-            const barH = Math.max(4, Math.round(col.intensity * 38));
-            const opacity =
-              col.intensity <= 0.01
-                ? 0
-                : Number((0.08 + col.intensity * 0.28).toFixed(3));
-            return (
-              <rect
-                key={col.index}
-                x={col.index * colW + 1}
-                y={44 - barH}
-                width={Math.max(2, colW - 2)}
-                height={barH}
-                fill={`url(#cd-decay-pat-${patternId})`}
-                style={{
-                  opacity,
-                  transition: reduced
-                    ? "none"
-                    : "opacity 320ms var(--ease-out)",
-                }}
-              />
-            );
-          })}
-        </svg>
-      ) : null}
-
-      {/* Varian 3: ticks (Pengingat / Jadwal tugas) — kolom samar pada jam aktif, tugas berat lebih terang */}
-      {variant === "ticks" && dataColumns.length > 0 ? (
-        <svg
-          viewBox="0 0 240 28"
-          preserveAspectRatio="none"
-          className="absolute inset-x-3 bottom-1.5 w-[calc(100%-24px)] h-7"
-        >
-          <defs>
-            <pattern
-              id={`cd-ticks-pat-${patternId}`}
-              width="5"
-              height="5"
-              patternUnits="userSpaceOnUse"
-            >
-              <rect width="2.2" height="2.2" rx="0.5" fill={zoneColor} />
-            </pattern>
-          </defs>
-          {dataColumns.map((col) => {
-            if (col.intensity <= 0) return null;
-            const colW = 240 / dataColumns.length;
-            const barH = col.heavy ? 22 : 14;
-            const opacity = col.heavy
-              ? Math.min(0.38, 0.2 + col.intensity * 0.18)
-              : Math.min(0.28, 0.12 + col.intensity * 0.14);
-            return (
-              <rect
-                key={col.index}
-                x={col.index * colW + 1}
-                y={28 - barH}
-                width={Math.max(3, colW - 2)}
-                height={barH}
-                rx="1"
-                fill={`url(#cd-ticks-pat-${patternId})`}
-                style={{
-                  opacity: Number(opacity.toFixed(3)),
-                  transition: reduced
-                    ? "none"
-                    : "opacity 260ms var(--ease-out)",
-                }}
-              />
-            );
-          })}
-        </svg>
-      ) : null}
-
-      {/* Varian 4: progress (Kalimat hari ini) — satu baris bit tepi bawah terisi bangun→sekarang, ujung berkedip */}
-      {variant === "progress" && dataColumns.length > 0 ? (
-        <div className="absolute inset-x-4 bottom-2 flex items-center gap-[3px]">
-          {dataColumns.map((col) => (
-            <span
-              key={col.index}
-              className={`h-[4px] flex-1 rounded-[1px] ${
-                col.head && !reduced ? "cd-bit-pulse" : ""
-              }`}
-              style={
-                {
-                  backgroundColor:
-                    col.intensity > 0.2 ? zoneColor : "var(--ink-3)",
-                  opacity: col.head
-                    ? reduced
-                      ? 0.36
-                      : undefined
-                    : col.intensity > 0.2
-                      ? Number((0.12 + col.intensity * 0.2).toFixed(3))
-                      : 0.1,
-                  transition: reduced
-                    ? "none"
-                    : "opacity 280ms var(--ease-out), background-color 280ms var(--ease-out)",
-                  "--bit-dur": "2.8s",
-                  "--bit-delay": "0s",
-                  "--bit-peak": "0.4",
-                } as CSSProperties
-              }
-            />
-          ))}
+          </div>
         </div>
       ) : null}
     </div>

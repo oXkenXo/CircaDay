@@ -1289,91 +1289,83 @@ html:not([data-vt-theme="1"])::view-transition-new(header) {
 }
 
 /* =====================================================================
-   Lapisan Bit — DESIGN.md §4.10 (ambient turunan matriks LED baterai)
-   100% GPU opacity/transform, berhenti saat [data-paused="true"] / reduced motion.
+   Lapisan Bit — DESIGN.md §4.10 (ambient instrumen tenang, bebas bintik noise)
+   100% GPU opacity/transform/stroke-dashoffset, berhenti saat [data-paused="true"] / reduced motion.
    ===================================================================== */
 
 .cd-ambient-layer {
   contain: layout style paint;
 }
 
-.cd-bit-grid {
-  background-image: radial-gradient(
-    circle,
-    var(--ink-3) 1px,
-    transparent 1.15px
-  );
-  background-size: 14px 14px;
-  opacity: var(--bit-grid-opacity);
-  mask-image: radial-gradient(
-    ellipse 76% 68% at 28% 42%,
-    rgba(0, 0, 0, 0.12) 0%,
-    rgba(0, 0, 0, 0.52) 56%,
-    rgba(0, 0, 0, 1) 100%
-  );
-  -webkit-mask-image: radial-gradient(
-    ellipse 76% 68% at 28% 42%,
-    rgba(0, 0, 0, 0.12) 0%,
-    rgba(0, 0, 0, 0.52) 56%,
-    rgba(0, 0, 0, 1) 100%
-  );
-}
-
-@media (min-width: 768px) {
-  .cd-bit-grid {
-    background-size: 12px 12px;
-  }
-}
-
-.cd-bit-cursor {
+/* Kilau permukaan kursor halus pada kartu (desktop pointer: fine saja, tanpa bintik) */
+.cd-card-cursor-sheen {
   display: none;
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .cd-bit-cursor {
+  .cd-card-cursor-sheen {
     display: block;
-    background-image: radial-gradient(
-      circle,
-      var(--bit-zone-color, var(--cell-segar)) 1.2px,
-      transparent 1.35px
+    background: radial-gradient(
+      140px circle at var(--mx, -200px) var(--my, -200px),
+      var(--bit-zone-color, var(--cell-segar)) 0%,
+      transparent 72%
     );
-    background-size: 12px 12px;
     opacity: 0;
-    transition: opacity 220ms var(--ease-out);
-    mask-image: radial-gradient(
-      82px circle at var(--mx, -200px) var(--my, -200px),
-      rgba(0, 0, 0, 1) 0%,
-      rgba(0, 0, 0, 0.35) 55%,
-      transparent 100%
-    );
-    -webkit-mask-image: radial-gradient(
-      82px circle at var(--mx, -200px) var(--my, -200px),
-      rgba(0, 0, 0, 1) 0%,
-      rgba(0, 0, 0, 0.35) 55%,
-      transparent 100%
-    );
+    transition: opacity 260ms var(--ease-out);
   }
 
-  [data-cursor-active="true"] > .cd-bit-cursor {
-    opacity: var(--bit-glow-opacity);
+  [data-cursor-active="true"] > .cd-card-cursor-sheen {
+    opacity: 0.065;
   }
+
+  [data-theme="dark"] [data-cursor-active="true"] > .cd-card-cursor-sheen {
+    opacity: 0.085;
+  }
+}
+
+/* Kilau tepi lembut untuk kartu idle — tanpa titik atau dead pixel */
+.cd-card-idle-wash {
+  background: radial-gradient(
+    ellipse 62% 56% at 100% 100%,
+    var(--bit-zone-color, var(--cell-segar)) 0%,
+    transparent 74%
+  );
+  opacity: 0.04;
+}
+
+[data-theme="dark"] .cd-card-idle-wash {
+  opacity: 0.065;
+}
+
+.cd-card-top-hairline {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    var(--bit-zone-color, var(--cell-segar)) 28%,
+    var(--bit-zone-color, var(--cell-segar)) 48%,
+    transparent 100%
+  );
+  opacity: 0.16;
+}
+
+[data-theme="dark"] .cd-card-top-hairline {
+  opacity: 0.22;
 }
 
 @keyframes cd-bit-breathe {
   0%,
   100% {
-    opacity: 0.06;
-    transform: scale(0.9);
+    opacity: 0.32;
+    transform: scaleX(0.92);
   }
-  45%,
-  55% {
-    opacity: var(--bit-peak, var(--bit-glow-opacity));
-    transform: scale(1);
+  50% {
+    opacity: var(--bit-peak, 0.78);
+    transform: scaleX(1);
   }
 }
 
 .cd-bit-pulse {
-  animation: cd-bit-breathe var(--bit-dur, 4.4s) var(--ease-in-out)
+  animation: cd-bit-breathe var(--bit-dur, 3.8s) var(--ease-in-out)
     var(--bit-delay, 0s) infinite;
 }
 
@@ -1381,20 +1373,40 @@ html:not([data-vt-theme="1"])::view-transition-new(header) {
   0% {
     opacity: 0.16;
   }
-  38% {
-    opacity: 0.92;
+  42% {
+    opacity: 0.85;
   }
   100% {
-    opacity: 0.4;
+    opacity: 0.38;
   }
 }
 
 .cd-bit-divider-lit {
-  animation: cd-bit-divider-wave 480ms var(--ease-out) var(--cell-delay, 0ms)
+  animation: cd-bit-divider-wave 560ms var(--ease-out) var(--cell-delay, 0ms)
     both;
 }
 
-/* ScanSweep: kilau pindai tipis 1px di Panggung gelap (puncak 0.12, 1.2s tiap ~9s) */
+@keyframes cd-divider-draw {
+  from {
+    stroke-dashoffset: 220;
+    opacity: 0.25;
+  }
+  to {
+    stroke-dashoffset: 0;
+    opacity: 0.65;
+  }
+}
+
+.cd-divider-horizon-path {
+  stroke-dasharray: 220;
+  stroke-dashoffset: 220;
+}
+
+.cd-divider-horizon-lit {
+  animation: cd-divider-draw 780ms var(--ease-out) forwards;
+}
+
+/* ScanSweep: kilau pindai tipis 1px di Panggung gelap (puncak 0.08, 1.2s tiap ~9s) */
 .cd-scan-sweep-mask {
   mask-image: radial-gradient(
     ellipse 52% 40% at 22% 18%,
@@ -1416,10 +1428,10 @@ html:not([data-vt-theme="1"])::view-transition-new(header) {
     opacity: 0;
   }
   1.5% {
-    opacity: 0.12;
+    opacity: 0.08;
   }
   12.5% {
-    opacity: 0.12;
+    opacity: 0.08;
   }
   14% {
     transform: translate3d(0, 4%, 0);
@@ -1439,20 +1451,26 @@ html:not([data-vt-theme="1"])::view-transition-new(header) {
 [data-paused="true"] .cd-bit-pulse,
 [data-paused="true"].cd-bit-pulse,
 [data-paused="true"] .cd-scan-sweep-beam,
-[data-paused="true"] .cd-bit-divider-lit {
+[data-paused="true"] .cd-bit-divider-lit,
+[data-paused="true"] .cd-divider-horizon-lit {
   animation-play-state: paused !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .cd-bit-pulse,
   .cd-scan-sweep-beam,
-  .cd-bit-divider-lit {
+  .cd-bit-divider-lit,
+  .cd-divider-horizon-lit {
     animation: none !important;
+  }
+  .cd-divider-horizon-path {
+    stroke-dashoffset: 0 !important;
+    opacity: 0.45 !important;
   }
   .cd-scan-sweep-beam {
     opacity: 0 !important;
   }
-  .cd-bit-cursor {
+  .cd-card-cursor-sheen {
     display: none !important;
   }
 }

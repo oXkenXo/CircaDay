@@ -313,3 +313,45 @@ export function scanSweepCycleSec(seed: string | number = "stage"): number {
   const rand = mulberry32(hashSeed(`sweep:${seed}`) || 3);
   return Number((7 + rand() * 4).toFixed(2)); // 7.0–11.0 detik (9 ± 2s)
 }
+
+export type BitDividerVariant = "pulse" | "ruler" | "horizon";
+
+/**
+ * Mengubah kolom intensitas kafein (`dataToColumns({ kind: "decay" })`) menjadi
+ * path kurva SVG mulus (garis atas + area bawah) tanpa bintik/kotak pecah.
+ */
+export function decayCurvePaths(
+  columns: BitColumn[],
+  width: number = 240,
+  height: number = 40,
+): { linePath: string; areaPath: string; hasData: boolean } {
+  if (columns.length < 2) {
+    return { linePath: "", areaPath: "", hasData: false };
+  }
+  const maxVal = Math.max(...columns.map((c) => c.intensity));
+  if (maxVal <= 0.01) {
+    return { linePath: "", areaPath: "", hasData: false };
+  }
+
+  const padBottom = 2;
+  const usableH = Math.max(8, height - padBottom - 4);
+  const pts = columns.map((col, idx) => {
+    const x = (idx / (columns.length - 1)) * width;
+    const y = height - padBottom - clamp(col.intensity, 0, 1) * usableH;
+    return { x: Number(x.toFixed(1)), y: Number(y.toFixed(1)) };
+  });
+
+  // Kurva halus dengan midpoint quadratic Bezier
+  let linePath = `M ${pts[0].x} ${pts[0].y}`;
+  for (let i = 1; i < pts.length - 1; i++) {
+    const mx = Number(((pts[i].x + pts[i + 1].x) / 2).toFixed(1));
+    const my = Number(((pts[i].y + pts[i + 1].y) / 2).toFixed(1));
+    linePath += ` Q ${pts[i].x} ${pts[i].y} ${mx} ${my}`;
+  }
+  const last = pts[pts.length - 1];
+  linePath += ` T ${last.x} ${last.y}`;
+
+  const areaPath = `${linePath} L ${width} ${height} L 0 ${height} Z`;
+  return { linePath, areaPath, hasData: true };
+}
+

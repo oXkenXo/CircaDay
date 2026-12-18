@@ -395,7 +395,7 @@ export function SettingsClient() {
             </Panel>
           </section>
 
-          <BitDivider zone={ambientZone} className="!px-0 my-1" />
+          <BitDivider zone={ambientZone} variant="ruler" className="!px-0 my-1" />
 
           {/* 2. AI & Privasi + 3. Tampilan */}
           <div className="flex flex-col gap-6">
@@ -612,7 +612,7 @@ export function SettingsClient() {
               <AccountPanel />
             </div>
 
-            <BitDivider zone={ambientZone} className="!px-0 my-1" />
+            <BitDivider zone={ambientZone} variant="horizon" className="!px-0 my-1" />
 
             {/* 6. Hapus data (FR-42) — terpisah di paling bawah */}
             <div className="mt-4 scroll-mt-24">

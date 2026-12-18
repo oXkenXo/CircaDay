@@ -116,6 +116,13 @@ Diperbarui di akhir setiap sesi kerja (manusia atau AI). Urutan: status ringkas 
 
 ## Log harian
 
+### 2026-12-18 (H5) — Penyempurnaan Lapisan Bit bebas bintik & 3 variasi pembatas (`BitField`, `BitDivider`, `BitConstellation`) (Antigravity / Gemini)
+- **Dikerjakan**:
+  - Menghapus grid bintik-bintik & kotak piksel acak di dalam kartu (`BitField.tsx`, `globals.css`) yang membuat mata lelah, menggantinya dengan 4 bahasa instrumen halus sesuai fungsi kartu: **kilau tepi rambut + sapuan matte sudut** (`idle`), **bilah progres 3px tepi bawah** (`progress`), **kurva peluruhan mulus `decayCurvePaths`** (`decay` kafein), dan **penggaris skala jam tipis** (`ticks` jadwal & pengingat) + sorotan kursor permukaan matte 140px tanpa bintik.
+  - Membuat 3 variasi pembatas `BitDivider` (`pulse` 8 kapsul ramping memudar, `ruler` skala waktu dengan simpul tengah, `horizon` lengkungan kurva sirkadian tunggal) yang dipasang bergantian di `/`, `/history`, dan `/settings`.
+  - Melembutkan `BitConstellation` (garis kurva tipis + simpul bundar lembut) dan `ScanSweep` (puncak `0,08`).
+- **Verifikasi**: `npx tsc --noEmit` (0), `npm run lint` (0), `npx vitest run` (**240/240 lulus**, termasuk tes baru `decayCurvePaths`), `npm run build` (**27/27 rute**), dan inspeksi visual 16 screenshot Malam & Siang (0 console error, 0 overflow 375px, 12/12 elemen diam saat reduced motion).
+
 ### 2026-12-18 (H5) — Lapisan Bit (`BitField`, `BitDivider`, `ScanSweep`, `BitConstellation`) (Antigravity / Gemini)
 - **Dikerjakan**:
   - **Utilitas murni & satu sumber zona (`src/lib/ambient.ts`, `src/lib/ambient.test.ts`, `src/lib/hooks/useLiveAmbientZone.ts`)**: Menambah pemetaan zona token tanpa hex (`--cell-*`, `--ink-3`), PRNG deterministik `idleBitSlots` (5–8 bit tepi bersih, 3–6s), `dataToColumns` (`decay` 12 kolom memakai `caffeineAt` engine, `ticks` 24 kolom untuk jadwal tugas & pengingat aktif, `progress` 24 bit tepi bawah bangun→sekarang), `circadianConstellationBits` (20–30 bit kurva sirkadian), `scanSweepCycleSec` (9±2s), serta hook satu sumber zona energi SEKARANG (`useLiveAmbientZone`).

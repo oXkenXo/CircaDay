@@ -14,21 +14,21 @@ export interface BitConstellationProps {
   zone?: AmbientZone;
   /** Seed deterministik kurva sirkadian 24 jam. */
   seed?: number;
-  /** Jumlah bit (20–30, bawaan 26). */
+  /** Jumlah simpul (12–24, bawaan 16 agar tenang dan tidak ramai). */
   count?: number;
   className?: string;
 }
 
 /**
- * Rasi bit sirkadian 24 jam di ruang kosong luar kartu (DESIGN.md §4.9 & §4.10):
- * - 20–30 bit LED jarang membentuk kurva sirkadian samar, berkelip pelan acak.
- * - Dipakai di hero landing (mengambang di atas EnergySplash), keadaan kosong `/history`, dan `404`.
- * - Berhenti otomatis di luar viewport, tab tersembunyi, dan `prefers-reduced-motion`.
+ * Rasi kurva sirkadian 24 jam di ruang kosong luar kartu (DESIGN.md §4.9 & §4.10):
+ * - Satu lengkungan sirkadian super samar + titik bundar halus yang berkelip pelan.
+ * - Mengambang di atas EnergySplash pada hero landing, keadaan kosong `/history`, dan `404`.
+ * - Berhenti otomatis di luar viewport (DOM `data-paused`, 0 re-render), tab tersembunyi, dan reduced motion.
  */
 export function BitConstellation({
   zone = "segar",
   seed = 11,
-  count = 26,
+  count = 16,
   className = "",
 }: BitConstellationProps) {
   const reducedHook = useReducedMotion();
@@ -75,10 +75,25 @@ export function BitConstellation({
     return () => obs.disconnect();
   }, [reduced, tabVisible]);
 
-  const bits = useMemo(
-    () => circadianConstellationBits(seed, count),
-    [seed, count],
-  );
+  // Ambil tiap 2 simpul agar titik lebih lapang dan nyaman di mata
+  const bits = useMemo(() => {
+    const all = circadianConstellationBits(seed, Math.max(20, count));
+    return all.filter((_, i) => i % 2 === 0);
+  }, [seed, count]);
+
+  const guidePath = useMemo(() => {
+    if (bits.length < 2) return "";
+    let d = `M ${bits[0].x} ${bits[0].y}`;
+    for (let i = 1; i < bits.length - 1; i++) {
+      const mx = Number(((bits[i].x + bits[i + 1].x) / 2).toFixed(1));
+      const my = Number(((bits[i].y + bits[i + 1].y) / 2).toFixed(1));
+      d += ` Q ${bits[i].x} ${bits[i].y} ${mx} ${my}`;
+    }
+    const last = bits[bits.length - 1];
+    d += ` T ${last.x} ${last.y}`;
+    return d;
+  }, [bits]);
+
   const isPaused = reduced || !tabVisible;
   const fillColor = ambientZoneVar(zone);
 
@@ -92,22 +107,29 @@ export function BitConstellation({
       className={`cd-ambient-layer pointer-events-none select-none ${className}`.trim()}
     >
       <svg viewBox="0 0 320 140" fill="none" className="w-full h-auto block">
+        {guidePath ? (
+          <path
+            d={guidePath}
+            stroke={fillColor}
+            strokeWidth="1"
+            strokeOpacity="0.14"
+            strokeLinecap="round"
+          />
+        ) : null}
         {bits.map((bit) => (
-          <rect
+          <circle
             key={bit.id}
-            x={bit.x}
-            y={bit.y}
-            width={bit.size}
-            height={bit.size}
-            rx={0.6}
+            cx={bit.x}
+            cy={bit.y}
+            r={Number((bit.size * 0.55).toFixed(2))}
             fill={fillColor}
             className={reduced ? "" : "cd-bit-pulse"}
             style={
               {
-                opacity: reduced ? Number((bit.baseOpacity * 0.55).toFixed(2)) : undefined,
+                opacity: reduced ? Number((bit.baseOpacity * 0.35).toFixed(2)) : undefined,
                 "--bit-dur": `${bit.durationSec}s`,
                 "--bit-delay": `${bit.delaySec}s`,
-                "--bit-peak": String(Number((bit.baseOpacity * 0.62).toFixed(2))),
+                "--bit-peak": String(Number((bit.baseOpacity * 0.42).toFixed(2))),
               } as CSSProperties
             }
           />

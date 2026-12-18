@@ -148,17 +148,19 @@
   ],
   "metrics": {
     "mobileScroll4x": {
-      "cls": 0.0914,
-      "longTaskCount": 7,
-      "maxLongTaskMs": 257,
+      "cls": 0.0637,
+      "longTaskCount": 9,
+      "maxLongTaskMs": 1351,
       "longTasks": [
-        257,
-        110,
-        73,
-        139,
-        58,
-        143,
-        57
+        1351,
+        311,
+        610,
+        281,
+        121,
+        51,
+        277,
+        96,
+        373
       ]
     },
     "reducedMotion": {

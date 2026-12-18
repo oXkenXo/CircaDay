@@ -53,9 +53,9 @@ export default function LandingPage() {
           {/* BAGIAN 1 (bg): Hero 5+7 + 1 baris alur anchor tanpa nomor */}
           <LandingHero />
 
-          {/* Pemisah Lapisan Bit 1/3 landing (DESIGN 4.8 & 4.10) */}
+          {/* Pemisah Lapisan Bit 1/3 landing: 8 segmen kapsul ramping */}
           <div className="bg-bg py-2">
-            <BitDivider zone="segar" />
+            <BitDivider zone="segar" variant="pulse" />
           </div>
 
           {/* BAGIAN 2 (bg): Satu hari, 24 sel (12) */}
@@ -120,9 +120,9 @@ export default function LandingPage() {
           {/* BAGIAN 4 (bg): Scrollytelling "Satu hari, satu scroll" (pengganti perbandingan Gimana kalau) */}
           <OneDayScroll />
 
-          {/* Pemisah Lapisan Bit 2/3 landing */}
+          {/* Pemisah Lapisan Bit 2/3 landing: skala instrumen waktu */}
           <div className="bg-bg py-2">
-            <BitDivider zone="cukup" />
+            <BitDivider zone="cukup" variant="ruler" />
           </div>
 
           {/* BAGIAN 5 (band lebar penuh): Lalu apa yang kamu dapat — 3 fitur (7+5) */}
@@ -206,9 +206,9 @@ export default function LandingPage() {
             </div>
           </section>
 
-          {/* Pemisah Lapisan Bit 3/3 landing */}
+          {/* Pemisah Lapisan Bit 3/3 landing: kurva sirkadian tunggal */}
           <div className="bg-bg py-2">
-            <BitDivider zone="segar" />
+            <BitDivider zone="segar" variant="horizon" />
           </div>
 
           {/* BAGIAN 7 (band lebar penuh): Kenalan dengan tokohmu (5+7) — setelah sensor, sebelum FAQ */}
