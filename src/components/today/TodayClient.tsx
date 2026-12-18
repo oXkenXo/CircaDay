@@ -19,7 +19,6 @@ import {
   useState,
 } from "react";
 import { Battery24, MiniBattery } from "@/components/battery/Battery24";
-import { BetraSpeechBubble } from "@/components/battery/BetraSpeechBubble";
 import { Character } from "@/components/battery/Character";
 import { FatigueScanDialog } from "@/components/sensors/FatigueScanDialog";
 import { NoiseCheckDialog } from "@/components/sensors/NoiseCheckDialog";
@@ -52,7 +51,7 @@ import {
 } from "@/lib/ai/fallback/insight";
 import type { AiInsightOutput } from "@/lib/ai/schemas";
 import { trackActivity } from "@/lib/activityLog";
-import { betraTapQuote, greetingByWibClock } from "@/lib/betraVoice";
+import { greetingByWibClock } from "@/lib/betraVoice";
 import { recommendCaffeinePlan } from "@/lib/caffeinePlan";
 import type { CmsScenario } from "@/lib/cms/fallback";
 import { DEFAULT_SCENARIOS } from "@/lib/cms/fallback";
@@ -557,7 +556,7 @@ export function TodayClient() {
     ) {
       const added = patch.recovery_entries[patch.recovery_entries.length - 1];
       if (added && added.boost > 0) {
-        triggerBetraBoostCue(added.boost, added.kind);
+        triggerBetraBoostCue(added.boost);
       }
     }
   };
@@ -1085,77 +1084,31 @@ export function TodayClient() {
   const [transientMood, setTransientMood] = useState<
     "shocked" | "relieved" | null
   >(null);
-  const [betraBubble, setBetraBubble] = useState<string | null>(null);
   const [floatingBoost, setFloatingBoost] = useState<{
     id: number;
     amount: number;
   } | null>(null);
-  const betraTapCountRef = useRef(0);
-  const betraBubbleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const floatingBoostTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
     null,
   );
 
-  const showBetraBubble = useCallback((text: string, durationMs = 3400) => {
-    setBetraBubble(text);
-    if (betraBubbleTimerRef.current) clearTimeout(betraBubbleTimerRef.current);
-    betraBubbleTimerRef.current = setTimeout(() => {
-      setBetraBubble(null);
-    }, durationMs);
+  const triggerBetraBoostCue = useCallback((boost: number) => {
+    setFloatingBoost({ id: Date.now(), amount: boost });
+    if (floatingBoostTimerRef.current) {
+      clearTimeout(floatingBoostTimerRef.current);
+    }
+    floatingBoostTimerRef.current = setTimeout(() => {
+      setFloatingBoost(null);
+    }, 1150);
   }, []);
-
-  const triggerBetraBoostCue = useCallback(
-    (boost: number, kind?: string) => {
-      setFloatingBoost({ id: Date.now(), amount: boost });
-      if (floatingBoostTimerRef.current) {
-        clearTimeout(floatingBoostTimerRef.current);
-      }
-      floatingBoostTimerRef.current = setTimeout(() => {
-        setFloatingBoost(null);
-      }, 1150);
-      showBetraBubble(
-        kind === "nap"
-          ? "Tidur siang singkat bantu meredam lelah sore."
-          : kind === "walk"
-            ? "Gerak sebentar bikin aliran tenaga ikut naik."
-            : "Tambahan energi sudah masuk ke kurva hari ini.",
-        3000,
-      );
-    },
-    [showBetraBubble],
-  );
 
   useEffect(() => {
     return () => {
-      if (betraBubbleTimerRef.current) clearTimeout(betraBubbleTimerRef.current);
       if (floatingBoostTimerRef.current) {
         clearTimeout(floatingBoostTimerRef.current);
       }
     };
   }, []);
-
-  const handleTapBetra = useCallback(() => {
-    const activeZone = live.zone ?? shownZoneAtBed;
-    const quote = betraTapQuote(activeZone, betraTapCountRef.current);
-    betraTapCountRef.current += 1;
-    showBetraBubble(quote, 3400);
-  }, [live.zone, shownZoneAtBed, showBetraBubble]);
-
-  const prevWhatIfGoodRef = useRef(false);
-  useEffect(() => {
-    const isBigGain = whatIfActive && energyDelta >= 5;
-    if (isBigGain && !prevWhatIfGoodRef.current) {
-      const t = setTimeout(
-        () => showBetraBubble("Nah, malamnya jauh lebih lega.", 2800),
-        0,
-      );
-      prevWhatIfGoodRef.current = true;
-      return () => clearTimeout(t);
-    }
-    if (!isBigGain) {
-      prevWhatIfGoodRef.current = false;
-    }
-  }, [whatIfActive, energyDelta, showBetraBubble]);
   const prevEnergyRef = useRef<number | null>(null);
   useEffect(() => {
     if (isFirstVisitEmpty) return;
@@ -2111,20 +2064,6 @@ export function TodayClient() {
 
                     <SafeViewTransition name="tokoh" share="morph" default="none">
                       <div className="relative shrink-0 origin-right scale-[0.76] sm:scale-100 -my-3 sm:my-0">
-                        {/* Balon awan komik smooth saat Betra diketuk / bereaksi (tidak menggeser layout) */}
-                        <AnimatePresence>
-                          {betraBubble ? (
-                            <BetraSpeechBubble
-                              key={betraBubble}
-                              tail="bottom-right"
-                              highlight={stageCharacterState.zone === "Puncak"}
-                              className="pointer-events-none absolute -top-2 right-0 -translate-y-full z-30 w-[min(244px,66vw)]"
-                            >
-                              {betraBubble}
-                            </BetraSpeechBubble>
-                          ) : null}
-                        </AnimatePresence>
-
                         {/* Pil +X% melayang singkat saat aktivitas pemulihan ditambahkan */}
                         <AnimatePresence>
                           {floatingBoost && !reduced ? (
@@ -2146,23 +2085,15 @@ export function TodayClient() {
                           ) : null}
                         </AnimatePresence>
 
-                        <button
-                          type="button"
-                          onClick={handleTapBetra}
-                          aria-label="Sapa tokoh baterai Betra"
-                          title="Ketuk untuk menyapa Betra"
-                          className="block rounded-[16px] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus-stage"
-                        >
-                          <Character
-                            zone={stageCharacterState.zone}
-                            fill={shownResult.energyAtBed}
-                            size={120}
-                            expression={stageCharacterState.expression}
-                            followCursor
-                            breathing
-                            onStage
-                          />
-                        </button>
+                        <Character
+                          zone={stageCharacterState.zone}
+                          fill={shownResult.energyAtBed}
+                          size={120}
+                          expression={stageCharacterState.expression}
+                          followCursor
+                          breathing
+                          onStage
+                        />
                       </div>
                     </SafeViewTransition>
                   </div>
