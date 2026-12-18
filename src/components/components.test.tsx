@@ -924,7 +924,7 @@ describe("Komponen UI: AuthClient beranimasi interaktif (FRONTEND.md 8.8)", () =
     fireEvent.focus(screen.getByLabelText("Nama panggilan"));
     expect(charWrap().getAttribute("data-auth-character")).toBe("Kaget");
     expect(
-      screen.getByRole("button", { name: "Masuk sebagai juri" }),
-    ).toBeTruthy();
+      screen.queryByRole("button", { name: "Masuk sebagai juri" }),
+    ).toBeNull();
   });
 });

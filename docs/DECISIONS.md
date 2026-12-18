@@ -5,10 +5,19 @@ Format: tanggal · keputusan · alasan · dampak.
 
 ---
 
-### 2026-12-18 · Nonaktifkan *thinking mode* Gemini 2.5 Flash (`thinkingBudget: 0`) & naikkan batas bawaan `ai_timeout_ms` ke `12000`
-- **Keputusan**: Menambahkan `thinkingConfig: { thinkingBudget: 0 }` pada pemanggilan `@google/genai` di `src/lib/ai/gemini.ts` khusus untuk model `gemini-2.5-flash*`, mencatat kode status error non-sensitif ke `console.error` server saat gagal, serta menaikkan nilai bawaan `ai_timeout_ms` dari `5000` ms menjadi `12000` ms di `src/lib/server/config.ts` dan seed `tools/build_schema.py` → `supabase/schema.sql`.
-- **Alasan**: Pengukuran langsung di produksi (`POST https://circaday-sand.vercel.app/api/ai/insight`) menunjukkan respons selalu terpotong di `5,2–5,6` detik dan jatuh ke `fallback` karena *thinking mode* bawaan Gemini 2.5 membutuhkan waktu melebihi timeout `5000` ms sebelum mengeluarkan JSON singkat.
-- **Dampak**: Memangkas latensi respons JSON terstruktur Gemini 2.5 Flash menjadi ~1–2 detik sehingga tidak terpotong batas 5 detik (termasuk bila DB produksi lama masih menyimpan `ai_timeout_ms = 5000`), sementara instalasi baru dan default fallback memakai batas aman `12000` ms; rumus energi dan kontrak API tidak berubah.
+### 2026-12-18 · Hapus tombol 1-klik "Masuk sebagai juri" dari halaman `/auth`
+- **Keputusan**: Menghapus tombol publik `"Masuk sebagai juri"` (pratinjau admin 1-klik) dari `src/components/auth/AuthClient.tsx` serta memperbarui `README.md` agar juri masuk memakai email & kata sandi dari formulir pengumpulan. Endpoint `POST /api/auth/demo` dan akun `demo_admin` di server tidak dihapus.
+- **Alasan**: Permintaan pemilik proyek — menampilkan tombol akses admin secara terbuka di halaman login publik terasa janggal pada produk rilis.
+- **Dampak**: Penyimpangan terkendali dari FR-04 (hanya tombol publik di `/auth` yang dilepas); login akun juri (`demo_admin`) dan developer (`admin`) berjalan lewat form email + kata sandi standar di `/auth`.
+
+---
+
+### 2026-12-18 · Hapus paksa `vertexai: true` untuk key `AQ.`, nonaktifkan *thinking mode* 2.5 Flash, & `ai_timeout_ms = 12000`
+- **Keputusan**:
+  1. Menghapus kondisi `...(apiKey.startsWith("AQ.") ? { vertexai: true } : {})` di `src/lib/ai/gemini.ts` sehingga seluruh kunci Google AI Studio (termasuk format baru berawalan `AQ.`) langsung memanggil Gemini Developer API, bukan Vertex AI (`aiplatform.googleapis.com`).
+  2. Menambahkan `thinkingConfig: { thinkingBudget: 0 }` khusus untuk model `gemini-2.5-flash*`, mencatat kode status error non-sensitif ke `console.error` server saat gagal, serta menaikkan nilai bawaan `ai_timeout_ms` dari `5000` ms menjadi `12000` ms di `src/lib/server/config.ts` dan seed `tools/build_schema.py` → `supabase/schema.sql`.
+- **Alasan**: Uji langsung API membuktikan kunci Google AI Studio berawalan `AQ.` ditolak `403 SERVICE_DISABLED` saat dipaksa ke `vertexai: true`, tetapi berhasil membalas JSON terstruktur dengan `gemini-3.5-flash-lite` lewat Gemini Developer API standar (sementara `gemini-2.5-flash-lite` mengembalikan `404 NOT_FOUND` untuk akun baru).
+- **Dampak**: AI Gemini (`ai.insight`, `ai.schedule`, `ai.weekly_pattern`) aktif kembali di produksi memakai `GEMINI_MODEL=gemini-3.5-flash-lite` dan key AI Studio `AQ.`/`AIza...`; rumus energi dan kontrak API tidak berubah.
 
 ---
 

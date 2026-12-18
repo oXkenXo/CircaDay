@@ -40,8 +40,7 @@ Aplikasi web multimodal untuk memetakan baterai energi harian 0–100% per jam, 
 
 ### 2. Akses Panel Admin (Akun Juri)
 1. Buka halaman [https://circaday-sand.vercel.app/auth](https://circaday-sand.vercel.app/auth) (atau lewat ikon akun kanan atas → **Masuk / Daftar**).
-2. Klik tombol **Masuk sebagai juri** — autentikasi dilakukan di server (`POST /api/auth/demo`) dengan peran `demo_admin` (hanya-baca) lalu langsung masuk ke `/admin`.
-3. Untuk pengujian login manual atau akun admin penuh:
+2. Masuk menggunakan kredensial akun juri (`demo_admin`, hanya-baca) yang dilampirkan pada formulir pengumpulan — setelah login berhasil, aplikasi langsung mengarahkan ke `/admin`:
    - Email: `<diisi di formulir pengumpulan>`
    - Kata sandi: `<diisi di formulir pengumpulan>`
 
@@ -62,7 +61,7 @@ Aplikasi web multimodal untuk memetakan baterai energi harian 0–100% per jam, 
 | 6 | Di **Kalimat hari ini**, tambah **+ Tidur siang** atau **+ Jalan kaki**, lalu tambah 2–3 tugas di **Jadwal hari ini** | Pil `+8%` / `+4%` melayang di dekat Betra. Klik **Atur jadwal otomatis** → AI (atau fallback lokal) menempatkan tugas berat di jam segar tanpa menaruhnya di zona Kehabisan, lengkap dengan alasan per tugas. |
 | 7 | Buka tab **Pemulihan** (`/recovery`) → jalankan salah satu sesi 30 detik (mis. **Regangkan badan** atau **Peregangan leher**) | Kamera menampilkan overlay kerangka pose / titik wajah lokal; hitungan hanya maju ketika gerakan benar, Betra menyemangati live, lalu layar selesai menampilkan kenaikan energi + konfirmasi **Kamera mati**. |
 | 8 | Buka tab **Riwayat** (`/history`) | Jika masih kosong, klik **Pakai data contoh 7 hari** → tampil peta energi 7×24 dengan tooltip per sel, tren energi, ringkasan periode (termasuk akumulasi utang tidur 7 hari), pola mingguan AI, streak pencatatan, dan tombol **Unduh CSV**. |
-| 9 | Buka `/auth` → klik **Masuk sebagai juri** (`/admin`) | Panel admin terbuka dalam mode baca (`demo_admin`): tab **Wellbeing CMS**, **Konstanta mesin**, **Log AI** (`SUCCESS` & `FALLBACK_LOCAL` beserta latensi), dan **Pengguna** (email disamarkan, aksi tulis ditolak `403 READ_ONLY`). |
+| 9 | Buka `/auth` → masuk dengan akun juri (`/admin`) | Panel admin terbuka dalam mode baca (`demo_admin`): tab **Wellbeing CMS**, **Konstanta mesin**, **Log AI** (`SUCCESS` & `FALLBACK_LOCAL` beserta latensi), dan **Pengguna** (email disamarkan, aksi tulis ditolak `403 READ_ONLY`). |
 
 ---
 

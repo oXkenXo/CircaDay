@@ -8,7 +8,6 @@ import {
   EyeOff,
   Lock,
   Mail,
-  ShieldCheck,
   UserRound,
 } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
@@ -55,10 +54,8 @@ export function AuthClient() {
   const [fullName, setFullName] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [focusedField, setFocusedField] = useState<FocusedField>(null);
-  const [judgeHover, setJudgeHover] = useState(false);
   const [poked, setPoked] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const [demoLoading, setDemoLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [shakeSeq, setShakeSeq] = useState(0);
   const errorRef = useRef<HTMLParagraphElement | null>(null);
@@ -157,18 +154,18 @@ export function AuthClient() {
         tag: "Cek lagi isianmu",
       };
     }
-    if (submitting || demoLoading) {
+    if (submitting) {
       return {
         expression: "Berpikir",
         zone: "Stabil",
-        tag: demoLoading ? "Membuka akses juri…" : "Menyambungkan…",
+        tag: "Menyambungkan…",
       };
     }
-    if (poked || judgeHover) {
+    if (poked) {
       return {
         expression: "Kaget",
         zone: "Puncak",
-        tag: judgeHover ? "Mode juri siap" : "Eh, kaget",
+        tag: "Eh, kaget",
       };
     }
     if (focusedField === "name") {
@@ -231,9 +228,7 @@ export function AuthClient() {
   }, [
     errorMsg,
     submitting,
-    demoLoading,
     poked,
-    judgeHover,
     focusedField,
     fullName,
     emailValid,
@@ -428,39 +423,6 @@ export function AuthClient() {
       focusError("Sedang offline atau koneksi ke layanan akun belum diatur.");
     } finally {
       setSubmitting(false);
-    }
-  };
-
-  const handleJudgeLogin = async () => {
-    setErrorMsg(null);
-    setDemoLoading(true);
-    try {
-      const res = await fetch("/api/auth/demo", { method: "POST" });
-      const json = (await res.json().catch(() => null)) as {
-        ok?: boolean;
-        redirectTo?: string;
-        error?: { message?: string };
-      } | null;
-
-      if (!res.ok || !json?.ok) {
-        focusError(
-          json?.error?.message ?? "Akun juri belum tersedia. Coba lagi nanti.",
-        );
-        setDemoLoading(false);
-        return;
-      }
-
-      setUser({
-        id: "demo-judge",
-        email: "Akun juri",
-        fullName: "Juri CircaDay",
-        role: "demo_admin",
-      });
-      showToast("Kamu masuk sebagai juri (hanya melihat).");
-      router.push(json.redirectTo ?? "/admin");
-    } catch {
-      focusError("Sedang offline. Coba lagi saat tersambung.");
-      setDemoLoading(false);
     }
   };
 
@@ -986,38 +948,6 @@ export function AuthClient() {
                     />
                   </Button>
                 </form>
-
-                <div className="flex items-center gap-3">
-                  <span className="flex-1 h-px bg-border" />
-                  <span className="text-[14px] text-ink-2">atau</span>
-                  <span className="flex-1 h-px bg-border" />
-                </div>
-
-                {/* Tombol ringkas 1-klik Masuk sebagai juri */}
-                <div
-                  onMouseEnter={() => setJudgeHover(true)}
-                  onMouseLeave={() => setJudgeHover(false)}
-                  className="flex flex-col items-center gap-1.5"
-                >
-                  <Button
-                    variant="secondary"
-                    loading={demoLoading}
-                    loadingText="Membuka…"
-                    onClick={handleJudgeLogin}
-                    className="w-full !h-11 text-[15px]"
-                  >
-                    <ShieldCheck
-                      size={17}
-                      strokeWidth={1.75}
-                      absoluteStrokeWidth
-                      aria-hidden="true"
-                    />
-                    <span>Masuk sebagai juri</span>
-                  </Button>
-                  <span className="text-[14px] text-ink-2">
-                    Pratinjau admin · hanya-lihat
-                  </span>
-                </div>
               </motion.div>
             </Panel>
           </div>

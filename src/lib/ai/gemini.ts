@@ -54,11 +54,9 @@ export async function callGemini(
   });
 
   try {
-    // Key awalan "AQ." adalah Vertex AI Express Mode; key standar "AIza..." memakai AI Studio.
-    const ai = new GoogleGenAI({
-      apiKey,
-      ...(apiKey.startsWith("AQ.") ? { vertexai: true } : {}),
-    });
+    // Gunakan Gemini Developer API (Google AI Studio) untuk key standar "AIza..."
+    // maupun key baru berawalan "AQ." agar tidak diarahkan paksa ke Vertex AI (403 SERVICE_DISABLED).
+    const ai = new GoogleGenAI({ apiKey });
     // Matikan thinking mode pada Gemini 2.5 Flash/Flash-Lite agar JSON terstruktur
     // membalas cepat (~1-2 dtk) tanpa terpotong batas timeout serverless.
     const disableThinking = /^gemini-2\.5-flash/i.test(model);
