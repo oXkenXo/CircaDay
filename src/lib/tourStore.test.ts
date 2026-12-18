@@ -19,6 +19,18 @@ describe("Tur Betra", () => {
     expect(useTourStore.getState().pending).toBe(false);
   });
 
+  it("reset mengembalikan status seen/pending/active agar tamu baru atau pasca-hapus data mendapat tur lagi", () => {
+    useTourStore.getState().start();
+    useTourStore.getState().finish();
+    expect(useTourStore.getState().seen).toBe(true);
+    useTourStore.getState().reset();
+    expect(useTourStore.getState()).toMatchObject({
+      seen: false,
+      pending: false,
+      active: false,
+    });
+  });
+
   it("enam langkah, ekspresinya bervariasi, judul & isi pendek", () => {
     expect(TOUR_STEPS).toHaveLength(6);
     expect(new Set(TOUR_STEPS.map((s) => s.expression)).size).toBeGreaterThanOrEqual(5);

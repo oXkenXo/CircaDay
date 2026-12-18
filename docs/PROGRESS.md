@@ -116,6 +116,12 @@ Diperbarui di akhir setiap sesi kerja (manusia atau AI). Urutan: status ringkas 
 
 ## Log harian
 
+### 2026-12-18 (H5) — Tur Betra otomatis untuk tamu/guest baru, reset pasca-hapus data, & tombol cepat di `/hari-ini` (Antigravity / Gemini)
+- **Dikerjakan**:
+  - `src/lib/stores/tourStore.ts` & `src/lib/tourStore.test.ts`: Menambah `hydrated` (`onRehydrateStorage`) dan `reset()` (+ 1 unit test) agar tamu baru maupun pasca-"Hapus semua data" selalu mendapat Tur Betra 1× secara pasti.
+  - `src/components/today/TodayClient.tsx`: Memastikan Tur Betra aktif otomatis (`700ms`) untuk tamu/guest baru setelah selesai/lewati onboarding maupun "Lihat contoh hari", serta menambah tombol teks **"Tur Betra"** di subheader `/hari-ini` (desktop & mobile ≥ 44px).
+  - `src/components/settings/SettingsClient.tsx`: Memanggil `useTourStore.getState().reset()` pada aksi **"Hapus semua data"**.
+
 ### 2026-12-18 (H5) — Perbaiki panggilan AI Gemini (`AQ.` ke AI Studio tanpa `vertexai: true`, `gemini-3.5-flash-lite`) & pulihkan akun admin developer (Antigravity / Gemini)
 - **Dikerjakan**:
   - `src/lib/ai/gemini.ts`: Menghapus routing paksa `vertexai: true` untuk key `AQ.` (penyebab `403 SERVICE_DISABLED` karena key Google AI Studio format baru juga berawalan `AQ.`), menjaga `thinkingBudget: 0` untuk `gemini-2.5-flash*`, dan mencatat kode status error non-sensitif di log server. Terverifikasi langsung terhadap Google API dengan model `gemini-3.5-flash-lite` + skema JSON `insight` (`SUCCESS`).

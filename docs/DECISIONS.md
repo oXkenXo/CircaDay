@@ -5,6 +5,16 @@ Format: tanggal · keputusan · alasan · dampak.
 
 ---
 
+### 2026-12-18 · Tur Betra aktif otomatis untuk semua pengguna baru (tamu/guest & pendaftar) + pemicu langsung di `/hari-ini`
+- **Keputusan**:
+  1. Memperluas cakupan otomatis Tur Betra (`tourStore.ts`, `TodayClient.tsx`) agar tampil 1× untuk **semua pengunjung baru** — baik tamu/guest (setelah menyelesaikan atau melewati 3 pertanyaan onboarding, maupun lewat "Lihat contoh hari") maupun pendaftar akun baru — setelah rehidrasi `tourStore` selesai (`hydrated`), dengan jeda cepat `700ms`.
+  2. Menambahkan `reset()` pada `useTourStore` dan memanggilnya di aksi **"Hapus semua data"** (`SettingsClient.tsx`) agar tamu yang mereset perangkat kembali mendapat Tur Betra.
+  3. Menambahkan tombol teks ringkas **"Tur Betra"** (`HelpCircle` 16px, target sentuh ≥ 44px di mobile) di subheader `/hari-ini` agar siapa pun bisa memutar ulang panduan langsung tanpa harus membuka `/settings`.
+- **Alasan**: Permintaan pemilik proyek agar tamu/pengguna baru (termasuk juri yang langsung mencoba tanpa registrasi) langsung dibimbing Betra, tidak hanya saat registrasi akun.
+- **Dampak**: Memperluas keputusan Tur Betra 15 Des; `tourStore.test.ts` bertambah 1 tes (`reset()`).
+
+---
+
 ### 2026-12-18 · Hapus tombol 1-klik "Masuk sebagai juri" dari halaman `/auth`
 - **Keputusan**: Menghapus tombol publik `"Masuk sebagai juri"` (pratinjau admin 1-klik) dari `src/components/auth/AuthClient.tsx` serta memperbarui `README.md` agar juri masuk memakai email & kata sandi dari formulir pengumpulan. Endpoint `POST /api/auth/demo` dan akun `demo_admin` di server tidak dihapus.
 - **Alasan**: Permintaan pemilik proyek — menampilkan tombol akses admin secara terbuka di halaman login publik terasa janggal pada produk rilis.

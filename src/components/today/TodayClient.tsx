@@ -702,6 +702,9 @@ export function TodayClient() {
     setExamplePresetName(null);
     setOnboardingUnfilled(true);
     triggerActionsUpdatedCue();
+    if (!useTourStore.getState().seen) {
+      useTourStore.getState().markNewUser();
+    }
     trackActivity({ event: "action.onboarding_complete", route: "/hari-ini" });
     showToast(
       "Baterai dihitung dari jawabanmu. Ubah kapan saja di kalimat hari ini.",
@@ -714,6 +717,9 @@ export function TodayClient() {
 
   // FR-46: Lewati → contoh hari 1-klik (pita "Data contoh" otomatis dari asExamplePreset)
   const handleOnboardingSkip = () => {
+    if (!useTourStore.getState().seen) {
+      useTourStore.getState().markNewUser();
+    }
     handleApplyScenario(DEFAULT_SCENARIOS[0], true);
   };
 
@@ -1557,15 +1563,35 @@ export function TodayClient() {
     </div>
   );
 
-  // Tur Betra: otomatis 1× untuk pengunjung pertama kali (selama belum pernah selesai/dilewati).
+  // Tur Betra: otomatis 1× untuk semua pengguna baru (tamu/guest maupun akun baru) setelah onboarding / contoh hari terbuka.
+  const tourHydrated = useTourStore((s) => s.hydrated);
   const tourSeen = useTourStore((s) => s.seen);
   const tourPending = useTourStore((s) => s.pending);
+  const tourActive = useTourStore((s) => s.active);
   const startTour = useTourStore((s) => s.start);
   useEffect(() => {
-    if (!hydratedDays || isFirstVisitEmpty || (tourSeen && !tourPending)) return;
-    const t = setTimeout(startTour, 1200);
+    const tourReady =
+      tourHydrated || Boolean(useTourStore.persist?.hasHydrated?.());
+    if (
+      !hydratedDays ||
+      !tourReady ||
+      isFirstVisitEmpty ||
+      tourActive ||
+      (tourSeen && !tourPending)
+    ) {
+      return;
+    }
+    const t = setTimeout(startTour, 700);
     return () => clearTimeout(t);
-  }, [hydratedDays, isFirstVisitEmpty, tourSeen, tourPending, startTour]);
+  }, [
+    hydratedDays,
+    tourHydrated,
+    isFirstVisitEmpty,
+    tourActive,
+    tourSeen,
+    tourPending,
+    startTour,
+  ]);
 
   return (
     <>
@@ -1594,23 +1620,32 @@ export function TodayClient() {
             paling berdampak.
           </p>
           {!isFirstVisitEmpty ? (
-            <div className="hidden lg:flex items-center gap-4 text-[14px] text-ink-2">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[14px] text-ink-2">
               <button
                 type="button"
                 onClick={() => setScanOpen(true)}
-                className="inline-flex items-center gap-1.5 text-ink hover:underline underline-offset-4 cursor-pointer"
+                className="hidden lg:inline-flex items-center gap-1.5 text-ink hover:underline underline-offset-4 cursor-pointer"
               >
                 <ScanFace size={16} strokeWidth={1.75} absoluteStrokeWidth aria-hidden="true" />
                 <span>Scan wajah &amp; postur (10 detik)</span>
               </button>
-              <span aria-hidden="true" className="text-border">·</span>
+              <span aria-hidden="true" className="hidden lg:inline text-border">·</span>
               <button
                 type="button"
                 onClick={() => setNoiseOpen(true)}
-                className="inline-flex items-center gap-1.5 text-ink hover:underline underline-offset-4 cursor-pointer"
+                className="hidden lg:inline-flex items-center gap-1.5 text-ink hover:underline underline-offset-4 cursor-pointer"
               >
                 <AudioLines size={16} strokeWidth={1.75} absoluteStrokeWidth aria-hidden="true" />
                 <span>Cek bising (5 detik)</span>
+              </button>
+              <span aria-hidden="true" className="hidden lg:inline text-border">·</span>
+              <button
+                type="button"
+                onClick={startTour}
+                className="inline-flex items-center gap-1.5 min-h-[44px] lg:min-h-0 text-ink hover:underline underline-offset-4 cursor-pointer"
+              >
+                <HelpCircle size={16} strokeWidth={1.75} absoluteStrokeWidth aria-hidden="true" />
+                <span>Tur Betra</span>
               </button>
             </div>
           ) : null}

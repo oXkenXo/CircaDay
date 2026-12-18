@@ -341,7 +341,7 @@ Hasil pemeriksaan pada kondisi rilis terbaru:
 
 | Pemeriksaan | Hasil Nyata |
 |---|---|
-| `npx vitest run` | **245 / 245 lulus** (25 file uji: mesin Python↔TS fixture, Zod, fallback AI, pipeline AI, sensor wajah/pose/napas, bonus pemulihan, pengingat, keamanan proxy, dan komponen UI termasuk `/auth`) |
+| `npx vitest run` | **246 / 246 lulus** (25 file uji: mesin Python↔TS fixture, Zod, fallback AI, pipeline AI, sensor wajah/pose/napas, bonus pemulihan, pengingat, keamanan proxy, dan komponen UI termasuk `/auth`) |
 | `npx tsc --noEmit` | **0 error** |
 | `npm run lint` | **0 error, 0 warning** |
 | `npm run build` | **27 / 27 rute** terbangun bersih tanpa warning |

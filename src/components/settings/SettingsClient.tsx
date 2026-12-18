@@ -196,6 +196,7 @@ export function SettingsClient() {
     resetAllTasks();
     profile.resetProfile();
     setDemoMode(false);
+    useTourStore.getState().reset();
     try {
       window.sessionStorage.clear();
     } catch {
