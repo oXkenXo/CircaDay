@@ -24,6 +24,7 @@ import { Sheet } from "@/components/ui/Sheet";
 import { SourceLabel } from "@/components/ui/SourceLabel";
 import { Stage } from "@/components/ui/Stage";
 import { trackActivity } from "@/lib/activityLog";
+import { computeConsecutiveStreak } from "@/lib/betraVoice";
 import { sumFactorTotals, toEngineInput } from "@/lib/adapters/toEngineInput";
 import { type AiSource, requestAiWeeklyPattern } from "@/lib/ai/client";
 import type { AiWeeklyPatternOutput } from "@/lib/ai/schemas";
@@ -351,6 +352,14 @@ export function HistoryClient() {
   }, [lastSeven]);
 
   const highlightedDate = activeCell?.date ?? hoveredArchiveDate;
+  const streakDays = useMemo(
+    () =>
+      computeConsecutiveStreak(
+        Object.keys(logsMap),
+        today,
+      ),
+    [logsMap, today],
+  );
 
   // =========================================================================
   // KEADAAN KOSONG (DESIGN 8.4: 1 tokoh Malu 112px di panggung + pratinjau grid 7×24 kosong)
@@ -487,6 +496,15 @@ export function HistoryClient() {
             <p className="text-[15px] text-ink-2 max-w-[52ch]">
               Pola energi harianmu selama 7 sampai 30 hari terakhir.
             </p>
+            {streakDays >= 2 ? (
+              <p className="inline-flex items-center gap-2 text-[14px] font-medium text-positive-text tabular pt-0.5">
+                <span
+                  aria-hidden="true"
+                  className="w-2 h-2 rounded-full bg-cell-segar shrink-0"
+                />
+                <span>{streakDays} hari berturut-turut tercatat.</span>
+              </p>
+            ) : null}
           </div>
 
           <div className="flex items-center justify-between sm:justify-end gap-2.5 w-full sm:w-auto shrink-0">

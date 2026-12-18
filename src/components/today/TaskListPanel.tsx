@@ -1,8 +1,8 @@
 "use client";
 
-import { ChevronDown, Plus, Trash2 } from "lucide-react";
+import { Check, ChevronDown, Plus, Trash2 } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Panel } from "@/components/ui/Panel";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
@@ -68,6 +68,23 @@ export function TaskListPanel({
   const [load, setLoad] = useState<Load>("medium");
   const [hourStr, setHourStr] = useState<string>("");
   const [titleError, setTitleError] = useState<string | null>(null);
+  const [justCompletedId, setJustCompletedId] = useState<string | null>(null);
+  const flashTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (flashTimerRef.current) clearTimeout(flashTimerRef.current);
+    };
+  }, []);
+
+  const handleToggleTask = (task: TaskRecord) => {
+    if (!task.is_completed) {
+      setJustCompletedId(task.id);
+      if (flashTimerRef.current) clearTimeout(flashTimerRef.current);
+      flashTimerRef.current = setTimeout(() => setJustCompletedId(null), 450);
+    }
+    onToggle(task.id);
+  };
 
   // Urutkan tugas belum selesai dari jam terdekat terhadap jam sekarang
   const nowHour =
@@ -152,7 +169,9 @@ export function TaskListPanel({
             ? { duration: 0.01 }
             : { duration: 0.18, ease: EASE_OUT }
         }
-        className="min-h-11 py-1.5 flex items-center justify-between gap-2.5"
+        className={`min-h-11 py-1.5 px-1 -mx-1 rounded-[4px] flex items-center justify-between gap-2.5 transition-colors duration-300 ${
+          justCompletedId === task.id ? "bg-positive-text/10" : ""
+        }`}
       >
         <div className="flex items-center gap-2.5 min-w-0 flex-1">
           <button
@@ -160,7 +179,7 @@ export function TaskListPanel({
             role="checkbox"
             aria-checked={task.is_completed}
             aria-label={`Tandai ${task.title} ${task.is_completed ? "belum selesai" : "selesai"}`}
-            onClick={() => onToggle(task.id)}
+            onClick={() => handleToggleTask(task)}
             className={`hit btn-press w-[22px] h-[22px] rounded-[3px] border-[1.5px] border-ink shrink-0 flex items-center justify-center cursor-pointer transition-colors ${
               task.is_completed ? "bg-ink text-on-ink" : "bg-surface"
             }`}
@@ -296,8 +315,17 @@ export function TaskListPanel({
                   </AnimatePresence>
                 </ul>
               ) : !showAll ? (
-                <p className="text-[15px] text-ink-2 py-1">
-                  Semua tugas hari ini sudah selesai.
+                <p className="inline-flex items-center gap-2 text-[15px] text-positive-text font-medium py-1.5">
+                  <Check
+                    size={16}
+                    strokeWidth={2}
+                    absoluteStrokeWidth
+                    className="shrink-0"
+                    aria-hidden="true"
+                  />
+                  <span>
+                    Semua tugas hari ini beres. Waktunya memberi ruang istirahat.
+                  </span>
                 </p>
               ) : null}
 

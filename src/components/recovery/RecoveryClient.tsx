@@ -30,6 +30,10 @@ import { RollingNumber } from "@/components/ui/RollingNumber";
 import { Sheet } from "@/components/ui/Sheet";
 import { Stage } from "@/components/ui/Stage";
 import { trackActivity } from "@/lib/activityLog";
+import {
+  betraRecoveryCheer,
+  betraRecoveryDoneLine,
+} from "@/lib/betraVoice";
 import type { CmsRecoveryProtocol } from "@/lib/cms/fallback";
 import { type Zone, zoneOf } from "@/lib/engine/engine";
 import { currentClockWib, formatHour, ZONE_LABEL } from "@/lib/format";
@@ -232,6 +236,27 @@ export function RecoveryClient() {
   const [completedAtClock, setCompletedAtClock] = useState(0);
   const [energyBeforeSession, setEnergyBeforeSession] = useState(0);
   const [doneShownEnergy, setDoneShownEnergy] = useState(0);
+  const [stepJustDone, setStepJustDone] = useState(false);
+  const prevStepIdxRef = useRef(0);
+
+  // Kilas ekspresi Lega & ucapan semangat singkat setiap kali 1 langkah berhasil diselesaikan
+  useEffect(() => {
+    if (phase !== "running") {
+      prevStepIdxRef.current = 0;
+      const tOff = setTimeout(() => setStepJustDone(false), 0);
+      return () => clearTimeout(tOff);
+    }
+    if (stepIdx > prevStepIdxRef.current) {
+      prevStepIdxRef.current = stepIdx;
+      const tOn = setTimeout(() => setStepJustDone(true), 0);
+      const tOff = setTimeout(() => setStepJustDone(false), 950);
+      return () => {
+        clearTimeout(tOn);
+        clearTimeout(tOff);
+      };
+    }
+    prevStepIdxRef.current = stepIdx;
+  }, [phase, stepIdx]);
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -1208,16 +1233,71 @@ export function RecoveryClient() {
                 </div>
 
                 <div className="shrink-0">
-                  <Character
-                    zone={liveCharZone}
-                    fill={liveCharFill}
-                    size={96}
-                    expression={overallProgress >= 0.85 ? "Lega" : undefined}
-                    breathing
-                    onStage
-                  />
+                  <motion.div
+                    animate={
+                      stepJustDone && !reduced
+                        ? { y: [0, -5, 0], scale: [1, 1.04, 1] }
+                        : { y: 0, scale: 1 }
+                    }
+                    transition={{ duration: 0.42, ease: EASE_OUT }}
+                  >
+                    <Character
+                      zone={liveCharZone}
+                      fill={liveCharFill}
+                      size={96}
+                      expression={
+                        stepJustDone || overallProgress >= 0.85
+                          ? "Lega"
+                          : undefined
+                      }
+                      breathing
+                      onStage
+                    />
+                  </motion.div>
                 </div>
               </div>
+
+              {/* Balon semangat langsung dari Betra selama sesi berlangsung */}
+              {(() => {
+                const cheer = betraRecoveryCheer({
+                  protocolId: selected.id,
+                  category: selected.category,
+                  stepIdx,
+                  totalSteps,
+                  conditionMet,
+                  isRepsStep,
+                  reps: shownReps,
+                  targetReps,
+                  justAdvancedStep: stepJustDone,
+                });
+                return (
+                  <div
+                    aria-live="polite"
+                    className={`rounded-[4px] border px-3.5 py-2 text-[14px] leading-[1.45] transition-colors ${
+                      stepJustDone || conditionMet
+                        ? "bg-stage-well border-stage-segar/40 text-on-stage"
+                        : "bg-stage-well/70 border-stage-line text-on-stage-2"
+                    }`}
+                  >
+                    <AnimatePresence mode="wait" initial={false}>
+                      <motion.p
+                        key={cheer}
+                        initial={reduced ? false : { opacity: 0, y: 3 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={reduced ? undefined : { opacity: 0, y: -3 }}
+                        transition={
+                          reduced
+                            ? { duration: 0.01 }
+                            : { duration: 0.16, ease: EASE_OUT }
+                        }
+                      >
+                        <span className="font-medium text-stage-segar">Betra:</span>{" "}
+                        {cheer}
+                      </motion.p>
+                    </AnimatePresence>
+                  </div>
+                );
+              })()}
 
               <AnimatePresence mode="popLayout" initial={false}>
                 <motion.h1
@@ -1348,9 +1428,47 @@ export function RecoveryClient() {
                 </motion.span>
               ) : null}
 
+              {/* Percikan micro-sparks LED halus (6 titik token --stage-segar, bukan konfeti) */}
+              {!reduced ? (
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 flex items-center justify-center z-20"
+                >
+                  {[
+                    { x: -46, y: -44, d: 0.04 },
+                    { x: 48, y: -40, d: 0.08 },
+                    { x: -58, y: -8, d: 0.12 },
+                    { x: 58, y: -12, d: 0.1 },
+                    { x: -26, y: -56, d: 0.06 },
+                    { x: 28, y: -54, d: 0.14 },
+                  ].map((sp, i) => (
+                    <motion.span
+                      key={i}
+                      initial={{ opacity: 0, x: 0, y: 0, scale: 0.4 }}
+                      animate={{
+                        opacity: [0, 0.9, 0],
+                        x: sp.x,
+                        y: sp.y,
+                        scale: [0.4, 1.15, 0.5],
+                      }}
+                      transition={{
+                        duration: 0.78,
+                        delay: sp.d,
+                        ease: EASE_OUT,
+                      }}
+                      className="absolute w-1.5 h-1.5 rounded-[1px] bg-stage-segar"
+                    />
+                  ))}
+                </div>
+              ) : null}
+
               <motion.div
-                initial={reduced ? false : { scale: 0.94 }}
-                animate={{ scale: 1 }}
+                initial={reduced ? false : { scale: 0.92, y: 6 }}
+                animate={
+                  reduced
+                    ? { scale: 1, y: 0 }
+                    : { scale: [0.92, 1.04, 1], y: [6, -8, 0] }
+                }
                 transition={reduced ? { duration: 0.01 } : SPRING_BOUNCY}
               >
                 <Character
@@ -1363,6 +1481,27 @@ export function RecoveryClient() {
                 />
               </motion.div>
             </div>
+
+            {/* Balon semangat personal dari Betra setelah sesi berhasil */}
+            <motion.div
+              initial={reduced ? false : { opacity: 0, y: 5 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={
+                reduced
+                  ? { duration: 0.01 }
+                  : { duration: 0.24, delay: 0.14, ease: EASE_OUT }
+              }
+              className="rounded-[4px] border border-stage-segar/35 bg-stage-well px-4 py-2.5 text-[15px] text-on-stage max-w-[44ch] leading-[1.5]"
+            >
+              <span className="font-medium text-stage-segar">Betra:</span>{" "}
+              {betraRecoveryDoneLine({
+                protocolId: selected.id,
+                category: selected.category,
+                boost: completedBoost,
+                remainingCap,
+                doneCountToday: log.recovery_entries.length,
+              })}
+            </motion.div>
 
             {/* RollingNumber naik dari energi saat tidur sebelum → sesudah */}
             <div className="flex flex-col items-center gap-2">

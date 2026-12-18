@@ -116,6 +116,14 @@ Diperbarui di akhir setiap sesi kerja (manusia atau AI). Urutan: status ringkas 
 
 ## Log harian
 
+### 2026-12-18 (H5) — Detail mikro ekspresif Betra & umpan balik hangat (`betraVoice.ts`, `/recovery`, `/hari-ini`, `/history`) (Antigravity / Gemini)
+- **Dikerjakan**:
+  - Menambah utilitas murni `src/lib/betraVoice.ts` (+ 4 unit test `betraVoice.test.ts`): sapaan peka waktu WIB (`greetingByWibClock`), kutipan reaksi ketuk per zona (`betraTapQuote`), semangat live saat pemulihan (`betraRecoveryCheer`), ucapan selesai personal per protokol (`betraRecoveryDoneLine`), dan perhitungan streak hari berturut-turut (`computeConsecutiveStreak`).
+  - **Pemulihan (`RecoveryClient.tsx`)**: balon semangat live dari Betra selama sesi berlangsung, kilas ekspresi `Lega` + loncatan halus tiap langkah selesai, serta lompatan lega + 6 micro-sparks LED (`--stage-segar`) + balon ucapan semangat personal per protokol pada layar selesai.
+  - **Hari ini (`TodayClient.tsx`)**: sapaan waktu WIB di panggung, tokoh Betra yang bisa diketuk untuk menyahut sesuai zona energi (serta menyahut saat perubahan kopi membuat malam jauh lebih lega), dan pil angka melayang `+X%` di atas Betra saat tidur siang / jalan kaki ditambahkan.
+  - **Jadwal tugas (`TaskListPanel.tsx`) & Riwayat (`HistoryClient.tsx`)**: kilas halus `--positive-text/10` saat mencentang tugas + pesan apresiasi hangat saat semua tugas hari ini beres; catatan streak hari berturut-turut di kepala `/history` (bila ≥ 2 hari).
+- **Verifikasi**: `npx tsc --noEmit` (0), `npm run lint` (0), `npx vitest run` (**244/244 lulus**, 25 file), `npm run build` (**27/27 rute**).
+
 ### 2026-12-18 (H5) — Penyempurnaan Lapisan Bit bebas bintik & 3 variasi pembatas (`BitField`, `BitDivider`, `BitConstellation`) (Antigravity / Gemini)
 - **Dikerjakan**:
   - Menghapus grid bintik-bintik & kotak piksel acak di dalam kartu (`BitField.tsx`, `globals.css`) yang membuat mata lelah, menggantinya dengan 4 bahasa instrumen halus sesuai fungsi kartu: **kilau tepi rambut + sapuan matte sudut** (`idle`), **bilah progres 3px tepi bawah** (`progress`), **kurva peluruhan mulus `decayCurvePaths`** (`decay` kafein), dan **penggaris skala jam tipis** (`ticks` jadwal & pengingat) + sorotan kursor permukaan matte 140px tanpa bintik.
