@@ -178,6 +178,20 @@
     overflow-x: clip;
   }
 
+  /* Lenis smooth scroll: nonaktifkan CSS smooth scroll agar tidak bentrok dengan rAF Lenis */
+  html.lenis,
+  html.lenis body {
+    height: auto;
+  }
+
+  .lenis.lenis-smooth {
+    scroll-behavior: auto !important;
+  }
+
+  .lenis.lenis-stopped {
+    overflow: clip;
+  }
+
   @media (min-width: 1024px) {
     body {
       font-size: 17px;

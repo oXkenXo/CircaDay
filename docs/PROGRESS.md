@@ -116,6 +116,16 @@ Diperbarui di akhir setiap sesi kerja (manusia atau AI). Urutan: status ringkas 
 
 ## Log harian
 
+### 2026-12-18 (H5) — GSAP + ScrollTrigger + Lenis (60/120Hz/HP), fix hydration & sticky `/hari-ini`, & redesign `/auth` beranimasi (Antigravity / Gemini)
+- **Dikerjakan**:
+  - Memasang `gsap` + `ScrollTrigger` (`ScrollWordReveal` judul muncul per kata di seluruh landing & zona `/hari-ini`), `lenis` (`SmoothScrollProvider` tersinkron ke `gsap.ticker` dengan `lagSmoothing(0)`, `syncTouch: false` untuk mobile, jeda otomatis saat modal/tur mengunci scroll), serta animasi masuk `whileInView` + hover pointer-halus (`useCanHover` + CSS media query agar bebas hydration mismatch) di `Panel`, `Stage`, dan `LandingFaq`.
+  - Melepas `md:sticky md:top-[140px]` pada kolom kiri `TodayClient.tsx` agar kartu kiri tidak meloncat saat dropdown `Ingatkan aku` dibuka, serta menghapus garis atas ganda di dalam `ReminderRow.tsx`.
+  - Merancang ulang `src/components/auth/AuthClient.tsx` agar ringkas minim teks dengan tepat 1 tokoh Betra besar (`168px`, tanpa remount SVG) yang berganti ekspresi tiap pindah kolom (`Berpikir`, `Kaget` mulut menganga, `Malu`, `Lega`, `Habis`), meter kesiapan 12 sel, bilah fokus input GPU, dan indikator kekuatan sandi live 4-bar (+ unit test `AuthClient` di `components.test.tsx`).
+- **File utama**: `package.json`, `src/app/{layout,page,globals}.css`, `src/components/shell/SmoothScrollProvider.tsx`, `src/components/motion/ScrollWordReveal.tsx`, `src/components/ui/{Panel,Stage,Sheet}.tsx`, `src/components/landing/{LandingHero,LandingFeatures,LandingTrust,OneDayScroll,LandingFaq}.tsx`, `src/components/today/{TodayClient,ReminderRow}.tsx`, `src/components/auth/AuthClient.tsx`, `src/components/components.test.tsx`, `docs/DECISIONS.md`.
+- **Hasil uji**: `npx tsc --noEmit` (0 error), `npm run lint` (0 error/warning), `npx vitest run` (**245/245 lulus** di 25 file tes), 0 hex mentah / 0 `dangerouslySetInnerHTML` pada file baru.
+- **Masalah**: –
+- **Next step**: Merge PR `fix/admin-tab-dan-mobile-360` ke `fe/auto-malam` & perbarui env Gemini di Vercel lalu redeploy.
+
 ### 2026-12-18 (H5) — Fix sub-tab Admin, alignment `ActNowCard`, audit & perbaikan responsif HP 360px, & diagnosis AI (Antigravity / Gemini)
 - **Dikerjakan**:
   - Memperbaiki bug `.tab-stable` (`inline-grid`) pada sub-tab CMS (`Kartu saran` dkk.) dan tab horizontal mobile di `AdminClient.tsx` agar indikator aktif `layoutId` tidak geser/tumpang tindih.

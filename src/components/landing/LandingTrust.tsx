@@ -4,6 +4,7 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { Stage } from "@/components/ui/Stage";
+import { ScrollWordReveal } from "@/components/motion/ScrollWordReveal";
 import { formatHour } from "@/lib/format";
 import { FACTOR_ORDER, FACTORS } from "@/lib/howItWorks";
 import { useTabVisible } from "@/lib/motion";
@@ -410,12 +411,11 @@ export function LandingTrust() {
         <div className="grid grid-cols-4 md:grid-cols-8 lg:grid-cols-12 gap-8 items-center">
           {/* Kiri 7: faktor + sumber sebagai baris bergaris rambut */}
           <div className="col-span-4 md:col-span-8 lg:col-span-7 flex flex-col gap-5 min-w-0 order-2 lg:order-1">
-            <h2 id="sec-landasan" className="text-page-title text-ink">
-              Bukan tebakan.{" "}
-              <span className="font-normal text-ink-2">
-                Dibangun dari riset tidur.
-              </span>
-            </h2>
+            <ScrollWordReveal
+              id="sec-landasan"
+              primary="Bukan tebakan."
+              secondary="Dibangun dari riset tidur."
+            />
 
             <ul className="flex flex-col divide-y divide-border border-y border-border">
               {FACTOR_ORDER.map((id) => {

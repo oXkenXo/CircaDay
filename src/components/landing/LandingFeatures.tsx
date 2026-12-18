@@ -5,6 +5,7 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { EnergySplash } from "@/components/ui/EnergySplash";
+import { ScrollWordReveal } from "@/components/motion/ScrollWordReveal";
 import { Stage } from "@/components/ui/Stage";
 import { fallbackSchedule } from "@/lib/ai/fallback/schedule";
 import { DEFAULT_RECOVERY_PROTOCOLS } from "@/lib/cms/fallback";
@@ -305,10 +306,11 @@ export function LandingFeatures() {
 
           {/* Kanan 5 kolom: judul + penjelasan + tautan tiap fitur */}
           <div className="col-span-4 md:col-span-8 lg:col-span-5 flex flex-col gap-5 order-1 lg:order-2">
-            <h2 id="sec-dapat" className="text-page-title text-ink">
-              Lalu apa yang{" "}
-              <span className="font-normal text-ink-2">kamu dapat</span>
-            </h2>
+            <ScrollWordReveal
+              id="sec-dapat"
+              primary="Lalu apa yang"
+              secondary="kamu dapat"
+            />
             <p className="text-[16px] leading-[1.65] text-ink-2 max-w-[48ch]">
               Baterainya bukan hanya grafik. CircaDay mengubahnya menjadi
               keputusan kecil yang bisa kamu jalankan hari ini — ketiganya bisa

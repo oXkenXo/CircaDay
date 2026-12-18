@@ -60,3 +60,35 @@ export function useTabVisible(): boolean {
     getServerTabVisibleSnapshot,
   );
 }
+
+function subscribeCanHover(cb: () => void) {
+  if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+    return () => {};
+  }
+  const mq = window.matchMedia("(hover: hover) and (pointer: fine)");
+  mq.addEventListener("change", cb);
+  return () => mq.removeEventListener("change", cb);
+}
+
+function getCanHoverSnapshot(): boolean {
+  if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+    return false;
+  }
+  return window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+}
+
+function getServerCanHoverSnapshot(): boolean {
+  return false;
+}
+
+/**
+ * Bernilai true hanya pada perangkat pointer halus (mouse/trackpad),
+ * sehingga animasi hover kartu tidak menempel/sticky di layar sentuh HP.
+ */
+export function useCanHover(): boolean {
+  return useSyncExternalStore(
+    subscribeCanHover,
+    getCanHoverSnapshot,
+    getServerCanHoverSnapshot,
+  );
+}

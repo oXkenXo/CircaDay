@@ -13,6 +13,7 @@ import { LandingTopBar } from "@/components/landing/LandingTopBar";
 import { LandingTrust } from "@/components/landing/LandingTrust";
 import { OneDayScroll } from "@/components/landing/OneDayScroll";
 import { SensorFlowStage } from "@/components/landing/SensorFlowStage";
+import { ScrollWordReveal } from "@/components/motion/ScrollWordReveal";
 import { PageTransition } from "@/components/shell/PageTransition";
 import { Stage } from "@/components/ui/Stage";
 
@@ -67,10 +68,11 @@ export default function LandingPage() {
             <div className="mx-auto w-full max-w-[1200px] px-4 md:px-6 lg:px-8 flex flex-col gap-7">
               <div className="grid grid-cols-4 md:grid-cols-8 lg:grid-cols-12 gap-6 items-end">
                 <div className="col-span-4 md:col-span-8 lg:col-span-8 flex flex-col gap-2.5">
-                  <h2 id="sec-24sel" className="text-page-title text-ink">
-                    Satu hari,{" "}
-                    <span className="font-normal text-ink-2">24 sel</span>
-                  </h2>
+                  <ScrollWordReveal
+                    id="sec-24sel"
+                    primary="Satu hari,"
+                    secondary="24 sel"
+                  />
                   <p className="text-[16px] leading-[1.65] text-ink-2 max-w-[64ch]">
                     Satu batang baterai merangkum seluruh harimu dari jam bangun
                     sampai tidur lagi tanpa grafik yang rumit. Semua sel dihitung
@@ -93,12 +95,11 @@ export default function LandingPage() {
             <div className="mx-auto w-full max-w-[1200px] px-4 md:px-6 lg:px-8">
               <div className="grid grid-cols-4 md:grid-cols-8 lg:grid-cols-12 gap-8 items-start">
                 <div className="col-span-4 md:col-span-8 lg:col-span-4 lg:sticky lg:top-24 flex flex-col gap-3">
-                  <h2 id="sec-faktor" className="text-page-title text-ink">
-                    Yang menguras{" "}
-                    <span className="font-normal text-ink-2">
-                      dan mengisi energimu
-                    </span>
-                  </h2>
+                  <ScrollWordReveal
+                    id="sec-faktor"
+                    primary="Yang menguras"
+                    secondary="dan mengisi energimu"
+                  />
                   <p className="text-[16px] leading-[1.65] text-ink-2 max-w-[40ch]">
                     Arahkan kursor atau pilih satu kebiasaan di neraca untuk
                     melihat seberapa besar dampaknya terhadap baterai 24 jam
@@ -141,12 +142,11 @@ export default function LandingPage() {
                 </div>
 
                 <div className="col-span-4 md:col-span-8 lg:col-span-5 flex flex-col gap-4 order-1 lg:order-2">
-                  <h2 id="sec-sensor" className="text-page-title text-ink">
-                    Scan wajah 10 detik,{" "}
-                    <span className="font-normal text-ink-2">
-                      cek bising 5 detik
-                    </span>
-                  </h2>
+                  <ScrollWordReveal
+                    id="sec-sensor"
+                    primary="Scan wajah 10 detik,"
+                    secondary="cek bising 5 detik"
+                  />
 
                   <p className="text-[16px] leading-[1.65] text-ink-2 max-w-[52ch]">
                     Malas menebak sendiri seberapa lelah kamu hari ini? Scan
@@ -220,12 +220,11 @@ export default function LandingPage() {
             <div className="mx-auto w-full max-w-[1200px] px-4 md:px-6 lg:px-8">
               <div className="grid grid-cols-4 md:grid-cols-8 lg:grid-cols-12 gap-8 items-center">
                 <div className="col-span-4 md:col-span-8 lg:col-span-5 flex flex-col gap-4">
-                  <h2 id="sec-tokoh" className="text-page-title text-ink">
-                    Kenalan{" "}
-                    <span className="font-normal text-ink-2">
-                      dengan tokohmu
-                    </span>
-                  </h2>
+                  <ScrollWordReveal
+                    id="sec-tokoh"
+                    primary="Kenalan"
+                    secondary="dengan tokohmu"
+                  />
                   <p className="text-[16px] leading-[1.65] text-ink-2 max-w-[48ch]">
                     Tokoh baterai ini ikut bereaksi terhadap kondisi energimu
                     sepanjang hari: stabil saat segar, kaget ketika energi turun
@@ -262,12 +261,11 @@ export default function LandingPage() {
             <div className="mx-auto w-full max-w-[1200px] px-4 md:px-6 lg:px-8 flex flex-col gap-16 lg:gap-24">
               <div className="grid grid-cols-4 md:grid-cols-8 lg:grid-cols-12 gap-8 items-start">
                 <div className="col-span-4 md:col-span-8 lg:col-span-4 lg:sticky lg:top-24 flex flex-col gap-3">
-                  <h2 id="sec-faq" className="text-page-title text-ink">
-                    Pertanyaan{" "}
-                    <span className="font-normal text-ink-2">
-                      yang sering muncul
-                    </span>
-                  </h2>
+                  <ScrollWordReveal
+                    id="sec-faq"
+                    primary="Pertanyaan"
+                    secondary="yang sering muncul"
+                  />
                   <p className="text-[16px] leading-[1.65] text-ink-2 max-w-[38ch]">
                     Jawaban singkat tentang cara kerja mesin energi, privasi
                     sensor, dan batas penggunaan aplikasi.
@@ -287,12 +285,12 @@ export default function LandingPage() {
               >
                 <div className="grid grid-cols-4 md:grid-cols-8 lg:grid-cols-12 gap-6 items-center">
                   <div className="col-span-4 md:col-span-8 lg:col-span-8 flex flex-col gap-3">
-                    <h2 className="text-page-title text-on-stage">
-                      Mulai dari hari ini,{" "}
-                      <span className="font-normal text-on-stage-2">
-                        tanpa akun
-                      </span>
-                    </h2>
+                    <ScrollWordReveal
+                      primary="Mulai dari hari ini,"
+                      secondary="tanpa akun"
+                      className="text-page-title text-on-stage"
+                      secondaryClassName="font-normal text-on-stage-2"
+                    />
                     <p className="text-[16px] leading-[1.65] text-on-stage-2 max-w-[54ch]">
                       Isi jam tidur dan kopimu dalam kurang dari semenit, lihat
                       kapan baterai energimu turun, lalu pilih satu kebiasaan

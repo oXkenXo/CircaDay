@@ -1,3 +1,6 @@
+"use client";
+
+import { motion, useReducedMotion } from "motion/react";
 import type { ReactNode } from "react";
 import { BitField } from "@/components/ambient/BitField";
 import type {
@@ -5,6 +8,7 @@ import type {
   AmbientZone,
   BitFieldVariant,
 } from "@/lib/ambient";
+import { EASE_OUT, SPRING_SNAP, useCanHover } from "@/lib/motion";
 
 interface PanelProps {
   id?: string;
@@ -21,6 +25,10 @@ interface PanelProps {
   ambientData?: AmbientColumnInput;
   /** Seed stabil per kartu (default dari `id` atau `title`). */
   ambientSeed?: string | number;
+  /** Aktifkan animasi masuk saat di-scroll (Motion whileInView). Default true. */
+  animate?: boolean;
+  /** Aktifkan efek hover halus di perangkat pointer halus (mouse/trackpad). Default true. */
+  hoverable?: boolean;
   className?: string;
   children: ReactNode;
 }
@@ -28,7 +36,7 @@ interface PanelProps {
 /**
  * Panel satu tingkat (DESIGN.md v2 revisi 14 Des & 4.10):
  * latar `surface`, garis 1px `border`, radius tegas 4px, tanpa motif dekoratif,
- * dengan Lapisan Bit ambient opsional (bawaan nonaktif).
+ * dengan animasi masuk + hover GPU Motion (aman di 60Hz, 120Hz, dan tanpa sticky-hover di HP).
  */
 export function Panel({
   id,
@@ -40,17 +48,35 @@ export function Panel({
   ambientZone = "segar",
   ambientData,
   ambientSeed,
+  animate = true,
+  hoverable = true,
   className = "",
   children,
 }: PanelProps) {
+  const reduced = useReducedMotion();
+  const canHover = useCanHover();
   const headingId = titleId ?? (id ? `${id}-heading` : undefined);
   const resolvedSeed = ambientSeed ?? id ?? title ?? "panel";
 
+  const shouldEnter = animate && !reduced;
+  const shouldHover = hoverable && !reduced && canHover;
+
+  const motionProps = {
+    initial: shouldEnter ? { opacity: 0, y: 16 } : (false as const),
+    whileInView: shouldEnter ? { opacity: 1, y: 0 } : undefined,
+    viewport: shouldEnter ? { once: true, amount: 0.08 } : undefined,
+    whileHover: shouldHover ? { y: -2 } : undefined,
+    transition: shouldEnter
+      ? { duration: 0.42, ease: EASE_OUT, y: SPRING_SNAP }
+      : SPRING_SNAP,
+  };
+
   if (chamfered) {
     return (
-      <section
+      <motion.section
         id={id}
         aria-labelledby={title ? headingId : undefined}
+        {...motionProps}
         className={`relative p-4 sm:p-6 ${className}`.trim()}
       >
         <span
@@ -77,15 +103,18 @@ export function Panel({
           ) : null}
           {children}
         </div>
-      </section>
+      </motion.section>
     );
   }
 
   return (
-    <section
+    <motion.section
       id={id}
       aria-labelledby={title ? headingId : undefined}
-      className={`relative bg-surface border border-border rounded-[4px] shadow-[var(--shadow-panel)] p-4 sm:p-6 ${className}`.trim()}
+      {...motionProps}
+      className={`relative bg-surface border border-border rounded-[4px] shadow-[var(--shadow-panel)] p-4 sm:p-6 transition-colors duration-200 ${
+        hoverable ? "[@media(hover:hover)_and_(pointer:fine)]:hover:border-ink-2/50" : ""
+      } ${className}`.trim()}
     >
       {ambient ? (
         <BitField
@@ -106,6 +135,6 @@ export function Panel({
         ) : null}
         {children}
       </div>
-    </section>
+    </motion.section>
   );
 }

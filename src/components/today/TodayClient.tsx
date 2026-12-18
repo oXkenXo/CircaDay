@@ -35,6 +35,7 @@ import { Panel } from "@/components/ui/Panel";
 import { RollingNumber } from "@/components/ui/RollingNumber";
 import { SafeViewTransition } from "@/components/ui/SafeViewTransition";
 import { Stage } from "@/components/ui/Stage";
+import { ScrollWordReveal } from "@/components/motion/ScrollWordReveal";
 import { findActivityEntry } from "@/lib/activityBoost";
 import {
   sumFactorTotals,
@@ -1285,10 +1286,11 @@ export function TodayClient() {
   // Konten ZONA KONDISIMU: setiap judul menjadi satu kartu Panel terpisah
   const kondisimuZoneContent = (
     <div id="kondisimu" className="flex flex-col gap-4">
-      <h2 className="text-section-title !text-[20px] text-ink px-0.5">
-        Kondisimu{" "}
-        <span className="font-normal text-ink-2">yang mengubah baterai</span>
-      </h2>
+      <ScrollWordReveal
+        primary="Kondisimu"
+        secondary="yang mengubah baterai"
+        className="text-section-title !text-[20px] text-ink px-0.5"
+      />
 
       <Panel
         ambient="progress"
@@ -1423,10 +1425,11 @@ export function TodayClient() {
   // Konten ZONA LAKUKAN INI: setiap judul menjadi satu kartu Panel terpisah
   const lakukanIniZoneContent = (
     <div id="lakukan-ini" className="flex flex-col gap-4">
-      <h2 className="text-section-title !text-[20px] text-ink px-0.5">
-        Lakukan ini{" "}
-        <span className="font-normal text-ink-2">saran dari bateraimu</span>
-      </h2>
+      <ScrollWordReveal
+        primary="Lakukan ini"
+        secondary="saran dari bateraimu"
+        className="text-section-title !text-[20px] text-ink px-0.5"
+      />
 
       <AnimatePresence mode="wait" initial={false}>
         {isFirstVisitEmpty ? (
@@ -2192,7 +2195,7 @@ export function TodayClient() {
           aria-label="Kondisimu dan langkah yang bisa dilakukan"
           className="hidden md:grid md:grid-cols-12 gap-6 lg:gap-8 items-start"
         >
-          <div className="md:col-span-6 lg:col-span-5 md:sticky md:top-[140px]">
+          <div className="md:col-span-6 lg:col-span-5">
             {kondisimuZoneContent}
           </div>
           <div className="md:col-span-6 lg:col-span-7">

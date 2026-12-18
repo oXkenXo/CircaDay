@@ -58,7 +58,10 @@ export function Sheet({
             </Dialog.Close>
           </div>
 
-          <div className="overflow-y-auto overscroll-contain px-4 py-4 sm:px-6 sm:py-5">
+          <div
+            data-lenis-prevent=""
+            className="overflow-y-auto overscroll-contain px-4 py-4 sm:px-6 sm:py-5"
+          >
             {children}
           </div>
         </Dialog.Content>
