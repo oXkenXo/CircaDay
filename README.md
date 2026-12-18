@@ -10,7 +10,7 @@ Aplikasi web multimodal untuk memetakan baterai energi harian 0–100% per jam, 
 
 - **Kompetisi**: Techcomfest 2027 · Web Application · *Smart Lifestyle & Digital Wellbeing* (SDG 3)
 - **Demo Produksi**: [https://circaday-sand.vercel.app](https://circaday-sand.vercel.app)
-- **Video Demo**: [Tonton Video Demo CircaDay (Google Drive)](https://drive.google.com/file/d/1tKs-czLHjeeBMMIHdvFAaslBFWtcDyLB/view?usp=sharing)
+- **Video Demo**: [Tonton Video Demo CircaDay (Google Drive)](https://drive.google.com/file/d/12zBO1j018McWMuIttrjdojiwU_M9CDR4/view?usp=sharing)
 - **Dokumen PRD v2.1**: [docs/PRD.md](docs/PRD.md)
 
 > **Bukan alat medis.** CircaDay adalah alat bantu refleksi diri dan pengelolaan ritme harian. Kurva energi berasal dari model heuristik berbasis literatur dengan konstanta yang dapat dikalibrasi; pembacaan kamera dan mikrofon menjadi sinyal untuk refleksi, bukan diagnosis klinis.
