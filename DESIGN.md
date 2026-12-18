@@ -231,16 +231,14 @@ yang sama: baterai dan alat ukur. Maks **3 tanda khas per halaman**; tiap tanda 
 | **Blok offset** | Persegi `band` tanpa radius, ukuran sama dengan panggung, digeser 12px ke kanan-bawah di belakangnya | Maks **satu per halaman**, di belakang bintang halaman (≥1024px) | Ini bentuk, bukan bayangan (4.4 tetap berlaku). Malam: `band` malam. |
 | **Tepi berundak** | Tepi atas bagian berlatar `band`/`stage` lebar penuh dibuat 3 anak tangga setinggi 8px, lebar anak tangga = 1 kolom grid | Maks satu per halaman, pada pergantian latar | `clip-path` atau SVG polos satu warna. Tidak di halaman kerja padat (`/admin`). |
 
-**Dilarang:** motif vektor di dalam/di sudut kartu, panel, atau panggung (busur dial, gelombang, grid-corner; aksen ruang sepi
-hanya di luar wadah, lihat 4.9), ornamen di tengah garis pemisah, blob generik/lingkaran dekoratif tanpa asal-usul,
-gradasi bentuk/pelangi, bentuk yang tidak berasal dari baterai/alat ukur (bentuk cair `percikan-energi` yang berasal dari air baterai Betra diatur ketat di 4.9).
+**Dilarang:** motif vektor dekoratif di dalam/di sudut kartu, panel, atau panggung (busur dial, gelombang, grid-corner; aksen ruang sepi hanya di luar wadah, lihat 4.9), ornamen di tengah garis pemisah non-LED, blob generik/lingkaran dekoratif tanpa asal-usul, gradasi bentuk/pelangi, bentuk yang tidak berasal dari baterai/alat ukur. Pengecualian resmi: bentuk cair `percikan-energi` yang berasal dari air baterai Betra (diatur ketat di 4.9) dan **Lapisan Bit** turunan matriks LED baterai 24 sel (diatur ketat di 4.10).
 
 ### 4.8 Pemisah antar bagian
 `SectionDivider` (`ticks`, `wave`, `notch`) **tidak dipakai lagi**. Pemisah memakai salah satu, berurutan menurut prioritas:
 1. **Pergantian latar lebar penuh**: `bg` ↔ `band`, dan pada landing satu bagian `stage` gelap lebar penuh.
    Ini pemisah utama dan paling kuat. Boleh memakai tepi berundak (4.7) maks sekali.
 2. **Ruang**: jarak antar bagian 96px desktop / 64px mobile (4.6) tanpa garis, bila dua bagian berlatar sama.
-3. **Garis rambut polos**: 1px `border` selebar wadah 1200px, tanpa ornamen, tanpa label. Hanya bila 1 dan 2 tidak cukup.
+3. **Garis rambut polos atau `BitDivider` (4.10)**: garis rambut 1px `border` selebar wadah 1200px, atau **`BitDivider`** (24 sel mini LED 6×10px, maks 3 per halaman) yang boleh dipadukan dengan pergantian latar untuk memberi ritme perangkat hidup.
 
 ### 4.9 Vektor kreatif (aksen di ruang sepi, revisi 14 Des)
 Garis vektor buatan sendiri **boleh** dipakai untuk menghidupkan area yang terasa sepi, dengan syarat ketat.
@@ -248,8 +246,8 @@ Tujuannya memberi rasa "dibuat dengan tangan", bukan menghias setiap sudut.
 
 **Di mana boleh:** hanya di **ruang kosong di luar wadah**: margin samping judul bagian, celah di sebelah blok teks
 pendek, latar hero di luar panggung, bagian berlatar `band`/`stage` lebar penuh, keadaan kosong, 404.
-**Di mana dilarang:** di dalam atau di sudut kartu, Panel, Panggung, sheet, toast; di belakang teks atau data
-(tidak boleh menurunkan kontras); di halaman kerja padat; sebagai pembatas bagian.
+**Di mana dilarang:** di dalam atau di sudut kartu, Panel, Panggung, sheet, toast (khusus **Lapisan Bit** turunan matriks LED di dalam Panel/Panggung diatur terpisah di 4.10; motif dekoratif lain tetap dilarang); di belakang teks atau data
+(tidak boleh menurunkan kontras); di halaman kerja padat; sebagai pembatas bagian non-LED.
 
 **Kosakata (semua dari dunia CircaDay, garis 1–1,5px, token saja):**
 | Varian | Bentuk | Cocok untuk |
@@ -306,6 +304,23 @@ tersembunyi, dan saat reduced motion (tampil statis). Tanpa parallax scroll.
 **Teknis:** satu komponen `AccentVector variant=...`, SVG inline `aria-hidden`, `pointer-events-none`, posisi
 absolut di dalam bagian ber-`overflow-hidden` (tidak boleh membuat scroll horizontal). Di < 768px disembunyikan bila
 menabrak konten.
+
+### 4.10 Lapisan Bit (ambient turunan matriks LED baterai, revisi 18 Des)
+Satu bahasa visual ambient yang diturunkan langsung dari matriks bit LED baterai 24 sel agar seluruh aplikasi terasa seperti satu perangkat hidup, bukan kartu datar yang terpisah-pisah. Sebagian lapisan **membawa data nyata** dari mesin energi.
+
+**Sumber tunggal:** `src/components/ambient/` (`BitField`, `BitDivider`, `ScanSweep`, `BitConstellation`) dan utilitas murni `src/lib/ambient.ts`. Warna hanya dari token zona (`--cell-segar`, `--cell-cukup`, `--cell-lelah`, `--cell-habis`) yang diambil dari satu sumber energi SEKARANG (`useLiveAmbientZone`), serta `--ink-3` untuk bit redup. Tanpa hex dan tanpa dependensi tambahan.
+
+| Komponen | Peran & wujud | Aturan opasitas & gerak | Tempat boleh |
+|---|---|---|---|
+| **`BitField`** | Latar kartu bernapas di `Panel` (opt-in lewat prop `ambient`, bawaan mati). Dasar: grid titik 2px CSS `radial-gradient` (jarak 12px desktop / 14px mobile) yang di-mask agar memudar di belakang area teks. 4 varian: `idle` (5–8 bit deterministik menyala-padam 3–6 detik), `decay` (12 kolom kurva sisa kafein dari `caffeineAt`), `ticks` (kolom jam pengingat aktif & jadwal tugas, tugas berat lebih terang), `progress` (satu baris bit tepi bawah bangun→sekarang dengan ujung berkedip). | Titik dasar `--bit-grid-opacity` **0,055** (Siang) / **0,075** (Malam); bit menyala puncak `--bit-glow-opacity` **0,28–0,36**. Sentuhan kursor desktop (`pointer: fine` saja, radius ±80px via rAF-throttled `--mx/--my`). GPU `opacity`/`transform` saja. | Kartu di `/hari-ini`, `/recovery`, `/history`, `/settings`. |
+| **`BitDivider`** | Pemisah antar bagian: 24 sel mini `6×10px`, radius `1px`, celah `3px`, diapit garis rambut selebar wadah 1200px. | Saat masuk viewport: menyala kiri→kanan sekali (stagger 25ms, ±600ms) memakai warna zona sekarang, lalu turun ke kecerahan 40% dan diam (tidak berulang saat scroll naik-turun). Maks **3** per halaman. | Landing `/`, `/history`, `/settings`. |
+| **`ScanSweep`** | Satu garis cahaya horizontal 1px + pendar tipis di dalam lapisan latar Panggung gelap (`Stage`). | Menyapu atas→bawah 1,2 detik setiap ±9 detik (jitter ±2 detik), puncak opasitas **0,12**, di-mask agar tidak melintasi angka utama. | Hanya di `Stage` gelap. |
+| **`BitConstellation`** | 20–30 bit jarang membentuk kurva sirkadian 24 jam samar, berkelip pelan acak. | Mengambang di atas `EnergySplash` sebagai partikel energi; total aksen ruang-kosong tetap ≤ 2 per halaman. | Hero landing (luar panggung), `/history` kosong, `404`. |
+
+**Aturan keras:**
+- **Dilarang** di `/admin`, sheet/modal, toast, popover, dan input form.
+- **Kinerja:** titik dasar memakai CSS `radial-gradient` (bukan ribuan elemen DOM); varian `idle` maks 8 elemen absolut per kartu; tanpa `canvas` rAF per kartu; semua animasi berhenti di luar viewport (`IntersectionObserver`), saat tab tersembunyi, dan saat `prefers-reduced-motion` (tampil diam).
+- **Aksesibilitas & kestabilan:** semua elemen `aria-hidden="true"` dan `pointer-events-none`, posisi absolut tidak menggeser layout (0 CLS), seed deterministik + render klien setelah mount untuk menghindari hydration mismatch.
 
 ---
 

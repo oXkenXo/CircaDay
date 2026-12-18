@@ -94,6 +94,11 @@ import { BetraTour } from "@/components/tour/BetraTour";
 import { useTourStore } from "@/lib/stores/tourStore";
 import { ReminderRow } from "@/components/today/ReminderRow";
 import { useLiveEnergy } from "@/lib/hooks/useLiveEnergy";
+import {
+  type AmbientColumnInput,
+  zoneToAmbientZone,
+} from "@/lib/ambient";
+import { useReminderStore } from "@/lib/stores/reminderStore";
 
 type MobileZone = "kondisimu" | "lakukan";
 
@@ -1120,6 +1125,125 @@ export function TodayClient() {
     [effectiveLog.recovery_entries],
   );
 
+  // Lapisan Bit (DESIGN 4.10): satu sumber zona energi SEKARANG + pemetaan data untuk 4 kartu
+  const ambientZone = zoneToAmbientZone(
+    live.zone,
+    zoneToAmbientZone(shownZoneAtBed, "segar"),
+  );
+  const reminderSettings = useReminderStore((s) => s.reminders);
+  const breakfastHour = useReminderStore((s) => s.breakfastHour);
+  const lunchHour = useReminderStore((s) => s.lunchHour);
+  const dinnerHour = useReminderStore((s) => s.dinnerHour);
+
+  const sentenceAmbientData = useMemo<AmbientColumnInput>(
+    () => ({
+      kind: "progress",
+      wakeHour: effectiveLog.wake_hour,
+      bedTime: effectiveLog.target_bedtime,
+      nowClock: liveClock ?? currentClock ?? effectiveLog.wake_hour,
+      columns: 24,
+    }),
+    [effectiveLog.wake_hour, effectiveLog.target_bedtime, liveClock, currentClock],
+  );
+
+  const caffeineAmbientData = useMemo<AmbientColumnInput>(
+    () => ({
+      kind: "decay",
+      entries: effectiveLog.caffeine_entries,
+      wakeHour: effectiveLog.wake_hour,
+      bedTime: effectiveLog.target_bedtime,
+      nowClock: liveClock ?? currentClock ?? effectiveLog.wake_hour,
+      halfLifeEff: baseResult.halfLifeEff,
+      columns: 12,
+    }),
+    [
+      effectiveLog.caffeine_entries,
+      effectiveLog.wake_hour,
+      effectiveLog.target_bedtime,
+      liveClock,
+      currentClock,
+      baseResult.halfLifeEff,
+    ],
+  );
+
+  const taskAmbientData = useMemo<AmbientColumnInput>(
+    () => ({
+      kind: "ticks",
+      wakeHour: effectiveLog.wake_hour,
+      bedTime: effectiveLog.target_bedtime,
+      columns: 24,
+      ticks: todayTasks
+        .filter((t) => !t.is_completed && !t.is_deferred && t.scheduled_hour !== null)
+        .map((t) => ({
+          clock: t.scheduled_hour as number,
+          weight: t.mental_load === "heavy" ? 1 : t.mental_load === "medium" ? 0.62 : 0.42,
+          heavy: t.mental_load === "heavy",
+        })),
+    }),
+    [effectiveLog.wake_hour, effectiveLog.target_bedtime, todayTasks],
+  );
+
+  const reminderAmbientData = useMemo<AmbientColumnInput>(() => {
+    const ticks: { clock: number; weight?: number; heavy?: boolean }[] = [];
+    if (reminderSettings.coffee && reminderTargets.caffeineCutoff !== null) {
+      ticks.push({ clock: reminderTargets.caffeineCutoff, weight: 0.85, heavy: true });
+    }
+    if (reminderSettings.critical && reminderTargets.criticalHour !== null) {
+      ticks.push({
+        clock: (reminderTargets.criticalHour - 0.5 + 24) % 24,
+        weight: 0.9,
+        heavy: true,
+      });
+    }
+    if (reminderSettings.screenOff) {
+      ticks.push({ clock: reminderTargets.screenOffTime, weight: 0.75 });
+    }
+    if (reminderSettings.breakfast) {
+      ticks.push({ clock: breakfastHour, weight: 0.65 });
+    }
+    if (reminderSettings.lunch) {
+      ticks.push({ clock: lunchHour, weight: 0.7 });
+    }
+    if (reminderSettings.dinner) {
+      ticks.push({ clock: dinnerHour, weight: 0.65 });
+    }
+    if (reminderSettings.taskStart) {
+      for (const t of todayTasks) {
+        if (!t.is_completed && !t.is_deferred && t.mental_load === "heavy" && t.scheduled_hour !== null) {
+          ticks.push({ clock: t.scheduled_hour, weight: 0.85, heavy: true });
+        }
+      }
+    }
+    if (reminderSettings.nap) {
+      const lowBefore4pm = baseResult.rows.find(
+        (r) =>
+          r.phase === "awake" &&
+          (r.zone === "Rendah" || r.zone === "Kritis") &&
+          r.clock < 16,
+      );
+      if (lowBefore4pm) {
+        ticks.push({ clock: Math.max(0, lowBefore4pm.clock - 0.5), weight: 0.75 });
+      }
+    }
+    return {
+      kind: "ticks",
+      wakeHour: effectiveLog.wake_hour,
+      bedTime: effectiveLog.target_bedtime,
+      columns: 24,
+      ticks,
+    };
+  }, [
+    reminderSettings,
+    reminderTargets,
+    breakfastHour,
+    lunchHour,
+    dinnerHour,
+    todayTasks,
+    baseResult.rows,
+    effectiveLog.wake_hour,
+    effectiveLog.target_bedtime,
+  ]);
+
   // Konten ZONA KONDISIMU: setiap judul menjadi satu kartu Panel terpisah
   const kondisimuZoneContent = (
     <div id="kondisimu" className="flex flex-col gap-4">
@@ -1128,7 +1252,13 @@ export function TodayClient() {
         <span className="font-normal text-ink-2">yang mengubah baterai</span>
       </h2>
 
-      <Panel className="!p-5">
+      <Panel
+        ambient="progress"
+        ambientZone={ambientZone}
+        ambientData={sentenceAmbientData}
+        ambientSeed="kalimat-hari-ini"
+        className="!p-5 !pb-7"
+      >
         <TodaySentencePanel
           log={effectiveLog}
           showDefaultHint={false}
@@ -1145,7 +1275,13 @@ export function TodayClient() {
         />
       </Panel>
 
-      <Panel className="!p-5">
+      <Panel
+        ambient="decay"
+        ambientZone={ambientZone}
+        ambientData={caffeineAmbientData}
+        ambientSeed="kopi-hari-ini"
+        className="!p-5"
+      >
         <CaffeineSection
           entries={effectiveLog.caffeine_entries}
           presets={cms.caffeinePresets}
@@ -1170,7 +1306,13 @@ export function TodayClient() {
       </Panel>
 
       {/* Cek kondisimu: 2 baris bergaris (Scan wajah & postur + Cek bising) */}
-      <Panel id="cek-kondisi" className="!p-5 flex flex-col gap-3">
+      <Panel
+        id="cek-kondisi"
+        ambient="idle"
+        ambientZone={ambientZone}
+        ambientSeed="cek-kondisi"
+        className="!p-5 flex flex-col gap-3"
+      >
         <h3 className="text-[16px] font-semibold tracking-[-0.01em] text-ink">
           Cek kondisimu
         </h3>
@@ -1280,7 +1422,12 @@ export function TodayClient() {
             }
             className="flex flex-col gap-4"
           >
-            <Panel className="!p-5">
+            <Panel
+              ambient="idle"
+              ambientZone={ambientZone}
+              ambientSeed="lakukan-sekarang"
+              className="!p-5"
+            >
               <ActNowCard
                 actions={actNowActions}
                 caffeineCutoffLabel={
@@ -1292,7 +1439,12 @@ export function TodayClient() {
               />
             </Panel>
 
-            <Panel className="!p-5">
+            <Panel
+              ambient="idle"
+              ambientZone={ambientZone}
+              ambientSeed="saran-untukmu"
+              className="!p-5"
+            >
               <InsightPanel
                 insight={savedInsight}
                 source={aiSource}
@@ -1306,7 +1458,13 @@ export function TodayClient() {
               />
             </Panel>
 
-            <Panel className="!p-5">
+            <Panel
+              ambient="ticks"
+              ambientZone={ambientZone}
+              ambientData={taskAmbientData}
+              ambientSeed="jadwal-tugas"
+              className="!p-5"
+            >
               <TaskListPanel
                 date={today}
                 tasks={todayTasks}
@@ -1335,7 +1493,13 @@ export function TodayClient() {
             </Panel>
 
             {/* FR-36: Pengingat (satu store dengan /settings) */}
-            <Panel className="!p-5">
+            <Panel
+              ambient="ticks"
+              ambientZone={ambientZone}
+              ambientData={reminderAmbientData}
+              ambientSeed="pengingat-hari-ini"
+              className="!p-5"
+            >
               <ReminderRow
                 targets={reminderTargets}
                 result={baseResult}

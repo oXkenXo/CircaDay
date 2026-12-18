@@ -11,6 +11,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
+import { BitDivider } from "@/components/ambient/BitDivider";
 import { AccountPanel } from "@/components/settings/AccountPanel";
 import { Button } from "@/components/ui/Button";
 import { Panel } from "@/components/ui/Panel";
@@ -29,6 +30,7 @@ import {
   simulate,
 } from "@/lib/engine/engine";
 import { formatHour, formatNumberId } from "@/lib/format";
+import { useLiveAmbientZone } from "@/lib/hooks/useLiveAmbientZone";
 import { useDayStore } from "@/lib/stores/dayStore";
 import {
   applyThemeToDocument,
@@ -75,6 +77,7 @@ export function SettingsClient() {
   const router = useRouter();
   const reduced = useReducedMotion();
   const profile = useProfileStore();
+  const ambientZone = useLiveAmbientZone("segar");
   const resetAllLogs = useDayStore((s) => s.resetAllLogs);
   const resetAllTasks = useTaskStore((s) => s.resetAllTasks);
   const user = useStatusStore((s) => s.user);
@@ -247,7 +250,12 @@ export function SettingsClient() {
 
           {/* 1. BINTANG: Kalimat profil interaktif (live di pratinjau kanan) */}
           <section id="profil-tubuh" aria-labelledby="h-profil" className="scroll-mt-24">
-            <Panel className="flex flex-col gap-5">
+            <Panel
+              ambient="idle"
+              ambientZone={ambientZone}
+              ambientSeed="settings-profile"
+              className="flex flex-col gap-5"
+            >
               <h2 id="h-profil" className="text-section-title text-ink">
                 Profil tubuh{" "}
                 <span className="font-normal text-ink-2">ketuk untuk ubah</span>
@@ -387,11 +395,17 @@ export function SettingsClient() {
             </Panel>
           </section>
 
-          <hr className="border-t border-border" />
+          <BitDivider zone={ambientZone} className="!px-0 my-1" />
 
           {/* 2. AI & Privasi + 3. Tampilan */}
           <div className="flex flex-col gap-6">
-            <Panel id="ai-privasi" className="scroll-mt-24">
+            <Panel
+              id="ai-privasi"
+              ambient="idle"
+              ambientZone={ambientZone}
+              ambientSeed="settings-ai-privacy"
+              className="scroll-mt-24"
+            >
               <div className="flex flex-col gap-4">
                 <h2 className="text-section-title text-ink">
                   AI dan <span className="font-normal text-ink-2">privasi</span>
@@ -439,7 +453,13 @@ export function SettingsClient() {
             </Panel>
 
             {/* 3. Tampilan / Tema malam (FR-35 + GPU Radial View Transition) */}
-            <Panel id="tampilan" className="scroll-mt-24">
+            <Panel
+              id="tampilan"
+              ambient="idle"
+              ambientZone={ambientZone}
+              ambientSeed="settings-theme"
+              className="scroll-mt-24"
+            >
               <div className="flex flex-col gap-4">
                 <h2 className="text-section-title text-ink">
                   Tampilan <span className="font-normal text-ink-2">tema</span>
@@ -478,7 +498,13 @@ export function SettingsClient() {
 
             {/* 4. Pengingat (FR-36, P1) — tiga sakelar, satu store dengan baris "Ingatkan aku" di /hari-ini */}
             {supportsNotification ? (
-              <Panel id="pengingat" className="scroll-mt-24">
+              <Panel
+                id="pengingat"
+                ambient="idle"
+                ambientZone={ambientZone}
+                ambientSeed="settings-reminders"
+                className="scroll-mt-24"
+              >
                 <div className="flex flex-col gap-4">
                   <h2 className="text-section-title text-ink">Pengingat</h2>
                   <p className="text-[14px] text-ink-2">
@@ -586,7 +612,7 @@ export function SettingsClient() {
               <AccountPanel />
             </div>
 
-            <hr className="border-t border-border" />
+            <BitDivider zone={ambientZone} className="!px-0 my-1" />
 
             {/* 6. Hapus data (FR-42) — terpisah di paling bawah */}
             <div className="mt-4 scroll-mt-24">

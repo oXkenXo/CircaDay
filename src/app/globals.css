@@ -16,6 +16,7 @@
   --border: #C3D3CB;
   --ink: #16231F;
   --ink-2: #3A5048;
+  --ink-3: #667B73;
   --on-ink: #FFFFFF;
   --accent: #D9363E;
   --accent-text: #9E1B24;
@@ -29,6 +30,8 @@
   --cell-habis: #D9363E;
   --cell-tidur: #DCE5F0;
   --splash-opacity: 0.12;
+  --bit-grid-opacity: 0.055;
+  --bit-glow-opacity: 0.3;
 
   /* Permukaan panggung gelap (DESIGN 2.2) */
   --stage: #15201C;
@@ -79,6 +82,7 @@
   --band: #182023;
   --ink: #E6EDEA;
   --ink-2: #A6B6B0;
+  --ink-3: #5E7073;
   --on-ink: #141A1C;
   --accent: #E03E46;
   --accent-text: #F27278;
@@ -91,6 +95,8 @@
   --cell-habis: #C93038;
   --cell-tidur: #1E2833;
   --splash-opacity: 0.15;
+  --bit-grid-opacity: 0.075;
+  --bit-glow-opacity: 0.36;
 
   --stage: #0D1311;
   --stage-well: #090E0C;
@@ -119,6 +125,7 @@
   --color-border: var(--border);
   --color-ink: var(--ink);
   --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
   --color-on-ink: var(--on-ink);
   --color-accent: var(--accent);
   --color-accent-text: var(--accent-text);
@@ -1091,13 +1098,6 @@ html:not([data-vt-theme="1"])::view-transition-new(header) {
   animation: 220ms var(--ease-out) 40ms both cd-vt-fade;
 }
 
-/* Indikator tab aktif hanya pada desktop >=768px (mobile memakai navigasi polos tanpa ViewTransition, P0-3) */
-@media (min-width: 768px) and (pointer: fine) {
-  html:not([data-vt-theme="1"]) .vt-nav-desktop {
-    view-transition-name: nav-aktif;
-  }
-}
-
 /* P0-3: Matikan seluruh animasi ViewTransition antar halaman pada mobile < 768px, pointer: coarse, atau reduced motion */
 @media (max-width: 767.98px), (pointer: coarse), (prefers-reduced-motion: reduce) {
   html:not([data-vt-theme="1"])::view-transition-group(*),
@@ -1106,18 +1106,6 @@ html:not([data-vt-theme="1"])::view-transition-new(header) {
     animation: none !important;
     animation-duration: 0ms !important;
   }
-}
-
-html:not([data-vt-theme="1"])::view-transition-group(nav-aktif) {
-  animation-duration: 280ms;
-  animation-timing-function: var(--ease-out);
-  z-index: 105;
-}
-
-html:not([data-vt-theme="1"])::view-transition-old(nav-aktif),
-html:not([data-vt-theme="1"])::view-transition-new(nav-aktif) {
-  animation: none;
-  height: 100%;
 }
 
 @keyframes cd-vt-fade {
@@ -1298,4 +1286,173 @@ html:not([data-vt-theme="1"])::view-transition-new(nav-aktif) {
 [data-radix-popper-content-wrapper] > [data-side="top"] { --cd-pop-y: 6px; }
 @media (prefers-reduced-motion: reduce) {
   [data-radix-popper-content-wrapper] > [data-state] { animation: none !important; }
+}
+
+/* =====================================================================
+   Lapisan Bit — DESIGN.md §4.10 (ambient turunan matriks LED baterai)
+   100% GPU opacity/transform, berhenti saat [data-paused="true"] / reduced motion.
+   ===================================================================== */
+
+.cd-ambient-layer {
+  contain: layout style paint;
+}
+
+.cd-bit-grid {
+  background-image: radial-gradient(
+    circle,
+    var(--ink-3) 1px,
+    transparent 1.15px
+  );
+  background-size: 14px 14px;
+  opacity: var(--bit-grid-opacity);
+  mask-image: radial-gradient(
+    ellipse 76% 68% at 28% 42%,
+    rgba(0, 0, 0, 0.12) 0%,
+    rgba(0, 0, 0, 0.52) 56%,
+    rgba(0, 0, 0, 1) 100%
+  );
+  -webkit-mask-image: radial-gradient(
+    ellipse 76% 68% at 28% 42%,
+    rgba(0, 0, 0, 0.12) 0%,
+    rgba(0, 0, 0, 0.52) 56%,
+    rgba(0, 0, 0, 1) 100%
+  );
+}
+
+@media (min-width: 768px) {
+  .cd-bit-grid {
+    background-size: 12px 12px;
+  }
+}
+
+.cd-bit-cursor {
+  display: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .cd-bit-cursor {
+    display: block;
+    background-image: radial-gradient(
+      circle,
+      var(--bit-zone-color, var(--cell-segar)) 1.2px,
+      transparent 1.35px
+    );
+    background-size: 12px 12px;
+    opacity: 0;
+    transition: opacity 220ms var(--ease-out);
+    mask-image: radial-gradient(
+      82px circle at var(--mx, -200px) var(--my, -200px),
+      rgba(0, 0, 0, 1) 0%,
+      rgba(0, 0, 0, 0.35) 55%,
+      transparent 100%
+    );
+    -webkit-mask-image: radial-gradient(
+      82px circle at var(--mx, -200px) var(--my, -200px),
+      rgba(0, 0, 0, 1) 0%,
+      rgba(0, 0, 0, 0.35) 55%,
+      transparent 100%
+    );
+  }
+
+  [data-cursor-active="true"] > .cd-bit-cursor {
+    opacity: var(--bit-glow-opacity);
+  }
+}
+
+@keyframes cd-bit-breathe {
+  0%,
+  100% {
+    opacity: 0.06;
+    transform: scale(0.9);
+  }
+  45%,
+  55% {
+    opacity: var(--bit-peak, var(--bit-glow-opacity));
+    transform: scale(1);
+  }
+}
+
+.cd-bit-pulse {
+  animation: cd-bit-breathe var(--bit-dur, 4.4s) var(--ease-in-out)
+    var(--bit-delay, 0s) infinite;
+}
+
+@keyframes cd-bit-divider-wave {
+  0% {
+    opacity: 0.16;
+  }
+  38% {
+    opacity: 0.92;
+  }
+  100% {
+    opacity: 0.4;
+  }
+}
+
+.cd-bit-divider-lit {
+  animation: cd-bit-divider-wave 480ms var(--ease-out) var(--cell-delay, 0ms)
+    both;
+}
+
+/* ScanSweep: kilau pindai tipis 1px di Panggung gelap (puncak 0.12, 1.2s tiap ~9s) */
+.cd-scan-sweep-mask {
+  mask-image: radial-gradient(
+    ellipse 52% 40% at 22% 18%,
+    transparent 0%,
+    rgba(0, 0, 0, 0.12) 56%,
+    rgba(0, 0, 0, 1) 100%
+  );
+  -webkit-mask-image: radial-gradient(
+    ellipse 52% 40% at 22% 18%,
+    transparent 0%,
+    rgba(0, 0, 0, 0.12) 56%,
+    rgba(0, 0, 0, 1) 100%
+  );
+}
+
+@keyframes cd-scan-sweep-run {
+  0% {
+    transform: translate3d(0, -100%, 0);
+    opacity: 0;
+  }
+  1.5% {
+    opacity: 0.12;
+  }
+  12.5% {
+    opacity: 0.12;
+  }
+  14% {
+    transform: translate3d(0, 4%, 0);
+    opacity: 0;
+  }
+  100% {
+    transform: translate3d(0, 4%, 0);
+    opacity: 0;
+  }
+}
+
+.cd-scan-sweep-beam {
+  animation: cd-scan-sweep-run var(--sweep-cycle, 9s) linear
+    var(--sweep-delay, 1.8s) infinite;
+}
+
+[data-paused="true"] .cd-bit-pulse,
+[data-paused="true"].cd-bit-pulse,
+[data-paused="true"] .cd-scan-sweep-beam,
+[data-paused="true"] .cd-bit-divider-lit {
+  animation-play-state: paused !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cd-bit-pulse,
+  .cd-scan-sweep-beam,
+  .cd-bit-divider-lit {
+    animation: none !important;
+  }
+  .cd-scan-sweep-beam {
+    opacity: 0 !important;
+  }
+  .cd-bit-cursor {
+    display: none !important;
+  }
 }

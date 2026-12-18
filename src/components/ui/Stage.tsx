@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { ScanSweep } from "@/components/ambient/ScanSweep";
 
 interface StageProps {
   id?: string;
@@ -11,14 +12,16 @@ interface StageProps {
   offsetBlock?: boolean;
   /** Tanda khas 4.7: kutub baterai 8×48px di tengah sisi kanan (HANYA pada panggung TANPA Battery24, maks 1/halaman, >=1024px) */
   batteryTerminal?: boolean;
+  /** Kilau pindai tipis 1px tiap ~9 detik di Panggung gelap (DESIGN 4.10). Default aktif. */
+  scanSweep?: boolean;
   children: ReactNode;
 }
 
 /**
- * Lapisan L3 Panggung Instrumen (DESIGN.md v2 revisi 14 Des: 4.1, 4.2, 4.7, 11, 15):
+ * Lapisan L3 Panggung Instrumen (DESIGN.md v2 revisi 14 Des & 4.10):
  * - Radius tegas 4px + sudut kanan atas terpotong 16px (mobile 12px) via `.stage-chamfer-frame`
  * - Lapisan konten berada di luar `clip-path` agar tooltip, popover, & cincin fokus tidak pernah terpotong
- * - Tanpa motif vektor, tanpa bayangan.
+ * - ScanSweep 1px tipis berjalan di dalam lapisan latar (di belakang konten & dimask di atas angka utama).
  */
 export function Stage({
   id,
@@ -28,6 +31,7 @@ export function Stage({
   withGrid = false,
   offsetBlock = false,
   batteryTerminal = false,
+  scanSweep = true,
   children,
 }: StageProps) {
   return (
@@ -50,7 +54,11 @@ export function Stage({
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 stage-frame-wrap z-0"
       >
-        <span className="absolute inset-0 stage-chamfer-frame" />
+        <span className="absolute inset-0 stage-chamfer-frame overflow-hidden">
+          {scanSweep ? (
+            <ScanSweep seed={id ?? ariaLabel ?? "stage"} />
+          ) : null}
+        </span>
       </span>
 
       {/* Kutub baterai 8×48px di sisi kanan untuk panggung tanpa Battery24 (DESIGN 4.7, >=1024px) */}

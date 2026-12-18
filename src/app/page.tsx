@@ -1,6 +1,7 @@
 import { AudioLines, ScanFace } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { BitDivider } from "@/components/ambient/BitDivider";
 import { CharacterPlayground } from "@/components/battery/CharacterPlayground";
 import { AnnotatedBattery } from "@/components/landing/AnnotatedBattery";
 import { EnergyBalance } from "@/components/landing/EnergyBalance";
@@ -51,6 +52,11 @@ export default function LandingPage() {
         <main id="isi" className="flex-1 flex flex-col">
           {/* BAGIAN 1 (bg): Hero 5+7 + 1 baris alur anchor tanpa nomor */}
           <LandingHero />
+
+          {/* Pemisah Lapisan Bit 1/3 landing (DESIGN 4.8 & 4.10) */}
+          <div className="bg-bg py-2">
+            <BitDivider zone="segar" />
+          </div>
 
           {/* BAGIAN 2 (bg): Satu hari, 24 sel (12) */}
           <section
@@ -113,6 +119,11 @@ export default function LandingPage() {
 
           {/* BAGIAN 4 (bg): Scrollytelling "Satu hari, satu scroll" (pengganti perbandingan Gimana kalau) */}
           <OneDayScroll />
+
+          {/* Pemisah Lapisan Bit 2/3 landing */}
+          <div className="bg-bg py-2">
+            <BitDivider zone="cukup" />
+          </div>
 
           {/* BAGIAN 5 (band lebar penuh): Lalu apa yang kamu dapat — 3 fitur (7+5) */}
           <LandingFeatures />
@@ -194,6 +205,11 @@ export default function LandingPage() {
               </div>
             </div>
           </section>
+
+          {/* Pemisah Lapisan Bit 3/3 landing */}
+          <div className="bg-bg py-2">
+            <BitDivider zone="segar" />
+          </div>
 
           {/* BAGIAN 7 (band lebar penuh): Kenalan dengan tokohmu (5+7) — setelah sensor, sebelum FAQ */}
           <section

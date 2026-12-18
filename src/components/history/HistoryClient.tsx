@@ -10,6 +10,8 @@ import {
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { BitConstellation } from "@/components/ambient/BitConstellation";
+import { BitDivider } from "@/components/ambient/BitDivider";
 import { Battery24, MiniBattery } from "@/components/battery/Battery24";
 import { Character } from "@/components/battery/Character";
 import type { TrendPoint } from "@/components/history/TrendChart";
@@ -43,6 +45,7 @@ import {
   ZONE_LABEL,
 } from "@/lib/format";
 import { useActiveDayIsoWib } from "@/lib/hooks/useClientClock";
+import { useLiveAmbientZone } from "@/lib/hooks/useLiveAmbientZone";
 import { EASE_OUT } from "@/lib/motion";
 import type { DailyLogRecord } from "@/lib/schemas/dailyLog";
 import { useCmsStore } from "@/lib/stores/cmsStore";
@@ -137,6 +140,7 @@ export function HistoryClient() {
   );
 
   const today = useActiveDayIsoWib();
+  const ambientZone = useLiveAmbientZone("segar");
   const minDate = useMemo(
     () => shiftIsoDate(today, -(rangeDays - 1)),
     [today, rangeDays],
@@ -355,12 +359,19 @@ export function HistoryClient() {
     const emptyDays = ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"];
     return (
       <div className="relative overflow-hidden">
-        {/* Percikan energi (DESIGN 4.9): satu percikan zona lelah di ruang kosong belakang ilustrasi kosong */}
-        <EnergySplash
-          zone="lelah"
-          seed={37}
-          className="absolute top-28 -right-8 md:-top-4 md:right-6 lg:right-12 w-[50vw] max-w-[195px] md:max-w-none md:w-[300px] lg:w-[340px] z-0"
-        />
+        {/* Aksen ruang kosong (DESIGN 4.9 & 4.10): percikan energi + rasi bit mengambang di atasnya */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute top-28 -right-8 md:-top-4 md:right-6 lg:right-12 w-[50vw] max-w-[195px] md:max-w-none md:w-[300px] lg:w-[340px] z-0"
+        >
+          <EnergySplash zone="lelah" seed={37} className="w-full" />
+          <BitConstellation
+            zone="lelah"
+            seed={37}
+            count={24}
+            className="absolute inset-0 flex items-center"
+          />
+        </div>
         <div className="relative z-10 mx-auto w-full max-w-[1200px] px-4 md:px-6 lg:px-8 pt-6 lg:pt-10 pb-16 flex flex-col gap-8">
           <div className="flex flex-col gap-1">
             <h1 className="text-page-title text-ink">
@@ -785,6 +796,9 @@ export function HistoryClient() {
           </div>
         </Stage>
 
+        {/* Pemisah Lapisan Bit (1/1 di /history) */}
+        <BitDivider zone={ambientZone} className="!px-0" />
+
         {/* =================================================================
             BARIS 2 (8+4 sejajar impas): TREN ENERGI + RINGKASAN PERIODE
            ================================================================= */}
@@ -793,7 +807,13 @@ export function HistoryClient() {
           className="grid grid-cols-4 md:grid-cols-8 lg:grid-cols-12 gap-6 items-stretch"
         >
           <div className="col-span-4 md:col-span-8 lg:col-span-8 flex flex-col">
-            <Panel id="tren-energi" className="flex-1 flex flex-col">
+            <Panel
+              id="tren-energi"
+              ambient="idle"
+              ambientZone={ambientZone}
+              ambientSeed="history-trend"
+              className="flex-1 flex flex-col"
+            >
               <div className="flex flex-col gap-4 flex-1 justify-between">
                 <h2 className="text-section-title text-ink">
                   Tren energi{" "}
@@ -830,7 +850,13 @@ export function HistoryClient() {
           </div>
 
           <div className="col-span-4 md:col-span-8 lg:col-span-4 flex flex-col">
-            <Panel id="ringkasan-angka" className="flex-1 flex flex-col">
+            <Panel
+              id="ringkasan-angka"
+              ambient="idle"
+              ambientZone={ambientZone}
+              ambientSeed="history-summary"
+              className="flex-1 flex flex-col"
+            >
               <div className="flex flex-col gap-4 flex-1 justify-between">
                 <h2 className="text-section-title text-ink">
                   Ringkasan{" "}
@@ -906,7 +932,12 @@ export function HistoryClient() {
           >
             {/* Kiri 5 kolom (sticky di desktop): Pola minggu ini (FR-27) */}
             <div className="col-span-4 md:col-span-8 lg:col-span-5 lg:sticky lg:top-24">
-              <Panel id="pola-mingguan">
+              <Panel
+                id="pola-mingguan"
+                ambient="idle"
+                ambientZone={ambientZone}
+                ambientSeed="history-weekly-pattern"
+              >
                 <div className="flex flex-col gap-4">
                   <div className="flex items-baseline justify-between gap-3">
                     <h2 className="text-section-title text-ink">

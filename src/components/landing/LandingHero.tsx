@@ -4,6 +4,7 @@ import { MoveHorizontal } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
+import { BitConstellation } from "@/components/ambient/BitConstellation";
 import { SafeViewTransition } from "@/components/ui/SafeViewTransition";
 import { Battery24 } from "@/components/battery/Battery24";
 import { Character } from "@/components/battery/Character";
@@ -266,12 +267,19 @@ export function LandingHero() {
       aria-labelledby="landing-h1"
       className="relative overflow-hidden bg-bg pt-4 pb-6 sm:pt-6 sm:pb-8 lg:min-h-[calc(100svh-80px)] lg:flex lg:items-center lg:py-6"
     >
-      {/* Percikan energi 1/2 landing (DESIGN 4.9): di ruang kosong kanan atas di luar panggung, tidak di belakang teks */}
-      <EnergySplash
-        zone="segar"
-        seed={11}
-        className="absolute top-[290px] -right-10 md:-top-8 md:-right-6 lg:-top-10 lg:-right-8 xl:right-2 w-[50vw] max-w-[190px] md:max-w-none md:w-[300px] lg:w-[360px] z-0"
-      />
+      {/* Aksen ruang kosong 1/2 landing (DESIGN 4.9 & 4.10): percikan energi + rasi bit mengambang di atasnya */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute top-[290px] -right-10 md:-top-8 md:-right-6 lg:-top-10 lg:-right-8 xl:right-2 w-[50vw] max-w-[190px] md:max-w-none md:w-[300px] lg:w-[360px] z-0"
+      >
+        <EnergySplash zone="segar" seed={11} className="w-full" />
+        <BitConstellation
+          zone="segar"
+          seed={11}
+          count={26}
+          className="absolute inset-0 flex items-center"
+        />
+      </div>
       <div className="relative z-10 mx-auto w-full max-w-[1200px] px-4 md:px-6 lg:px-8 flex flex-col gap-5 lg:gap-6">
         {/* Satu grid: mobile satu kolom dengan urutan teks → panggung; desktop 5/7 */}
         <div className="grid grid-cols-4 md:grid-cols-8 lg:grid-cols-12 gap-5 lg:gap-8 items-center">

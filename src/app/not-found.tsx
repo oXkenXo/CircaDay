@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BitConstellation } from "@/components/ambient/BitConstellation";
 import { Character } from "@/components/battery/Character";
 import { EnergySplash } from "@/components/ui/EnergySplash";
 import { LandscapeBackdrop } from "@/components/ui/LandscapeBackdrop";
@@ -12,11 +13,15 @@ export default function NotFound() {
         {/* Percikan energi (DESIGN 4.9): satu percikan zona habis di belakang tokoh Malu, bebas dari teks */}
         <div className="relative inline-flex items-center justify-center px-16 sm:px-24 py-4">
           <div className="pointer-events-none absolute inset-0 flex items-center justify-center z-0">
-            <EnergySplash
-              zone="habis"
-              seed={41}
-              className="w-[54vw] max-w-[220px] md:w-[270px]"
-            />
+            <div className="relative w-[54vw] max-w-[220px] md:w-[270px]">
+              <EnergySplash zone="habis" seed={41} className="w-full" />
+              <BitConstellation
+                zone="habis"
+                seed={41}
+                count={24}
+                className="absolute inset-0 flex items-center"
+              />
+            </div>
           </div>
           <div className="relative z-10">
             <Character

@@ -5,6 +5,17 @@ Format: tanggal · keputusan · alasan · dampak.
 
 ---
 
+### 2026-12-18 · Lapisan Bit (`BitField`, `BitDivider`, `ScanSweep`, `BitConstellation`) sebagai bahasa ambient turunan LED
+- **Keputusan**:
+  1. Menambah modul tunggal `src/components/ambient/` (`BitField`, `BitDivider`, `ScanSweep`, `BitConstellation`), utilitas murni deterministik `src/lib/ambient.ts` (+ 7 unit test Vitest), dan hook satu sumber zona energi sekarang `src/lib/hooks/useLiveAmbientZone.ts`.
+  2. Merevisi larangan "motif di dalam kartu" pada `DESIGN.md` §4.7/§4.9 dengan menambahkan **§4.10 Lapisan Bit**: tekstur matriks bit LED turunan langsung baterai 24 sel diizinkan secara opt-in (`<Panel ambient=...>`), sedangkan motif vektor dekoratif lain tetap dilarang.
+  3. Sebagian kartu membawa data nyata: **Kalimat hari ini** (`progress` bangun→sekarang dengan ujung berkedip), **Kopi hari ini** (`decay` 12 kolom dari `caffeineAt` engine sekarang→tidur), **Jadwal tugas** & **Pengingat** (`ticks` pada jam aktif, tugas berat lebih terang). Panggung gelap mendapat `ScanSweep` 1px puncak opacity `0,12` tiap ±9 detik (di-mask dari angka utama). Pemisah halaman panjang memakai `BitDivider` (24 sel mini menyala sekali saat masuk viewport, maks 3/halaman). Ruang kosong hero landing, `/history` kosong, dan `404` memadukan `BitConstellation` mengambang di atas `EnergySplash`.
+  4. **Batasan keras**: dilarang di `/admin`, sheet/modal, toast, popover, dan input form; warna 100% token (`--cell-*`, `--ink-3`) tanpa hex; titik dasar memakai CSS `radial-gradient` + mask memudarkan area teks; bit `idle` maks 8 elemen absolut per kartu; efek kursor hanya `@media (hover: hover) and (pointer: fine)` via `rAF`; semua gerak berhenti di luar viewport (`IntersectionObserver`), tab tersembunyi, dan `prefers-reduced-motion`.
+- **Alasan**: Latar kartu dan pemisah sebelumnya terasa sepi (hanya beda warna datar); menurunkan tekstur langsung dari matriks LED baterai 24 sel — dan mengisi sebagian kartu dengan data mesin nyata — menyatukan seluruh aplikasi sebagai satu perangkat hidup tanpa jatuh ke dekorasi generik/slop.
+- **Dampak**: Performa tetap ringan (tanpa dependensi baru, tanpa `canvas` rAF per kartu, hanya CSS `opacity`/`transform` GPU, tanpa CLS maupun hydration mismatch). Diperbarui di `DESIGN.md` §4.7–§4.10, `globals.css`, `Panel.tsx`, `Stage.tsx`, `LandingHero.tsx`, `page.tsx`, `TodayClient.tsx`, `RecoveryClient.tsx`, `HistoryClient.tsx`, `SettingsClient.tsx`, dan `not-found.tsx`.
+
+---
+
 ### 2026-12-18 · Paket umpan balik pengguna pra-code freeze (P0-1 s.d. P2 + keputusan DITOLAK)
 - **Keputusan**:
   1. **P0-1 Pergantian hari aktif & interpolasi lewat tengah malam**: Memperbaiki `energyAtClock` (`src/lib/liveEnergy.ts`) memakai jam relatif terhadap jam bangun (`rel = (clock - wake + 24) % 24`) sehingga jam lewat tengah malam (`23.50 → 00.10 → 00.30 → 01.00`) menurun monoton dan tidak lagi melompat ke fase tidur pagi (~77% Segar). Menambah `activeDayIsoWib` (`src/lib/format.ts`) & `useActiveDayIsoWib` (`src/lib/hooks/useClientClock.ts`) agar hari aktif tidak berganti tepat `00.00` saat pengguna belum tidur — berganti setelah jam bangun log kemarin dilewati (atau paling cepat `04.00 WIB` bila belum ada log).

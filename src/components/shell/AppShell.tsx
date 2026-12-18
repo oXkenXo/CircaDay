@@ -8,7 +8,7 @@ import {
   UserRound,
   Wind,
 } from "lucide-react";
-import { motion, useReducedMotion } from "motion/react";
+import { useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -28,7 +28,6 @@ import { normalizeActivityRoute, trackActivity } from "@/lib/activityLog";
 import { generateDemoSeed } from "@/lib/demo/seed";
 import { activeDayIsoWib } from "@/lib/format";
 import { useDisablePageViewTransition } from "@/lib/hooks/useDisablePageViewTransition";
-import { SPRING_SNAP } from "@/lib/motion";
 import { useCmsStore } from "@/lib/stores/cmsStore";
 import { useDayStore } from "@/lib/stores/dayStore";
 import { useProfileStore } from "@/lib/stores/profileStore";
@@ -76,6 +75,79 @@ export function AppShell({ children }: { children: ReactNode }) {
   const isLandingPage = pathname === "/";
   const isAuthPage = pathname === "/auth";
   const isAdminPage = pathname.startsWith("/admin");
+  const activeNavIndex = NAV_ITEMS.findIndex((item) =>
+    pathname.startsWith(item.href),
+  );
+
+  const desktopNavRef = useRef<HTMLElement | null>(null);
+  const desktopTabRefs = useRef<(HTMLAnchorElement | null)[]>([]);
+  const desktopIndicatorRef = useRef<HTMLSpanElement | null>(null);
+  const desktopIndicatorReadyRef = useRef(false);
+
+  useEffect(() => {
+    const indicator = desktopIndicatorRef.current;
+    if (!indicator) {
+      desktopIndicatorReadyRef.current = false;
+      return;
+    }
+
+    const syncIndicator = (animate: boolean): boolean => {
+      const target =
+        activeNavIndex >= 0 ? desktopTabRefs.current[activeNavIndex] : null;
+      if (!target || target.offsetWidth === 0) {
+        indicator.style.opacity = "0";
+        return false;
+      }
+      indicator.style.transition =
+        !animate || reduced
+          ? "none"
+          : "transform 240ms var(--ease-out), width 240ms var(--ease-out), opacity 160ms var(--ease-out)";
+      indicator.style.transform = `translate3d(${target.offsetLeft}px, 0, 0)`;
+      indicator.style.width = `${target.offsetWidth}px`;
+      indicator.style.opacity = "1";
+      return true;
+    };
+
+    if (activeNavIndex < 0) {
+      indicator.style.opacity = "0";
+      desktopIndicatorReadyRef.current = false;
+      return;
+    }
+
+    const wasReady = desktopIndicatorReadyRef.current;
+    const positioned = syncIndicator(wasReady);
+    if (!wasReady && positioned) {
+      void indicator.offsetWidth;
+      desktopIndicatorReadyRef.current = true;
+    }
+
+    let cancelled = false;
+    if (typeof document !== "undefined" && document.fonts?.ready) {
+      void document.fonts.ready.then(() => {
+        if (!cancelled && syncIndicator(false)) {
+          desktopIndicatorReadyRef.current = true;
+        }
+      });
+    }
+
+    const navEl = desktopNavRef.current;
+    if (!navEl || typeof ResizeObserver === "undefined") {
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    const ro = new ResizeObserver(() => {
+      if (syncIndicator(false)) {
+        desktopIndicatorReadyRef.current = true;
+      }
+    });
+    ro.observe(navEl);
+    return () => {
+      cancelled = true;
+      ro.disconnect();
+    };
+  }, [activeNavIndex, reduced, isLandingPage, isAuthPage]);
 
   const lastTrackedPathRef = useRef<string | null>(null);
   useEffect(() => {
@@ -247,9 +319,6 @@ export function AppShell({ children }: { children: ReactNode }) {
   }
 
   const shownAccountName = user?.fullName || displayName;
-  const activeNavIndex = NAV_ITEMS.findIndex((item) =>
-    pathname.startsWith(item.href),
-  );
   const transitionTypesForNav = (targetIdx: number): string[] | undefined => {
     if (disablePageVt) return undefined;
     if (activeNavIndex < 0 || targetIdx === activeNavIndex) return undefined;
@@ -283,16 +352,20 @@ export function AppShell({ children }: { children: ReactNode }) {
             <span className="text-wordmark">CircaDay</span>
           </Link>
 
-          {/* Desktop >=768px: 4 tab utama dengan indikator meluncur */}
+          {/* Desktop >=768px: 4 tab utama dengan indikator meluncur lokal (tahan scroll reset & ViewTransition) */}
           <nav
+            ref={desktopNavRef}
             aria-label="Navigasi utama"
-            className="hidden md:flex items-center gap-6"
+            className="relative hidden md:flex items-center gap-6"
           >
             {NAV_ITEMS.map((item, idx) => {
               const active = pathname.startsWith(item.href);
               return (
                 <Link
                   key={item.href}
+                  ref={(el) => {
+                    desktopTabRefs.current[idx] = el;
+                  }}
                   href={item.href}
                   transitionTypes={transitionTypesForNav(idx)}
                   aria-current={active ? "page" : undefined}
@@ -304,17 +377,16 @@ export function AppShell({ children }: { children: ReactNode }) {
                   }`}
                 >
                   <span>{item.label}</span>
-                  {active ? (
-                    <motion.span
-                      layoutId="nav-desktop-indicator"
-                      transition={reduced ? { duration: 0.01 } : SPRING_SNAP}
-                      aria-hidden="true"
-                      className="vt-nav-desktop absolute inset-x-0 bottom-0 h-[2px] bg-ink"
-                    />
-                  ) : null}
                 </Link>
               );
             })}
+            <span
+              ref={desktopIndicatorRef}
+              aria-hidden="true"
+              data-nav-indicator="desktop"
+              style={{ opacity: 0 }}
+              className="pointer-events-none absolute bottom-0 left-0 h-[2px] bg-ink will-change-transform"
+            />
           </nav>
         </div>
 
@@ -539,7 +611,23 @@ export function AppShell({ children }: { children: ReactNode }) {
         aria-label="Navigasi halaman"
         className="md:hidden fixed inset-x-0 bottom-0 z-40 border-t border-border bg-bg pb-[env(safe-area-inset-bottom)]"
       >
-        <div className="grid grid-cols-4 h-16">
+        <div className="relative grid grid-cols-4 h-16">
+          <span
+            aria-hidden="true"
+            data-nav-indicator="mobile"
+            style={{
+              transform: `translate3d(${Math.max(0, activeNavIndex) * 100}%, 0, 0)`,
+            }}
+            className={`pointer-events-none absolute top-0 left-0 w-1/4 h-[2.5px] px-3 will-change-transform ${
+              activeNavIndex >= 0 ? "opacity-100" : "opacity-0"
+            } ${
+              reduced
+                ? ""
+                : "transition-[transform,opacity] duration-[240ms] ease-[var(--ease-out)]"
+            }`}
+          >
+            <span className="block w-full h-full rounded-b-full bg-ink" />
+          </span>
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const active = pathname.startsWith(item.href);
@@ -554,14 +642,6 @@ export function AppShell({ children }: { children: ReactNode }) {
                     : "text-ink-2 font-normal hover:text-ink"
                 }`}
               >
-                {active ? (
-                  <motion.span
-                    layoutId="nav-mobile-indicator"
-                    transition={reduced ? { duration: 0.01 } : SPRING_SNAP}
-                    aria-hidden="true"
-                    className="absolute top-0 inset-x-3 h-[2.5px] rounded-b-full bg-ink"
-                  />
-                ) : null}
                 <Icon
                   size={20}
                   strokeWidth={active ? 2 : 1.75}

@@ -1,0 +1,170 @@
+{
+  "phase": "after",
+  "shots": [
+    {
+      "file": "landing-1280-dark.png",
+      "scrollWidth": 1265,
+      "innerWidth": 1280,
+      "bitFields": 0,
+      "bitDividers": 3,
+      "scanSweeps": 9,
+      "constellations": 1
+    },
+    {
+      "file": "hari-ini-1280-dark.png",
+      "scrollWidth": 1265,
+      "innerWidth": 1280,
+      "bitFields": 11,
+      "bitDividers": 0,
+      "scanSweeps": 1,
+      "constellations": 0
+    },
+    {
+      "file": "recovery-1280-dark.png",
+      "scrollWidth": 1265,
+      "innerWidth": 1280,
+      "bitFields": 1,
+      "bitDividers": 0,
+      "scanSweeps": 1,
+      "constellations": 0
+    },
+    {
+      "file": "history-1280-dark.png",
+      "scrollWidth": 1265,
+      "innerWidth": 1280,
+      "bitFields": 3,
+      "bitDividers": 1,
+      "scanSweeps": 1,
+      "constellations": 0
+    },
+    {
+      "file": "landing-375-dark.png",
+      "scrollWidth": 375,
+      "innerWidth": 375,
+      "bitFields": 0,
+      "bitDividers": 3,
+      "scanSweeps": 9,
+      "constellations": 1
+    },
+    {
+      "file": "hari-ini-375-dark.png",
+      "scrollWidth": 375,
+      "innerWidth": 375,
+      "bitFields": 11,
+      "bitDividers": 0,
+      "scanSweeps": 1,
+      "constellations": 0
+    },
+    {
+      "file": "recovery-375-dark.png",
+      "scrollWidth": 375,
+      "innerWidth": 375,
+      "bitFields": 1,
+      "bitDividers": 0,
+      "scanSweeps": 1,
+      "constellations": 0
+    },
+    {
+      "file": "history-375-dark.png",
+      "scrollWidth": 375,
+      "innerWidth": 375,
+      "bitFields": 3,
+      "bitDividers": 1,
+      "scanSweeps": 1,
+      "constellations": 0
+    },
+    {
+      "file": "landing-1280-light.png",
+      "scrollWidth": 1265,
+      "innerWidth": 1280,
+      "bitFields": 0,
+      "bitDividers": 3,
+      "scanSweeps": 9,
+      "constellations": 1
+    },
+    {
+      "file": "hari-ini-1280-light.png",
+      "scrollWidth": 1265,
+      "innerWidth": 1280,
+      "bitFields": 11,
+      "bitDividers": 0,
+      "scanSweeps": 1,
+      "constellations": 0
+    },
+    {
+      "file": "recovery-1280-light.png",
+      "scrollWidth": 1265,
+      "innerWidth": 1280,
+      "bitFields": 1,
+      "bitDividers": 0,
+      "scanSweeps": 1,
+      "constellations": 0
+    },
+    {
+      "file": "history-1280-light.png",
+      "scrollWidth": 1265,
+      "innerWidth": 1280,
+      "bitFields": 3,
+      "bitDividers": 1,
+      "scanSweeps": 1,
+      "constellations": 0
+    },
+    {
+      "file": "landing-375-light.png",
+      "scrollWidth": 375,
+      "innerWidth": 375,
+      "bitFields": 0,
+      "bitDividers": 3,
+      "scanSweeps": 9,
+      "constellations": 1
+    },
+    {
+      "file": "hari-ini-375-light.png",
+      "scrollWidth": 375,
+      "innerWidth": 375,
+      "bitFields": 11,
+      "bitDividers": 0,
+      "scanSweeps": 1,
+      "constellations": 0
+    },
+    {
+      "file": "recovery-375-light.png",
+      "scrollWidth": 375,
+      "innerWidth": 375,
+      "bitFields": 1,
+      "bitDividers": 0,
+      "scanSweeps": 1,
+      "constellations": 0
+    },
+    {
+      "file": "history-375-light.png",
+      "scrollWidth": 375,
+      "innerWidth": 375,
+      "bitFields": 3,
+      "bitDividers": 1,
+      "scanSweeps": 1,
+      "constellations": 0
+    }
+  ],
+  "metrics": {
+    "mobileScroll4x": {
+      "cls": 0.0914,
+      "longTaskCount": 7,
+      "maxLongTaskMs": 257,
+      "longTasks": [
+        257,
+        110,
+        73,
+        139,
+        58,
+        143,
+        57
+      ]
+    },
+    "reducedMotion": {
+      "pausedEls": 12,
+      "allEls": 12
+    }
+  },
+  "consoleErrors": []
+}

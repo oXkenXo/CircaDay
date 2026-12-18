@@ -116,6 +116,25 @@ Diperbarui di akhir setiap sesi kerja (manusia atau AI). Urutan: status ringkas 
 
 ## Log harian
 
+### 2026-12-18 (H5) — Lapisan Bit (`BitField`, `BitDivider`, `ScanSweep`, `BitConstellation`) (Antigravity / Gemini)
+- **Dikerjakan**:
+  - **Utilitas murni & satu sumber zona (`src/lib/ambient.ts`, `src/lib/ambient.test.ts`, `src/lib/hooks/useLiveAmbientZone.ts`)**: Menambah pemetaan zona token tanpa hex (`--cell-*`, `--ink-3`), PRNG deterministik `idleBitSlots` (5–8 bit tepi bersih, 3–6s), `dataToColumns` (`decay` 12 kolom memakai `caffeineAt` engine, `ticks` 24 kolom untuk jadwal tugas & pengingat aktif, `progress` 24 bit tepi bawah bangun→sekarang), `circadianConstellationBits` (20–30 bit kurva sirkadian), `scanSweepCycleSec` (9±2s), serta hook satu sumber zona energi SEKARANG (`useLiveAmbientZone`).
+  - **Komponen & CSS GPU-only (`src/components/ambient/*`, `src/app/globals.css`)**:
+    - `BitField` (opt-in via prop `ambient` di `Panel.tsx`, bawaan mati): grid titik 2px CSS `radial-gradient` (12px desktop / 14px mobile) ber-`mask-image` memudarkan area teks, sentuhan kursor desktop (`pointer: fine` saja, rAF-throttled `--mx/--my`, 0 re-render), serta `IntersectionObserver` yang menjeda animasi langsung lewat atribut DOM `data-paused` (`contain: layout style paint`, 0 React re-render saat scroll).
+    - `BitDivider`: 24 sel mini `6×10px` (radius 1px, celah 3px) yang menyala kiri→kanan sekali saat masuk viewport (stagger 25ms) lalu diam di 40% (maks 3/halaman).
+    - `ScanSweep`: kilau pindai 1px + pendar tipis di `Stage.tsx` (puncak opacity `0,12`, di-mask dari angka utama, siklus 9±2s).
+    - `BitConstellation`: 24–26 bit kurva sirkadian mengambang di atas `EnergySplash` pada Hero landing, `/history` kosong, dan `404`.
+  - **Penempatan & batasan**: Terpasang pada kartu `/hari-ini` (`progress` Kalimat hari ini, `decay` Kopi hari ini, `ticks` Jadwal tugas & Pengingat, `idle` kartu lain), `/recovery`, `/history` (+ 1 `BitDivider`), `/settings` (+ 2 `BitDivider`), `/` (+ 3 `BitDivider` & `BitConstellation` hero), dan `404`. Bebas ambient di `/admin`, sheet/modal, toast, popover, dan input form.
+  - **Dokumen**: Menambah `DESIGN.md` §4.10 Lapisan Bit + revisi §4.7/§4.8/§4.9 dan mencatat keputusan di `docs/DECISIONS.md`.
+- **Verifikasi**: `npx tsc --noEmit` (0), `npm run lint` (0), `npx vitest run` (**239/239 lulus**, 24 file termasuk 7 tes `ambient.test.ts`), `npm run build` (**27/27 rute**), 16 screenshot sebelum & sesudah (`docs/epics/LapisanBit/before/` & `after/`, 1280 & 375, Malam & Siang, 0 console/hydration error, 0 horizontal scroll, CLS identik `0,0914` → +0,0000 CLS dari ambient, `prefers-reduced-motion` menjeda 12/12 elemen ambient di `/hari-ini`). Belum di-commit/push.
+
+### 2026-12-18 (H5) — Fix indikator garis bawah navbar melompat (`AppShell.tsx`, `globals.css`) (Antigravity / Gemini)
+- **Dikerjakan**:
+  - Mengganti indikator tab aktif berbasis `motion.span layoutId` di header desktop (`sticky top-0`) dan bar bawah mobile (`fixed bottom-0`) pada `src/components/shell/AppShell.tsx` dengan satu elemen indikator persisten bergeser GPU (`translate3d`) memakai koordinat lokal `<nav>` (`offsetLeft`/`offsetWidth` + `ResizeObserver` untuk desktop, `translate3d(idx * 100%, 0, 0)` pada `w-1/4` untuk mobile).
+  - Menghapus `view-transition-name: nav-aktif` (`.vt-nav-desktop` dan aturan `::view-transition-*(nav-aktif)`) di `src/app/globals.css` yang sebelumnya bentrok dan menganimasikan ganda indikator desktop saat `ViewTransition` aktif.
+  - Menghilangkan lompatan vertikal/diagonal saat pindah halaman setelah scroll, tanpa fly-in saat muat pertama, serta tetap menghormati `prefers-reduced-motion`.
+- **Verifikasi**: `npx tsc --noEmit` (0), `npm run lint` (0), `npx vitest run` (**232/232 lulus**), `npm run build` hijau. Belum di-commit/push.
+
 ### 2026-12-18 (H5) — Paket umpan balik pengguna pra-code freeze (P0-1 s.d. P2) (Antigravity / Gemini)
 - **Dikerjakan**:
   - **P0-1 Bug pergantian hari & interpolasi lewat tengah malam**: Memperbaiki `energyAtClock()` (`src/lib/liveEnergy.ts`) memakai jam relatif terhadap jam bangun (`rel`) sehingga jam `23.50 → 00.10 → 00.30 → 01.00` turun monoton (`12,6% → 11,1% → 9,5% → 8,5%`, bukan melompat ke ~77% fase tidur pagi). Menambah `activeDayIsoWib()` (`src/lib/format.ts`) & `useActiveDayIsoWib()` (`src/lib/hooks/useClientClock.ts`) dan menerapkannya di `useTodaySimulation.ts`, `HistoryClient.tsx`, `AppShell.tsx`, dan `WorkModeBar.tsx` agar hari aktif berganti saat jam bangun log kemarin terlewati (minimal `04.00 WIB`), bukan tepat tengah malam.

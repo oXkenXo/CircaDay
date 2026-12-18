@@ -33,6 +33,8 @@ import { trackActivity } from "@/lib/activityLog";
 import type { CmsRecoveryProtocol } from "@/lib/cms/fallback";
 import { type Zone, zoneOf } from "@/lib/engine/engine";
 import { currentClockWib, formatHour, ZONE_LABEL } from "@/lib/format";
+import { zoneToAmbientZone } from "@/lib/ambient";
+import { useLiveAmbientZone } from "@/lib/hooks/useLiveAmbientZone";
 import { useTodaySimulation } from "@/lib/hooks/useTodaySimulation";
 import { EASE_IN_OUT, EASE_OUT, SPRING_BOUNCY } from "@/lib/motion";
 import {
@@ -174,6 +176,8 @@ export function RecoveryClient() {
     result: simResult,
     zoneAtBed: currentZone,
   } = useTodaySimulation();
+
+  const ambientZone = useLiveAmbientZone(zoneToAmbientZone(currentZone, "segar"));
 
   const usedBoost = log.recovery_entries.reduce((sum, r) => sum + r.boost, 0);
   const cappedUsed = Math.min(K.R_harian_max, usedBoost);
@@ -1614,7 +1618,13 @@ export function RecoveryClient() {
 
           {/* Kanan 7 kolom: Daftar sesi tanpa nomor indeks — sejajar impas dengan panggung kiri */}
           <div className="col-span-4 md:col-span-8 lg:col-span-7 flex flex-col">
-            <Panel id="daftar-protokol" className="flex-1 flex flex-col">
+            <Panel
+              id="daftar-protokol"
+              ambient="idle"
+              ambientZone={ambientZone}
+              ambientSeed="recovery-protocols"
+              className="flex-1 flex flex-col"
+            >
               <div className="flex flex-col gap-4 flex-1">
                 <h2 className="text-section-title text-ink">
                   Pilih sesi{" "}
