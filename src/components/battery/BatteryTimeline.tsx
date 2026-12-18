@@ -392,38 +392,65 @@ export function BatteryTimeline({
   const napPct = relToPercent(napRel);
   const bedPct = relToPercent(bedRel);
 
-  // Packing jalur anti-tumpuk: maks 2 jalur di mobile (<640px), maks 3 jalur di desktop (>=640px).
-  // Pil dan garis vertikal memakai koordinat X clamp yang PERSIS SAMA (centered -translate-x-1/2),
-  // sehingga pil tidak pernah lepas dari garisnya meski digeser mentok kiri/kanan.
+  // Packing jalur anti-tumpuk: cek kecocokan lebar nyata di setiap baris sebelum menempatkan,
+  // sehingga pil TIDAK PERNAH saling bertumpuk bahkan saat mepet tepi kanan di 360px/375px.
   const markerLayout = useMemo(() => {
     const compact = trackWidth < 460;
-    const maxTracks = trackWidth < 640 ? 2 : 3;
+    const maxTracks = 3;
     const items: { id: MarkerId; pct: number; halfW: number }[] = [];
 
     if (coffeeVisible) {
       items.push({
         id: "coffee",
         pct: coffeePct,
-        halfW: interactiveCoffee && whatIfActive ? 50 : 42,
+        halfW: compact
+          ? interactiveCoffee && whatIfActive
+            ? 52
+            : 44
+          : interactiveCoffee && whatIfActive
+            ? 56
+            : 48,
       });
     }
     if (!heroOnlyCoffee) {
       if (interactiveNap) {
-        items.push({ id: "nap", pct: napPct, halfW: compact ? 58 : 78 });
+        items.push({
+          id: "nap",
+          pct: napPct,
+          halfW: compact
+            ? napMinutes > 0
+              ? 64
+              : 78
+            : napMinutes > 0
+              ? 84
+              : 84,
+        });
       }
       if (mergeScreenAndBed) {
         items.push({
           id: "screenBed",
           pct: bedPct,
-          halfW: compact ? 84 : interactiveScreenOff && whatIfActive ? 104 : 96,
+          halfW: compact
+            ? interactiveScreenOff && whatIfActive
+              ? 88
+              : 80
+            : interactiveScreenOff && whatIfActive
+              ? 106
+              : 98,
         });
       } else {
         items.push({
           id: "screenOff",
           pct: screenPct,
-          halfW: interactiveScreenOff && whatIfActive ? 50 : 42,
+          halfW: compact
+            ? interactiveScreenOff && whatIfActive
+              ? 52
+              : 44
+            : interactiveScreenOff && whatIfActive
+              ? 56
+              : 48,
         });
-        items.push({ id: "bed", pct: bedPct, halfW: 48 });
+        items.push({ id: "bed", pct: bedPct, halfW: compact ? 52 : 56 });
       }
     }
 
@@ -445,36 +472,37 @@ export function BatteryTimeline({
 
     const rowRight: number[] = Array(maxTracks).fill(-Infinity);
     let highestRow = 0;
-    const safeW = Math.max(260, trackWidth);
+    const safeW = Math.max(240, trackWidth);
+    const gap = 8;
+    const edgePad = 2;
 
     for (const item of items) {
       const naturalX = (item.pct / 100) * safeW;
-      const clampedX = clamp(naturalX, item.halfW + 4, safeW - item.halfW - 4);
-      const leftEdge = clampedX - item.halfW;
+      const minBound = item.halfW + edgePad;
+      const maxBound = Math.max(minBound, safeW - item.halfW - edgePad);
+      const clampedX = clamp(naturalX, minBound, maxBound);
 
       let chosen = -1;
+      let chosenX = clampedX;
       for (let r = 0; r < maxTracks; r++) {
-        if (leftEdge >= rowRight[r] + 8) {
+        const minCenter = Math.max(minBound, rowRight[r] + gap + item.halfW);
+        if (minCenter <= maxBound) {
           chosen = r;
+          chosenX = clamp(Math.max(clampedX, minCenter), minBound, maxBound);
           break;
         }
       }
       if (chosen < 0) {
-        // Pilih jalur dengan batas kanan paling kiri agar tetap rapi di dalam maxTracks
         chosen = 0;
         for (let r = 1; r < maxTracks; r++) {
           if (rowRight[r] < rowRight[chosen]) chosen = r;
         }
+        chosenX = clampedX;
       }
 
-      const minCenter = Math.max(
-        item.halfW + 4,
-        rowRight[chosen] + 8 + item.halfW,
-      );
-      const finalX = clamp(Math.max(clampedX, minCenter), item.halfW + 4, safeW - item.halfW - 4);
       rowsMap[item.id] = chosen as 0 | 1 | 2;
-      pillPctMap[item.id] = Number(((finalX / safeW) * 100).toFixed(2));
-      rowRight[chosen] = finalX + item.halfW;
+      pillPctMap[item.id] = Number(((chosenX / safeW) * 100).toFixed(2));
+      rowRight[chosen] = chosenX + item.halfW;
       if (chosen > highestRow) highestRow = chosen;
     }
 
@@ -489,6 +517,7 @@ export function BatteryTimeline({
     interactiveNap,
     interactiveScreenOff,
     mergeScreenAndBed,
+    napMinutes,
     napPct,
     screenPct,
     trackWidth,
@@ -568,11 +597,13 @@ export function BatteryTimeline({
           : "h-[50px]";
 
   const compactScreenBed = trackWidth < 400;
+  const rowZCls = (row: 0 | 1 | 2, isDraggingThis: boolean) =>
+    isDraggingThis ? "z-30" : row === 0 ? "z-20" : row === 1 ? "z-10" : "z-[5]";
 
   return (
     <div className="flex flex-col gap-1.5 select-none min-w-0 w-full">
       {/* ⑦ Skala jam bertingkat: mayor 8px tiap 3j, minor 4px tiap 1j + kilat M7 snap */}
-      <div className="pr-2.5 min-w-0">
+      <div className="pr-2 sm:pr-2.5 min-w-0">
         <div ref={trackRef} className="grid grid-cols-24 items-start h-3">
           {rows.map((row, i) => {
             const isMajor = i % 3 === 0;
@@ -680,7 +711,10 @@ export function BatteryTimeline({
                   left: `${markerLayout.pillPctMap.coffee}%`,
                   top: 10 + markerLayout.rowsMap.coffee * 44,
                 }}
-                className="absolute w-0 h-0 transition-[top] duration-200 ease-out"
+                className={`absolute w-0 h-0 transition-[top] duration-200 ease-out ${rowZCls(
+                  markerLayout.rowsMap.coffee,
+                  activeDrag === "coffee",
+                )}`}
               >
                 <span
                   aria-hidden="true"
@@ -748,7 +782,7 @@ export function BatteryTimeline({
                     }
                   }}
                   style={interactiveCoffee ? { touchAction: "none" } : undefined}
-                  className={`hit-abs absolute top-0 left-0 -translate-x-1/2 h-9 px-3 rounded-full border inline-flex items-center gap-1.5 text-[14px] font-medium tabular whitespace-nowrap transition-colors ${pillSurfaceCls} ${
+                  className={`hit-abs absolute top-0 left-0 -translate-x-1/2 h-8 sm:h-9 px-2.5 sm:px-3 rounded-full border inline-flex items-center gap-1 sm:gap-1.5 text-[14px] font-medium tabular whitespace-nowrap transition-colors ${pillSurfaceCls} ${
                     interactiveCoffee
                       ? activeDrag === "coffee"
                         ? "cursor-grabbing shadow-float z-20"
@@ -799,7 +833,10 @@ export function BatteryTimeline({
                   left: `${markerLayout.pillPctMap.nap}%`,
                   top: 10 + markerLayout.rowsMap.nap * 44,
                 }}
-                className="absolute w-0 h-0 transition-[top] duration-200 ease-out"
+                className={`absolute w-0 h-0 transition-[top] duration-200 ease-out ${rowZCls(
+                  markerLayout.rowsMap.nap,
+                  activeDrag === "nap-move" || activeDrag === "nap-resize",
+                )}`}
               >
                 <span
                   aria-hidden="true"
@@ -831,7 +868,7 @@ export function BatteryTimeline({
                       ? SPRING_SNAP
                       : SPRING_BOUNCY
                   }
-                  className={`absolute top-0 left-0 -translate-x-1/2 inline-flex items-center h-9 rounded-full border ${
+                  className={`absolute top-0 left-0 -translate-x-1/2 inline-flex items-center h-8 sm:h-9 rounded-full border ${
                     onStage
                       ? "bg-stage-well text-on-stage"
                       : "bg-surface text-ink"
@@ -924,7 +961,10 @@ export function BatteryTimeline({
                 left: `${markerLayout.pillPctMap.screenBed}%`,
                 top: 10 + markerLayout.rowsMap.screenBed * 44,
               }}
-              className="absolute w-0 h-0 transition-[top] duration-200 ease-out"
+              className={`absolute w-0 h-0 transition-[top] duration-200 ease-out ${rowZCls(
+                markerLayout.rowsMap.screenBed,
+                activeDrag === "screenOff",
+              )}`}
             >
               <span
                 aria-hidden="true"
@@ -1002,7 +1042,7 @@ export function BatteryTimeline({
                 style={
                   interactiveScreenOff ? { touchAction: "none" } : undefined
                 }
-                className={`hit-abs absolute top-0 left-0 -translate-x-1/2 h-9 px-3 rounded-full border inline-flex items-center gap-1.5 text-[14px] font-medium tabular whitespace-nowrap transition-colors ${pillSurfaceCls} ${
+                className={`hit-abs absolute top-0 left-0 -translate-x-1/2 h-8 sm:h-9 px-2.5 sm:px-3 rounded-full border inline-flex items-center gap-1 sm:gap-1.5 text-[14px] font-medium tabular whitespace-nowrap transition-colors ${pillSurfaceCls} ${
                   interactiveScreenOff
                     ? activeDrag === "screenOff"
                       ? "cursor-grabbing shadow-float z-20"
@@ -1053,7 +1093,10 @@ export function BatteryTimeline({
                 left: `${markerLayout.pillPctMap.screenOff}%`,
                 top: 10 + markerLayout.rowsMap.screenOff * 44,
               }}
-              className="absolute w-0 h-0 transition-[top] duration-200 ease-out"
+              className={`absolute w-0 h-0 transition-[top] duration-200 ease-out ${rowZCls(
+                markerLayout.rowsMap.screenOff,
+                activeDrag === "screenOff",
+              )}`}
             >
               <span
                 aria-hidden="true"
@@ -1127,7 +1170,7 @@ export function BatteryTimeline({
                 style={
                   interactiveScreenOff ? { touchAction: "none" } : undefined
                 }
-                className={`hit-abs absolute top-0 left-0 -translate-x-1/2 h-9 px-3 rounded-full border inline-flex items-center gap-1.5 text-[14px] font-medium tabular whitespace-nowrap transition-colors ${pillSurfaceCls} ${
+                className={`hit-abs absolute top-0 left-0 -translate-x-1/2 h-8 sm:h-9 px-2.5 sm:px-3 rounded-full border inline-flex items-center gap-1 sm:gap-1.5 text-[14px] font-medium tabular whitespace-nowrap transition-colors ${pillSurfaceCls} ${
                   interactiveScreenOff
                     ? activeDrag === "screenOff"
                       ? "cursor-grabbing shadow-float z-20"
@@ -1165,7 +1208,10 @@ export function BatteryTimeline({
                 left: `${markerLayout.pillPctMap.bed}%`,
                 top: 10 + markerLayout.rowsMap.bed * 44,
               }}
-              className="absolute w-0 h-0 transition-[top] duration-200 ease-out"
+              className={`absolute w-0 h-0 transition-[top] duration-200 ease-out ${rowZCls(
+                markerLayout.rowsMap.bed,
+                false,
+              )}`}
             >
               <span
                 aria-hidden="true"
@@ -1185,7 +1231,7 @@ export function BatteryTimeline({
                 onKeyDown={(e) => {
                   if (e.key === "Escape") setOpenTip(null);
                 }}
-                className={`hit-abs btn-press absolute top-0 left-0 -translate-x-1/2 h-9 px-3 rounded-full border inline-flex items-center gap-1.5 text-[14px] font-medium tabular cursor-pointer whitespace-nowrap z-10 transition-colors ${pillSurfaceCls}`}
+                className={`hit-abs btn-press absolute top-0 left-0 -translate-x-1/2 h-8 sm:h-9 px-2.5 sm:px-3 rounded-full border inline-flex items-center gap-1 sm:gap-1.5 text-[14px] font-medium tabular cursor-pointer whitespace-nowrap z-10 transition-colors ${pillSurfaceCls}`}
               >
                 <span
                   aria-hidden="true"

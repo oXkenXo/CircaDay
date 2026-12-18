@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Eye, EyeOff, X } from "lucide-react";
+import { Check, Eye, EyeOff, Pencil, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -486,11 +486,17 @@ export function AccountPanel() {
           </div>
           <Button
             ref={editNameBtnRef}
-            variant="text"
+            variant="secondary"
             onClick={startEditName}
-            className="self-start sm:self-auto"
+            className="self-start sm:self-auto !h-11 !px-4 text-[14px]"
           >
-            {currentName ? "Ubah" : "Isi"}
+            <Pencil
+              size={14}
+              strokeWidth={1.75}
+              absoluteStrokeWidth
+              aria-hidden="true"
+            />
+            <span>{currentName ? "Ubah" : "Isi"}</span>
           </Button>
         </div>
       )}
@@ -666,7 +672,7 @@ export function AccountPanel() {
                 value={currentPw}
                 onChange={(e) => setCurrentPw(e.target.value)}
                 aria-describedby={pwErrors.currentPassword ? "err-pw-cur" : undefined}
-                className="h-12 w-full rounded-[4px] border border-border bg-surface pl-3 pr-12 text-[15px] text-ink"
+                className="h-12 w-full rounded-[4px] border border-border bg-surface pl-3 pr-12 text-[16px] sm:text-[15px] text-ink"
               />
               <button
                 type="button"
@@ -703,7 +709,7 @@ export function AccountPanel() {
                 value={newPw}
                 onChange={(e) => setNewPw(e.target.value)}
                 aria-describedby={pwErrors.newPassword ? "err-pw-new" : "pw-rules"}
-                className="h-12 w-full rounded-[4px] border border-border bg-surface pl-3 pr-12 text-[15px] text-ink"
+                className="h-12 w-full rounded-[4px] border border-border bg-surface pl-3 pr-12 text-[16px] sm:text-[15px] text-ink"
               />
               <button
                 type="button"
@@ -766,7 +772,7 @@ export function AccountPanel() {
                 value={confirmPw}
                 onChange={(e) => setConfirmPw(e.target.value)}
                 aria-describedby={pwErrors.confirmPassword ? "err-pw-conf" : undefined}
-                className="h-12 w-full rounded-[4px] border border-border bg-surface pl-3 pr-12 text-[15px] text-ink"
+                className="h-12 w-full rounded-[4px] border border-border bg-surface pl-3 pr-12 text-[16px] sm:text-[15px] text-ink"
               />
               <button
                 type="button"

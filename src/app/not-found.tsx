@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Character } from "@/components/battery/Character";
-import { AccentVector } from "@/components/ui/AccentVector";
+import { EnergySplash } from "@/components/ui/EnergySplash";
 import { LandscapeBackdrop } from "@/components/ui/LandscapeBackdrop";
 
 export default function NotFound() {
@@ -9,10 +9,14 @@ export default function NotFound() {
       <LandscapeBackdrop />
 
       <div className="relative z-10 flex flex-col items-center gap-4">
-        {/* Vektor berjangkar (DESIGN 4.9 revisi 15 Des): sel-terurai berserakan di sekitar tokoh Malu, seolah tumpah dari badannya */}
-        <div className="relative inline-flex items-center justify-center px-16 sm:px-24 pt-2 pb-1">
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 opacity-85 z-0">
-            <AccentVector variant="sel-terurai" />
+        {/* Percikan energi (DESIGN 4.9): satu percikan zona habis di belakang tokoh Malu, bebas dari teks */}
+        <div className="relative inline-flex items-center justify-center px-16 sm:px-24 py-4">
+          <div className="pointer-events-none absolute inset-0 flex items-center justify-center z-0">
+            <EnergySplash
+              zone="habis"
+              seed={41}
+              className="w-[54vw] max-w-[220px] md:w-[270px]"
+            />
           </div>
           <div className="relative z-10">
             <Character

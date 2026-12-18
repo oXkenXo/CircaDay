@@ -24,13 +24,14 @@ import { Character } from "@/components/battery/Character";
 import { AmbientPlayer } from "@/components/recovery/AmbientPlayer";
 import { PrivacyConsentView } from "@/components/sensors/PrivacyModal";
 import { Button } from "@/components/ui/Button";
+import { EnergySplash, type SplashZone } from "@/components/ui/EnergySplash";
 import { Panel } from "@/components/ui/Panel";
 import { RollingNumber } from "@/components/ui/RollingNumber";
 import { Sheet } from "@/components/ui/Sheet";
 import { Stage } from "@/components/ui/Stage";
 import { trackActivity } from "@/lib/activityLog";
 import type { CmsRecoveryProtocol } from "@/lib/cms/fallback";
-import { zoneOf } from "@/lib/engine/engine";
+import { type Zone, zoneOf } from "@/lib/engine/engine";
 import { currentClockWib, formatHour, ZONE_LABEL } from "@/lib/format";
 import { useTodaySimulation } from "@/lib/hooks/useTodaySimulation";
 import { EASE_IN_OUT, EASE_OUT, SPRING_BOUNCY } from "@/lib/motion";
@@ -527,6 +528,8 @@ export function RecoveryClient() {
                 }
                 const lastBlinkAvg =
                   ((blendshapes.eyeBlinkLeft ?? 0) + (blendshapes.eyeBlinkRight ?? 0)) / 2;
+                const lastEyeLookUpAvg =
+                  ((blendshapes.eyeLookUpLeft ?? 0) + (blendshapes.eyeLookUpRight ?? 0)) / 2;
                 readingRef.current = {
                   faceDetected: true,
                   yawDeg: angles.yawDeg,
@@ -537,6 +540,7 @@ export function RecoveryClient() {
                   lastYawDeg: angles.yawDeg,
                   lastPitchDeg: angles.pitchDeg,
                   lastBlinkAvg,
+                  lastEyeLookUpAvg,
                 });
               } else {
                 readingRef.current = { faceDetected: false };
@@ -1111,7 +1115,7 @@ export function RecoveryClient() {
                             ? { duration: 0.01 }
                             : { duration: 0.18, ease: EASE_OUT }
                         }
-                        className="text-[30px] font-display font-bold text-on-stage leading-none tracking-[-0.02em]"
+                        className="text-[28px] font-display font-bold text-on-stage leading-none tracking-[-0.02em]"
                       >
                         {breathWord}
                       </motion.span>
@@ -1152,7 +1156,7 @@ export function RecoveryClient() {
                         Hitungan angkat bahu
                       </span>
                       <div className="flex items-baseline gap-2 tabular">
-                        <span className="font-display font-bold text-[52px] leading-none tracking-[-0.03em] text-on-stage">
+                        <span className="font-display font-bold text-[48px] leading-none tracking-[-0.03em] text-on-stage">
                           <RollingNumber value={String(shownReps)} />
                         </span>
                         <span className="text-[20px] font-medium text-on-stage-2">
@@ -1183,7 +1187,7 @@ export function RecoveryClient() {
                       <span className="text-[14px] text-on-stage-2">
                         Sisa waktu langkah
                       </span>
-                      <span className="font-display font-bold text-[52px] leading-none tracking-[-0.03em] text-on-stage tabular">
+                      <span className="font-display font-bold text-[48px] leading-none tracking-[-0.03em] text-on-stage tabular">
                         <RollingNumber value={String(remainingSec)} unit="d" />
                       </span>
                     </>
@@ -1272,7 +1276,20 @@ export function RecoveryClient() {
                           : `Tahan… ${remainingSec} detik lagi`
                         : isExhaleStep && !manualMode
                           ? "Hembuskan perlahan dan terus-menerus minimal 1,5 detik."
-                          : "Ikuti arah gerakan di atas agar hitungan berjalan."}
+                          : step.check.type === "blendshape" &&
+                              step.check.name === "eyeLookUp" &&
+                              !manualMode
+                            ? "Arahkan bola mata ke tepi atas layar atau langit-langit."
+                            : step.check.type === "blendshape" &&
+                                (step.check.name === "eyeLookOut" ||
+                                  step.check.name === "eyeLookIn") &&
+                                !manualMode
+                              ? "Lirik penuh ke samping tanpa menolehkan kepala."
+                              : step.check.type === "blendshape" &&
+                                  step.check.name === "eyeBlink" &&
+                                  !manualMode
+                                ? "Pejamkan kedua mata dengan rileks."
+                                : "Ikuti arah gerakan di atas agar hitungan berjalan."}
                   </p>
                 )}
               </div>
@@ -1287,8 +1304,24 @@ export function RecoveryClient() {
   // LAYAR AKHIR SESI (M9 — bonus "+X%" melengkung ke tokoh Lega + RollingNumber naik)
   // =========================================================================
   if (phase === "done" && selected) {
+    const doneZone: Zone = zoneOf(doneShownEnergy);
+    const doneSplashZone: SplashZone =
+      doneZone === "Puncak"
+        ? "segar"
+        : doneZone === "Stabil"
+          ? "cukup"
+          : doneZone === "Rendah"
+            ? "lelah"
+            : "habis";
     return (
-      <div className="relative overflow-x-clip">
+      <div className="relative overflow-hidden">
+        {/* Percikan energi (DESIGN 4.9): muncul sekali (scale 0.9→1, 400ms) lalu bergerak pelan, sesuai zona energi baru */}
+        <EnergySplash
+          zone={doneSplashZone}
+          seed={53}
+          entrance
+          className="absolute -top-4 -right-6 md:right-6 lg:right-[10%] w-[50vw] max-w-[200px] md:max-w-none md:w-[250px] z-0"
+        />
         <div className="relative z-10 mx-auto max-w-[760px] px-4 md:px-6 py-10 lg:py-16">
         <Stage ariaLabel="Sesi pemulihan selesai" batteryTerminal>
           <div className="flex flex-col items-center text-center gap-6 py-4">

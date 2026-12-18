@@ -19,10 +19,12 @@ import { WorkModeBar, WorkModeTrigger } from "@/components/today/WorkModeBar";
 import { ActNowCard } from "@/components/today/ActNowCard";
 import { InsightPanel } from "@/components/today/InsightPanel";
 import { TaskListPanel } from "@/components/today/TaskListPanel";
+import { TodaySentencePanel } from "@/components/today/TodaySentencePanel";
 import {
   AccentVector,
   type AccentVectorVariant,
 } from "@/components/ui/AccentVector";
+import { EnergySplash, type SplashZone } from "@/components/ui/EnergySplash";
 import { Button } from "@/components/ui/Button";
 import { Panel } from "@/components/ui/Panel";
 import { Stage } from "@/components/ui/Stage";
@@ -31,7 +33,7 @@ import { DEFAULT_SCENARIOS } from "@/lib/cms/fallback";
 import { generateDemoSeed } from "@/lib/demo/seed";
 import { simulate } from "@/lib/engine/engine";
 import { todayIsoWib } from "@/lib/format";
-import { useDayStore } from "@/lib/stores/dayStore";
+import { createDefaultDailyLog, useDayStore } from "@/lib/stores/dayStore";
 import { useProfileStore } from "@/lib/stores/profileStore";
 import { useStatusStore } from "@/lib/stores/statusStore";
 import { useTaskStore } from "@/lib/stores/taskStore";
@@ -80,9 +82,9 @@ beforeEach(() => {
 
   if (typeof globalThis.ResizeObserver === "undefined") {
     globalThis.ResizeObserver = class ResizeObserver {
-      observe() {}
-      unobserve() {}
-      disconnect() {}
+      observe() { }
+      unobserve() { }
+      disconnect() { }
     };
   }
 });
@@ -239,10 +241,11 @@ describe("Komponen UI: AmbientPlayer (A7)", () => {
 });
 
 describe("Komponen UI: HistoryClient (LANGKAH C)", () => {
-  it("keadaan kosong merender tokoh Malu di panggung tanpa vektor pojok + ajakan Isi hari ini", () => {
+  it("keadaan kosong merender tokoh Malu di panggung + percikan energi lelah + ajakan Isi hari ini", () => {
     const { container } = render(<HistoryClient />);
 
     expect(container.querySelector('[data-accent-vector]')).toBeNull();
+    expect(container.querySelector('[data-energy-splash="lelah"]')).toBeTruthy();
     expect(container.querySelector("clipPath")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Isi hari ini" })).toBeTruthy();
   });
@@ -332,6 +335,27 @@ describe("Komponen UI: Character 8 ekspresi & Stage + ValueToken (DESIGN v2)", (
       expect(n.getAttribute("aria-hidden")).toBe("true");
       expect(n.className).toContain("pointer-events-none");
       expect(n.querySelector("svg")).toBeTruthy();
+    });
+  });
+
+  it("merender 4 zona EnergySplash (DESIGN 4.9) dengan token CSS tanpa hex, aria-hidden, dan pointer-events-none", () => {
+    const zones: SplashZone[] = ["segar", "cukup", "lelah", "habis"];
+    const { container } = render(
+      <div>
+        {zones.map((z, idx) => (
+          <EnergySplash key={z} zone={z} seed={idx + 1} />
+        ))}
+      </div>,
+    );
+    const nodes = container.querySelectorAll("[data-energy-splash]");
+    expect(nodes.length).toBe(4);
+    nodes.forEach((n) => {
+      expect(n.getAttribute("aria-hidden")).toBe("true");
+      expect(n.className).toContain("pointer-events-none");
+      const path = n.querySelector("path");
+      expect(path).toBeTruthy();
+      expect(path?.getAttribute("d")?.startsWith("M ")).toBe(true);
+      expect(path?.getAttribute("fill")).toMatch(/^var\(--cell-/);
     });
   });
 });
@@ -608,11 +632,39 @@ describe("Komponen UI: Penanda Sekarang/Tidur, kurung zona merah, & CompactInstr
     expect(bedStem).toBeTruthy();
 
     // Garis penunjuk tetap tepat di pusat sel 0 (2.08%) dan sel 19 (81.25%),
-    // sedangkan label tepi kiri digeser mendekati rata kiri (translateX dekat 0%, bukan -50%)
+    // sedangkan label dijepit di dalam lebar baterai [0%, 100%] dan tidak saling bertumpuk
     expect(nowStem.style.left).toContain("2.08");
-    expect(nowLabel.style.transform).toContain("translateX(-4.34%)");
+    const nowLeftPct = parseFloat(nowLabel.style.left);
+    expect(nowLeftPct).toBeGreaterThanOrEqual(0);
+    expect(nowLeftPct).toBeLessThanOrEqual(10);
     expect(bedStem.style.left).toContain("81.25");
-    expect(bedLabel.style.transform).toContain("translateX(-60.94%)");
+    const bedLeftPct = parseFloat(bedLabel.style.left);
+    expect(bedLeftPct).toBeGreaterThan(nowLeftPct + 20);
+    expect(bedLeftPct).toBeLessThan(100);
+  });
+
+  it("Battery24 mencegah label Sekarang (tepi kanan) dan Tidur bertumpuk di layar sempit", () => {
+    const begadangSim = simulate(DEFAULT_SCENARIOS[0].payload);
+    const { container } = render(
+      <Battery24
+        result={begadangSim}
+        bedTime={0}
+        screenOffTime={23.5}
+        currentClock={6.78}
+        variant="stage-full"
+      />,
+    );
+
+    const nowLabel = container.querySelector('[data-marker-label="now"]') as HTMLElement;
+    const bedLabel = container.querySelector('[data-marker-label="bed"]') as HTMLElement;
+    expect(nowLabel).toBeTruthy();
+    expect(bedLabel).toBeTruthy();
+
+    // Label Sekarang (kanan) harus berada di kanan Tidur atau dinaikkan ke tingkat vertikal atas
+    const nowLeftPct = parseFloat(nowLabel.style.left);
+    const bedLeftPct = parseFloat(bedLabel.style.left);
+    const elevated = nowLabel.className.includes("bottom-[38px]");
+    expect(elevated || nowLeftPct > bedLeftPct + 12).toBe(true);
   });
 
   it("CompactInstrumentBar menampilkan label Sekarang dan Saat tidur beserta aria-label berwaktu", () => {
@@ -766,5 +818,71 @@ describe("Komponen UI: Scrollytelling OneDayScroll (Satu hari, satu scroll)", ()
     expect(screen.getByText("Cahaya layar menunda rasa kantuk.")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Coba harimu sendiri" })).toBeTruthy();
     expect(document.querySelector('[data-scrollytelling="one-day"]')).toBeNull();
+  });
+});
+
+describe("Komponen UI: Catatan AI di TodaySentencePanel", () => {
+  it("menampilkan tombol Kirim ke saran AI saat izin aktif dan tautan Pengaturan saat nonaktif", () => {
+    const onSend = vi.fn();
+    const baseLog = createDefaultDailyLog("2026-12-17");
+
+    // Saat izin nonaktif: tidak ada tombol kirim, ada tautan Pengaturan
+    const { rerender } = render(
+      <TodaySentencePanel
+        log={{ ...baseLog, journal_text: "Kepala agak berat habis rapat." }}
+        showDefaultHint={false}
+        embedded
+        onPatch={vi.fn()}
+        onJournalChange={vi.fn()}
+        includeJournalInAi={false}
+        onSendJournalToAi={onSend}
+        onOpenFullSheet={vi.fn()}
+      />,
+    );
+
+    expect(screen.queryByRole("button", { name: "Kirim ke saran AI" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Pengaturan" }).getAttribute("href")).toBe(
+      "/settings#ai-privasi",
+    );
+
+    // Saat izin aktif & catatan kosong: tombol ada tapi nonaktif
+    rerender(
+      <TodaySentencePanel
+        log={{ ...baseLog, journal_text: "   " }}
+        showDefaultHint={false}
+        embedded
+        onPatch={vi.fn()}
+        onJournalChange={vi.fn()}
+        includeJournalInAi={true}
+        onSendJournalToAi={onSend}
+        onOpenFullSheet={vi.fn()}
+      />,
+    );
+
+    const disabledBtn = screen.getByRole("button", {
+      name: "Kirim ke saran AI",
+    }) as HTMLButtonElement;
+    expect(disabledBtn.disabled).toBe(true);
+
+    // Saat izin aktif & catatan terisi: klik tombol memanggil onSendJournalToAi
+    rerender(
+      <TodaySentencePanel
+        log={{ ...baseLog, journal_text: "Kepala agak berat habis rapat." }}
+        showDefaultHint={false}
+        embedded
+        onPatch={vi.fn()}
+        onJournalChange={vi.fn()}
+        includeJournalInAi={true}
+        onSendJournalToAi={onSend}
+        onOpenFullSheet={vi.fn()}
+      />,
+    );
+
+    const activeBtn = screen.getByRole("button", {
+      name: "Kirim ke saran AI",
+    }) as HTMLButtonElement;
+    expect(activeBtn.disabled).toBe(false);
+    fireEvent.click(activeBtn);
+    expect(onSend).toHaveBeenCalledTimes(1);
   });
 });

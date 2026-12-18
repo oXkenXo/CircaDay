@@ -271,8 +271,8 @@ export function AuthClient() {
     >
       <div className="mx-auto w-full max-w-[1200px] px-4 md:px-6 lg:px-8">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-stretch">
-          {/* Kiri 5 kolom: Keterangan akun opsional & jaminan privasi (tanpa tokoh sesuai G2) */}
-          <div className="lg:col-span-5 relative overflow-hidden rounded-[4px] bg-band border border-border p-7 sm:p-10 flex flex-col justify-between gap-8 min-h-[260px] lg:min-h-[520px]">
+          {/* Kiri 5 kolom: Keterangan akun opsional & jaminan privasi (tanpa tokoh sesuai G2); di mobile di bawah form agar form langsung terlihat */}
+          <div className="lg:col-span-5 order-2 lg:order-1 relative overflow-hidden rounded-[4px] bg-band border border-border p-6 sm:p-10 flex flex-col justify-between gap-6 sm:gap-8 min-h-[240px] lg:min-h-[520px]">
             <div className="relative z-10 flex flex-col gap-4 max-w-[40ch]">
               <Link
                 href="/hari-ini"
@@ -312,7 +312,7 @@ export function AuthClient() {
           </div>
 
           {/* Kanan 7 kolom: Form Masuk / Daftar + Masuk sebagai juri */}
-          <div className="lg:col-span-7 flex flex-col justify-center">
+          <div className="lg:col-span-7 order-1 lg:order-2 flex flex-col justify-center">
             <Panel className="w-full flex-1 flex flex-col justify-between">
               <div className="flex flex-col gap-5">
                 <div className="self-start">
@@ -359,7 +359,7 @@ export function AuthClient() {
                             maxLength={24}
                             value={fullName}
                             onChange={(e) => setFullName(e.target.value)}
-                            className="h-12 rounded-[4px] border border-border bg-surface px-3.5 text-[15px] text-ink"
+                            className="h-12 rounded-[4px] border border-border bg-surface px-3.5 text-[16px] sm:text-[15px] text-ink"
                           />
                         </div>
                       </motion.div>
@@ -381,7 +381,7 @@ export function AuthClient() {
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="nama@contoh.com"
-                      className="h-12 rounded-[4px] border border-border bg-surface px-3.5 text-[15px] text-ink"
+                      className="h-12 rounded-[4px] border border-border bg-surface px-3.5 text-[16px] sm:text-[15px] text-ink"
                     />
                   </div>
 
@@ -402,7 +402,7 @@ export function AuthClient() {
                         }
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
-                        className="h-12 w-full rounded-[4px] border border-border bg-surface pl-3.5 pr-12 text-[15px] text-ink"
+                        className="h-12 w-full rounded-[4px] border border-border bg-surface pl-3.5 pr-12 text-[16px] sm:text-[15px] text-ink"
                       />
                       <button
                         type="button"
@@ -498,7 +498,7 @@ export function AuthClient() {
                 <span>Semua fitur bisa dipakai tanpa akun.</span>
                 <Link
                   href="/hari-ini"
-                  className="text-ink font-medium link-clean"
+                  className="inline-flex items-center min-h-11 text-ink font-medium link-clean"
                 >
                   Kembali ke hari ini
                 </Link>

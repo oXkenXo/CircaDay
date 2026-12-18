@@ -43,7 +43,7 @@ export function TimeInput({
           value={normalized}
           onChange={(e) => onChange(Number(e.target.value))}
           aria-invalid={error ? true : undefined}
-          className="h-12 w-full appearance-none rounded-[4px] border border-border bg-surface pl-3.5 pr-10 text-[15px] text-ink tabular cursor-pointer transition-colors hover:border-ink-2"
+          className="h-12 w-full appearance-none rounded-[4px] border border-border bg-surface pl-3.5 pr-10 text-[16px] sm:text-[15px] text-ink tabular cursor-pointer transition-colors hover:border-ink-2"
         >
           {options.map((opt) => (
             <option key={opt} value={opt}>

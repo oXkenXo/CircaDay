@@ -87,7 +87,7 @@ export function OnboardingPreviewBattery({
       </div>
       <div
         aria-hidden="true"
-        className="flex items-center justify-between pr-3 text-[14px] text-on-stage-2/80 tabular"
+        className="flex items-center justify-between pr-3 text-[14px] text-on-stage-2 tabular"
       >
         <span>{formatHour(wakeClock)}</span>
         <span>{formatHour((wakeClock + 12) % 24)}</span>

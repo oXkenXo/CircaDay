@@ -5,6 +5,7 @@ import {
   AudioLines,
   ChevronDown,
   ChevronRight,
+  HelpCircle,
   RotateCcw,
   ScanFace,
 } from "lucide-react";
@@ -16,7 +17,6 @@ import {
   useMemo,
   useRef,
   useState,
-  ViewTransition,
 } from "react";
 import { Battery24, MiniBattery } from "@/components/battery/Battery24";
 import { Character } from "@/components/battery/Character";
@@ -33,6 +33,7 @@ import { TodaySentencePanel } from "@/components/today/TodaySentencePanel";
 import { Button } from "@/components/ui/Button";
 import { Panel } from "@/components/ui/Panel";
 import { RollingNumber } from "@/components/ui/RollingNumber";
+import { SafeViewTransition } from "@/components/ui/SafeViewTransition";
 import { Stage } from "@/components/ui/Stage";
 import { findActivityEntry } from "@/lib/activityBoost";
 import {
@@ -56,6 +57,7 @@ import { DEFAULT_SCENARIOS } from "@/lib/cms/fallback";
 import { generateDemoSeed } from "@/lib/demo/seed";
 import {
   applyWhatIf,
+  rel,
   simulate,
   type Zone,
   zoneOf,
@@ -64,6 +66,7 @@ import {
   currentClockWib,
   describeRedZoneOnset,
   formatHour,
+  formatNumberId,
   formatPct,
   ZONE_LABEL,
 } from "@/lib/format";
@@ -184,6 +187,7 @@ export function TodayClient() {
   const [scheduleSource, setScheduleSource] = useState<AiSource | null>(null);
   const [scheduling, setScheduling] = useState(false);
   const [insightLoading, setInsightLoading] = useState(false);
+  const [insightDetailOpen, setInsightDetailOpen] = useState(false);
   const [rateLimitSec, setRateLimitSec] = useState(0);
   const [currentClock, setCurrentClock] = useState<number | null>(null);
   const [napTime, setNapTime] = useState<number>(13);
@@ -366,12 +370,20 @@ export function TodayClient() {
   }, [baseLog.ai_insight]);
 
   const fetchInsight = useCallback(
-    async (bypassCache = false) => {
+    async (bypassCache = false, opts?: { fromJournal?: boolean }) => {
       setInsightLoading(true);
       const awakeRows = baseResult.rows.filter((r) => r.phase === "awake");
       const currentZone =
         awakeRows[awakeRows.length - 1]?.zone ??
         zoneOf(baseResult.energyAtBed, K);
+
+      const allowJournal = useProfileStore.getState().includeJournalInAi;
+      const latestJournal = (
+        useDayStore.getState().logs[today]?.journal_text ??
+        effectiveLog.journal_text ??
+        ""
+      ).trim();
+      const willSendJournal = allowJournal && latestJournal.length > 0;
 
       const res = await requestAiInsight(
         {
@@ -396,9 +408,7 @@ export function TodayClient() {
               : {}),
             factorTotals: sumFactorTotals(baseResult),
           },
-          ...(includeJournalInAi && effectiveLog.journal_text
-            ? { journalText: effectiveLog.journal_text }
-            : {}),
+          ...(willSendJournal ? { journalText: latestJournal } : {}),
         },
         cms.energyTips,
         bypassCache,
@@ -413,6 +423,23 @@ export function TodayClient() {
 
       setAiSource(res.source);
       setAiInsight(today, res.data);
+      if (opts?.fromJournal) {
+        setInsightDetailOpen(true);
+        const scrollToInsight = () => {
+          setMobileZoneManual("lakukan");
+          requestAnimationFrame(() => {
+            document
+              .getElementById("saran")
+              ?.scrollIntoView({ behavior: "smooth", block: "center" });
+          });
+        };
+        showToast(
+          res.source === "ai"
+            ? "Catatan dikirim. Saran AI diperbarui."
+            : "Saran diperbarui lewat mode lokal (AI sedang tidak aktif).",
+          { label: "Lihat saran", onClick: scrollToInsight },
+        );
+      }
       trackActivity({
         event: "action.ai_insight",
         route: "/hari-ini",
@@ -425,7 +452,6 @@ export function TodayClient() {
       effectiveLog,
       profile.targetSleepHours,
       todayTasks,
-      includeJournalInAi,
       cms.energyTips,
       setAiSource,
       setAiInsight,
@@ -764,9 +790,12 @@ export function TodayClient() {
   const energyDelta = Math.round(
     shownResult.energyAtBed - baseResult.energyAtBed,
   );
-  const sleepDeltaText = `Kesiapan tidur ${Math.round(baseResult.sleepReadiness)} → ${Math.round(shownResult.sleepReadiness)}.`;
+  const sleepDeltaText = `Siap tidur nyenyak ${Math.round(baseResult.sleepReadiness)} → ${Math.round(shownResult.sleepReadiness)}/100.`;
+  const sleepDebtHours = Math.max(
+    0,
+    Number((profile.targetSleepHours - effectiveLog.sleep_hours).toFixed(1)),
+  );
   const isUrgent = shownZoneAtBed === "Kritis" || shownZoneAtBed === "Rendah";
-  const isCritical = shownZoneAtBed === "Kritis";
 
   const whatIfLeadClause = useMemo(() => {
     if (whatIfSliders.lastCaffeineTime === null)
@@ -976,8 +1005,8 @@ export function TodayClient() {
             .filter((p) => p.is_active !== false)
             .map((p) => p.energy_boost)
             .filter((v) => v > 0);
-          const minB = boosts.length > 0 ? Math.min(...boosts) : 4;
-          const maxB = boosts.length > 0 ? Math.max(...boosts) : 6;
+          const minB = boosts.length > 0 ? Math.min(...boosts) : 2;
+          const maxB = boosts.length > 0 ? Math.max(...boosts) : 3;
           const rangeLabel = minB === maxB ? `+${maxB}%` : `+${minB}–${maxB}%`;
           return {
             key: "act-recovery",
@@ -998,7 +1027,17 @@ export function TodayClient() {
     if (primary !== "caffeine_cutoff" && effectiveLog.caffeine_entries.length > 0) {
       list.push(buildItem("caffeine_cutoff"));
     }
-    if (primary !== "recovery") {
+    if (sleepDebtHours >= 1 && list.length < 3) {
+      list.push({
+        key: "act-sleep-debt",
+        kind: "nap",
+        label: `Bayar utang tidur ${formatNumberId(sleepDebtHours)} jam`,
+        effectPreview: "Tidur lebih awal",
+        href: "/hari-ini",
+        onWhatIf: () => setCheckinOpen(true),
+      });
+    }
+    if (primary !== "recovery" && list.length < 3) {
       list.push(buildItem("recovery"));
     }
     if (primary !== "reschedule" && todayTasks.length > 0 && list.length < 3) {
@@ -1098,6 +1137,10 @@ export function TodayClient() {
           unfilledFields={unfilledFields}
           onPatch={handleInlinePatch}
           onJournalChange={(text) => setJournal(today, text)}
+          includeJournalInAi={includeJournalInAi}
+          sendingJournalToAi={insightLoading}
+          rateLimitSeconds={rateLimitSec}
+          onSendJournalToAi={() => void fetchInsight(true, { fromJournal: true })}
           onOpenFullSheet={() => setCheckinOpen(true)}
         />
       </Panel>
@@ -1256,6 +1299,8 @@ export function TodayClient() {
                 loading={insightLoading}
                 rateLimitSeconds={rateLimitSec}
                 embedded
+                detailOpen={insightDetailOpen}
+                onDetailOpenChange={setInsightDetailOpen}
                 onAction={handleInsightAction}
                 onRefresh={() => void fetchInsight(true)}
               />
@@ -1370,11 +1415,11 @@ export function TodayClient() {
             ZONA 1 — ENERGIMU: PANGGUNG INSTRUMEN 12 KOLOM (A3 kosong ↔ terisi)
            ================================================================= */}
         <div id="panggung-energi" ref={stageSentinelRef}>
-          <ViewTransition name="panggung" share="morph" default="none">
+          <SafeViewTransition name="panggung" share="morph" default="none">
             <Stage
               ariaLabel="Panggung baterai energi hari ini"
               withGrid
-              className="!gap-y-4"
+              className="!gap-y-4 min-h-[520px] sm:min-h-[420px]"
             >
               {!hydratedDays ? (
                 /* §2.2 #3: Skeleton 24 sel redup selama hidrasi agar panggung tidak pernah kosong atau berkedip angka bawaan */
@@ -1421,7 +1466,7 @@ export function TodayClient() {
                       </p>
                     </div>
 
-                    <ViewTransition name="tokoh" share="morph" default="none">
+                    <SafeViewTransition name="tokoh" share="morph" default="none">
                       <div className="shrink-0">
                         <Character
                           zone="Stabil"
@@ -1432,7 +1477,7 @@ export function TodayClient() {
                           onStage
                         />
                       </div>
-                    </ViewTransition>
+                    </SafeViewTransition>
                   </div>
 
                   {/* Panel pertanyaan (di dalam panggung, bukan modal) + baterai kosong yang ikut terisi per jawaban */}
@@ -1490,210 +1535,175 @@ export function TodayClient() {
                             : `${live.zone !== null ? `Energimu sekarang ${formatPct(live.nowPct)}. ` : ""}${shortName ? `${shortName}, perkiraan energi` : "Perkiraan energi"} saat tidur jam ${formatHour(effectiveLog.target_bedtime)} ${isUrgent ? "tinggal" : "masih"} ${formatPct(baseResult.energyAtBed)}. ${redZoneInfo.sentence}`}
                         </h1>
 
-                        <AnimatePresence mode="popLayout" initial={false}>
-                          {whatIfActive ? (
-                            <motion.div
-                              key="stage-head-whatif"
-                              initial={
-                                reduced
-                                  ? false
-                                  : { opacity: 0, filter: "blur(2px)" }
-                              }
-                              animate={{ opacity: 1, filter: "blur(0px)" }}
-                              exit={
-                                reduced
-                                  ? undefined
-                                  : { opacity: 0, filter: "blur(2px)" }
-                              }
-                              transition={
-                                reduced
-                                  ? { duration: 0.01 }
-                                  : { duration: 0.2, ease: EASE_OUT }
-                              }
-                              className="flex flex-col gap-2"
-                            >
-                              <div className="flex flex-wrap items-end gap-x-4 sm:gap-x-8 gap-y-3">
-                                {/* Angka 1: SAAT TIDUR */}
-                                <div className="flex flex-col gap-1.5 min-w-0">
-                                  <div className="flex flex-col gap-0.5">
-                                    <p className="text-[14px] font-medium text-on-stage-2 leading-snug">
-                                      {whatIfLeadClause}
-                                    </p>
-                                    <p className="text-stage-label font-semibold text-on-stage tabular">
-                                      Saat tidur nanti ·{" "}
-                                      {formatHour(effectiveLog.target_bedtime)}
-                                    </p>
-                                  </div>
-                                  <div className="flex items-baseline gap-1.5 sm:gap-2 flex-wrap">
-                                    <span
-                                      className={`text-stage-num ${
-                                        isCritical
-                                          ? "text-accent"
-                                          : "text-on-stage"
-                                      }`}
-                                    >
-                                      <RollingNumber
-                                        value={String(shownBedPct)}
-                                        unit="%"
-                                        zoneKey={shownZoneAtBed}
-                                        className="[&>span:last-child]:-mr-[0.68em]"
-                                      />
-                                    </span>
-                                    <span className="text-[17px] sm:text-[19px] font-medium leading-none text-on-stage">
-                                      {ZONE_LABEL[shownZoneAtBed]}
-                                    </span>
-                                  </div>
-                                </div>
+                        {(() => {
+                          const isAwakeNow =
+                            live.zone !== null &&
+                            liveClock !== null &&
+                            rel(liveClock, effectiveLog.wake_hour) <
+                              baseResult.awakeHours;
+                          const showNowAsPrimary = !whatIfActive && isAwakeNow;
 
-                                {/* Angka 2: SEKARANG */}
-                                <div className="flex flex-col gap-1.5 sm:border-l sm:border-stage-line sm:pl-7 pb-0.5 min-w-0">
-                                  <div className="flex flex-col gap-0.5">
-                                    <p className="text-[14px] font-medium text-on-stage-2 leading-snug">
-                                      Energimu sekarang
-                                    </p>
-                                    <p className="text-stage-label font-semibold text-on-stage tabular">
-                                      {live.clock !== null && liveClock !== null
-                                        ? `Sekarang · ${formatHour(liveClock)}`
-                                        : "Sekarang"}
-                                    </p>
-                                  </div>
-                                  <div className="flex items-baseline gap-1 flex-wrap">
-                                    <span
-                                      className={`font-display font-bold text-[28px] sm:text-[32px] leading-none tracking-[-0.03em] tabular ${
-                                        live.zone !== null
-                                          ? stageNowColorClass(live.zone)
-                                          : "text-on-stage-2"
-                                      }`}
-                                    >
-                                      {live.zone !== null ? (
+                          const primaryTitle = whatIfActive
+                            ? whatIfLeadClause
+                            : showNowAsPrimary
+                              ? shortName
+                                ? `${shortName}, energimu sekarang`
+                                : "Energimu sekarang"
+                              : shortName
+                                ? `${shortName}, perkiraan saat tidur`
+                                : "Perkiraan saat tidur";
+                          const primaryMeta = showNowAsPrimary
+                            ? liveClock !== null
+                              ? `Sekarang · ${formatHour(liveClock)}`
+                              : "Sekarang"
+                            : `Saat tidur nanti · ${formatHour(effectiveLog.target_bedtime)}`;
+                          const primaryPct = showNowAsPrimary
+                            ? Math.round(live.nowPct)
+                            : shownBedPct;
+                          const primaryZone: Zone = showNowAsPrimary
+                            ? live.zone ?? shownZoneAtBed
+                            : shownZoneAtBed;
+                          const primaryColorCls = showNowAsPrimary
+                            ? stageNowColorClass(primaryZone)
+                            : primaryZone === "Kritis"
+                              ? "text-accent"
+                              : "text-on-stage";
+
+                          const secondaryLabel = showNowAsPrimary
+                            ? `Saat tidur nanti · ${formatHour(effectiveLog.target_bedtime)}`
+                            : liveClock !== null
+                              ? `Sekarang · ${formatHour(liveClock)}`
+                              : "Sekarang";
+                          const secondaryPct = showNowAsPrimary
+                            ? shownBedPct
+                            : live.zone !== null
+                              ? Math.round(live.nowPct)
+                              : null;
+                          const secondaryZone: Zone | null = showNowAsPrimary
+                            ? shownZoneAtBed
+                            : live.zone;
+                          const secondaryColorCls =
+                            secondaryZone === "Kritis"
+                              ? "text-accent"
+                              : secondaryZone !== null && !showNowAsPrimary
+                                ? stageNowColorClass(secondaryZone)
+                                : "text-on-stage";
+
+                          return (
+                            <AnimatePresence mode="popLayout" initial={false}>
+                              <motion.div
+                                key={
+                                  whatIfActive
+                                    ? "stage-head-whatif"
+                                    : showNowAsPrimary
+                                      ? "stage-head-now"
+                                      : "stage-head-bed"
+                                }
+                                initial={
+                                  reduced
+                                    ? false
+                                    : { opacity: 0, filter: "blur(2px)" }
+                                }
+                                animate={{ opacity: 1, filter: "blur(0px)" }}
+                                exit={
+                                  reduced
+                                    ? undefined
+                                    : { opacity: 0, filter: "blur(2px)" }
+                                }
+                                transition={
+                                  reduced
+                                    ? { duration: 0.01 }
+                                    : { duration: 0.2, ease: EASE_OUT }
+                                }
+                                className="flex flex-col gap-2.5"
+                              >
+                                <div className="flex flex-wrap items-end gap-x-6 sm:gap-x-8 gap-y-2.5">
+                                  {/* SATU ANGKA UTAMA BESAR (P1-1) */}
+                                  <div className="flex flex-col gap-1 min-w-0">
+                                    <div className="flex flex-col gap-0.5">
+                                      <p className="hidden sm:block text-[14px] font-medium text-on-stage-2 leading-snug">
+                                        {primaryTitle}
+                                      </p>
+                                      <p className="text-stage-label font-semibold text-on-stage tabular">
+                                        {primaryMeta}
+                                      </p>
+                                    </div>
+                                    <div className="flex items-baseline gap-1.5 sm:gap-2 flex-wrap">
+                                      <span
+                                        className={`text-stage-num !text-[48px] sm:!text-[clamp(3.5rem,5.2vw,4.5rem)] ${primaryColorCls}`}
+                                      >
                                         <RollingNumber
-                                          value={String(Math.round(live.nowPct))}
+                                          value={String(primaryPct)}
                                           unit="%"
-                                          zoneKey={live.zone}
-                                          className="[&>span:last-child]:-mr-[0.18em]"
+                                          zoneKey={primaryZone}
+                                          className="[&>span:last-child]:-mr-[0.68em]"
                                         />
-                                      ) : (
-                                        "—"
-                                      )}
-                                    </span>
-                                    {live.zone !== null ? (
-                                      <span className="text-[15px] sm:text-[16px] font-medium leading-none text-on-stage-2">
-                                        {ZONE_LABEL[live.zone]}
                                       </span>
-                                    ) : null}
-                                  </div>
-                                </div>
-                              </div>
-
-                              <p className="hidden md:block text-[15px] text-on-stage-2 max-w-[60ch] tabular">
-                                {energyDelta >= 0
-                                  ? `Naik ${energyDelta} poin saat tidur dari ${formatPct(baseResult.energyAtBed)}.`
-                                  : `Turun ${Math.abs(energyDelta)} poin saat tidur dari ${formatPct(baseResult.energyAtBed)}.`}{" "}
-                                {sleepDeltaText} {redZoneInfo.sentence}
-                              </p>
-                            </motion.div>
-                          ) : (
-                            <motion.div
-                              key="stage-head-normal"
-                              initial={
-                                reduced
-                                  ? false
-                                  : { opacity: 0, filter: "blur(2px)" }
-                              }
-                              animate={{ opacity: 1, filter: "blur(0px)" }}
-                              exit={
-                                reduced
-                                  ? undefined
-                                  : { opacity: 0, filter: "blur(2px)" }
-                              }
-                              transition={
-                                reduced
-                                  ? { duration: 0.01 }
-                                  : { duration: 0.2, ease: EASE_OUT }
-                              }
-                              className="flex flex-col gap-2"
-                            >
-                              <div className="flex flex-wrap items-end gap-x-4 sm:gap-x-8 gap-y-3">
-                                {/* Angka 1: SAAT TIDUR */}
-                                <div className="flex flex-col gap-1.5 min-w-0">
-                                  <div className="flex flex-col gap-0.5">
-                                    <p className="text-[14px] font-medium text-on-stage-2 leading-snug">
-                                      {shortName
-                                        ? `${shortName}, perkiraan energi`
-                                        : "Perkiraan energi"}
-                                    </p>
-                                    <p className="text-stage-label font-semibold text-on-stage tabular">
-                                      Saat tidur nanti ·{" "}
-                                      {formatHour(effectiveLog.target_bedtime)}
-                                    </p>
-                                  </div>
-                                  <div className="flex items-baseline gap-1.5 sm:gap-2 flex-wrap">
-                                    <span
-                                      className={`text-stage-num ${
-                                        isCritical
-                                          ? "text-accent"
-                                          : "text-on-stage"
-                                      }`}
-                                    >
-                                      <RollingNumber
-                                        value={String(shownBedPct)}
-                                        unit="%"
-                                        zoneKey={shownZoneAtBed}
-                                        className="[&>span:last-child]:-mr-[0.68em]"
-                                      />
-                                    </span>
-                                    <span className="text-[17px] sm:text-[19px] font-medium leading-none text-on-stage">
-                                      {ZONE_LABEL[shownZoneAtBed]}
-                                    </span>
-                                  </div>
-                                </div>
-
-                                {/* Angka 2: SEKARANG */}
-                                <div className="flex flex-col gap-1.5 sm:border-l sm:border-stage-line sm:pl-7 pb-0.5 min-w-0">
-                                  <div className="flex flex-col gap-0.5">
-                                    <p className="text-[14px] font-medium text-on-stage-2 leading-snug">
-                                      Energimu sekarang
-                                    </p>
-                                    <p className="text-stage-label font-semibold text-on-stage tabular">
-                                      {live.clock !== null && liveClock !== null
-                                        ? `Sekarang · ${formatHour(liveClock)}`
-                                        : "Sekarang"}
-                                    </p>
-                                  </div>
-                                  <div className="flex items-baseline gap-1 flex-wrap">
-                                    <span
-                                      className={`font-display font-bold text-[28px] sm:text-[32px] leading-none tracking-[-0.03em] tabular ${
-                                        live.zone !== null
-                                          ? stageNowColorClass(live.zone)
-                                          : "text-on-stage-2"
-                                      }`}
-                                    >
-                                      {live.zone !== null ? (
-                                        <RollingNumber
-                                          value={String(Math.round(live.nowPct))}
-                                          unit="%"
-                                          zoneKey={live.zone}
-                                          className="[&>span:last-child]:-mr-[0.18em]"
-                                        />
-                                      ) : (
-                                        "—"
-                                      )}
-                                    </span>
-                                    {live.zone !== null ? (
-                                      <span className="text-[15px] sm:text-[16px] font-medium leading-none text-on-stage-2">
-                                        {ZONE_LABEL[live.zone]}
+                                      <span className="text-[16px] sm:text-[19px] font-medium leading-none text-on-stage">
+                                        {ZONE_LABEL[primaryZone]}
                                       </span>
-                                    ) : null}
+                                    </div>
+                                  </div>
+
+                                  {/* ANGKA SEKUNDER (<= 40% ukuran utama, dipisah garis tegas — P1-1) */}
+                                  <div className="flex flex-col gap-1 border-l border-stage-line pl-4 sm:pl-6 pb-1 min-w-0">
+                                    <p className="text-[14px] text-on-stage-2 tabular leading-snug">
+                                      {secondaryLabel}
+                                    </p>
+                                    <div className="flex items-baseline gap-1.5 flex-wrap">
+                                      <span
+                                        className={`font-display font-bold text-[20px] sm:text-[22px] leading-none tracking-[-0.02em] tabular ${secondaryColorCls}`}
+                                      >
+                                        {secondaryPct !== null ? (
+                                          <RollingNumber
+                                            value={String(secondaryPct)}
+                                            unit="%"
+                                            zoneKey={secondaryZone ?? undefined}
+                                            className="[&>span:last-child]:-mr-[0.12em]"
+                                          />
+                                        ) : (
+                                          "—"
+                                        )}
+                                      </span>
+                                      {secondaryZone !== null ? (
+                                        <span className="text-[14px] font-medium leading-none text-on-stage-2">
+                                          {ZONE_LABEL[secondaryZone]}
+                                        </span>
+                                      ) : null}
+                                    </div>
                                   </div>
                                 </div>
-                              </div>
 
-                              <p className="hidden md:block text-[15px] text-on-stage-2 max-w-[60ch] tabular">
-                                {redZoneInfo.sentence}
-                              </p>
-                            </motion.div>
-                          )}
-                        </AnimatePresence>
+                                {/* P1-2: Peringatan utang tidur bila >= 1 jam */}
+                                {sleepDebtHours >= 1 ? (
+                                  <p className="inline-flex items-center gap-2 self-start rounded-[4px] border border-stage-line bg-stage-well px-3 py-1.5 text-[14px] text-on-stage tabular">
+                                    <span
+                                      aria-hidden="true"
+                                      className="w-2 h-2 rounded-full bg-accent shrink-0"
+                                    />
+                                    <span>
+                                      Utang tidur {formatNumberId(sleepDebtHours)} jam — energi pagimu mulai dari{" "}
+                                      {Math.round(shownResult.E0)}%
+                                    </span>
+                                  </p>
+                                ) : null}
+
+                                <p className="hidden md:block text-[15px] text-on-stage-2 max-w-[60ch] tabular">
+                                  {whatIfActive ? (
+                                    <>
+                                      {energyDelta >= 0
+                                        ? `Naik ${energyDelta} poin saat tidur dari ${formatPct(baseResult.energyAtBed)}.`
+                                        : `Turun ${Math.abs(energyDelta)} poin saat tidur dari ${formatPct(baseResult.energyAtBed)}.`}{" "}
+                                      {sleepDeltaText} {redZoneInfo.sentence}
+                                    </>
+                                  ) : (
+                                    redZoneInfo.sentence
+                                  )}
+                                </p>
+                              </motion.div>
+                            </AnimatePresence>
+                          );
+                        })()}
                       </div>
                     </div>
 
@@ -1705,18 +1715,20 @@ export function TodayClient() {
                     </p>
 
                     {/* A1: Tombol menyebut hasilnya ("Coba ubah kebiasaan" + keterangan "lihat bedanya di baterai") */}
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-2 pt-0.5">
+                    <div className="flex flex-wrap items-center gap-2 sm:gap-x-3 pt-0.5">
                       <div className="inline-flex flex-wrap items-center gap-2">
                         <Button
-                          variant="toggle"
+                          variant="primary"
                           surface="stage"
-                          active={whatIfActive}
-                          className="!h-11 !px-4 sm:!h-12 sm:!px-5 text-[14px] sm:text-[15px]"
+                          aria-pressed={whatIfActive}
+                          className="!h-11 !px-4 sm:!h-12 sm:!px-5 text-[14px] sm:text-[15px] whitespace-nowrap"
                           onClick={handleToggleWhatIfAction}
                         >
-                          Coba ubah kebiasaan
+                          {whatIfActive
+                            ? "Selesai simulasi"
+                            : "Coba ubah kebiasaan"}
                         </Button>
-                        <span className="text-[14px] text-on-stage-2">
+                        <span className="hidden sm:inline text-[14px] text-on-stage-2">
                           {whatIfActive
                             ? "geser penanda di bawah"
                             : "lihat bedanya di baterai"}
@@ -1731,7 +1743,7 @@ export function TodayClient() {
                           <Button
                             variant="secondary"
                             surface="stage"
-                            className="group !h-11 !px-4 sm:!h-12 sm:!px-5 text-[14px] sm:text-[15px]"
+                            className="group !h-11 !px-3 sm:!h-12 sm:!px-5 text-[14px] sm:text-[15px] whitespace-nowrap"
                           >
                             <span>Contoh hari</span>
                             <ChevronDown
@@ -1780,35 +1792,67 @@ export function TodayClient() {
                     </div>
                   </div>
 
-                  {/* Kolom 9–12: Kesiapan tidur + Lihat detail + SATU tokoh unik */}
-                  <div className="col-span-4 md:col-span-3 lg:col-span-4 flex items-center md:items-end justify-between md:justify-end gap-4 md:gap-5 border-t border-stage-line pt-3 md:border-t-0 md:pt-0">
-                    <div className="flex flex-col items-start md:items-end gap-1 pb-1 shrink-0">
-                      <span className="text-[14px] text-on-stage-2 whitespace-nowrap">
-                        Kesiapan tidur
-                      </span>
-                      <span className="text-med-num text-on-stage tabular">
-                        <RollingNumber
-                          value={String(Math.round(shownResult.sleepReadiness))}
-                        />
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => setDetailOpen(true)}
-                        className="btn-text-clean inline-flex items-center gap-1 text-[14px] font-medium text-on-stage-2 hover:text-on-stage cursor-pointer pt-1"
-                      >
-                        <span>Lihat detail</span>
-                        <ChevronRight
-                          size={15}
-                          strokeWidth={1.75}
-                          absoluteStrokeWidth
-                          className="btn-chevron"
-                          aria-hidden="true"
-                        />
-                      </button>
+                  {/* Kolom 9–12: Siap tidur nyenyak + tooltip + Lihat detail + SATU tokoh unik */}
+                  <div className="col-span-4 md:col-span-3 lg:col-span-4 flex items-center md:items-end justify-between md:justify-end gap-3 md:gap-5 border-t border-stage-line pt-2.5 md:border-t-0 md:pt-0">
+                    <div className="flex flex-col items-start md:items-end gap-0.5 sm:gap-1 pb-0.5 shrink-0">
+                      <div className="inline-flex items-center gap-1.5">
+                        <span className="text-[14px] text-on-stage-2 whitespace-nowrap">
+                          Siap tidur nyenyak
+                        </span>
+                        <Popover.Root>
+                          <Popover.Trigger asChild>
+                            <button
+                              type="button"
+                              aria-label="Penjelasan skor siap tidur nyenyak"
+                              className="hit inline-flex items-center justify-center w-6 h-6 rounded-full text-on-stage-2 hover:text-on-stage cursor-pointer"
+                            >
+                              <HelpCircle
+                                size={15}
+                                strokeWidth={1.75}
+                                absoluteStrokeWidth
+                                aria-hidden="true"
+                              />
+                            </button>
+                          </Popover.Trigger>
+                          <Popover.Portal>
+                            <Popover.Content
+                              align="end"
+                              sideOffset={8}
+                              className="z-50 w-[min(280px,calc(100vw-32px))] rounded-[4px] bg-surface border border-border shadow-float px-3.5 py-2.5 text-[14px] text-ink leading-[1.5]"
+                            >
+                              Dihitung dari sisa kafein, jeda layar sebelum tidur, dan jam tidurmu hari ini.
+                            </Popover.Content>
+                          </Popover.Portal>
+                        </Popover.Root>
+                      </div>
+                      <div className="flex items-baseline gap-3 md:flex-col md:items-end md:gap-1">
+                        <span className="text-med-num text-on-stage tabular inline-flex items-baseline gap-0.5">
+                          <RollingNumber
+                            value={String(Math.round(shownResult.sleepReadiness))}
+                          />
+                          <span className="text-[16px] font-normal text-on-stage-2">
+                            /100
+                          </span>
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setDetailOpen(true)}
+                          className="hit btn-text-clean inline-flex items-center gap-1 min-h-11 sm:min-h-0 text-[14px] font-medium text-on-stage-2 hover:text-on-stage cursor-pointer"
+                        >
+                          <span>Lihat detail</span>
+                          <ChevronRight
+                            size={15}
+                            strokeWidth={1.75}
+                            absoluteStrokeWidth
+                            className="btn-chevron"
+                            aria-hidden="true"
+                          />
+                        </button>
+                      </div>
                     </div>
 
-                    <ViewTransition name="tokoh" share="morph" default="none">
-                      <div className="shrink-0">
+                    <SafeViewTransition name="tokoh" share="morph" default="none">
+                      <div className="shrink-0 origin-right scale-[0.76] sm:scale-100 -my-3 sm:my-0">
                         <Character
                           zone={stageCharacterState.zone}
                           fill={shownResult.energyAtBed}
@@ -1819,7 +1863,7 @@ export function TodayClient() {
                           onStage
                         />
                       </div>
-                    </ViewTransition>
+                    </SafeViewTransition>
                   </div>
 
                   {/* Kolom 1–12: Baterai 24 sel penuh + garis waktu seret langsung */}
@@ -1906,7 +1950,7 @@ export function TodayClient() {
                 </>
               )}
             </Stage>
-          </ViewTransition>
+          </SafeViewTransition>
         </div>
 
         {/* =================================================================

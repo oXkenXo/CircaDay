@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, ViewTransition } from "react";
+import { useEffect, useState } from "react";
 import { Character } from "@/components/battery/Character";
+import { SafeViewTransition } from "@/components/ui/SafeViewTransition";
 import { ThemeToggleButton } from "@/components/ui/ThemeToggleButton";
 
 /**
@@ -21,7 +22,7 @@ export function LandingTopBar() {
   }, []);
 
   return (
-    <ViewTransition name="header" share="morph" default="none">
+    <SafeViewTransition name="header" share="morph" default="none">
       <header
         data-vt-chrome="1"
         className={`sticky top-0 z-30 h-14 md:h-16 bg-bg transition-colors duration-[var(--dur-select)] ease-[var(--ease-out)] ${
@@ -76,6 +77,6 @@ export function LandingTopBar() {
           </nav>
         </div>
       </header>
-    </ViewTransition>
+    </SafeViewTransition>
   );
 }

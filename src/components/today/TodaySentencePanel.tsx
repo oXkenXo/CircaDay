@@ -1,8 +1,9 @@
 "use client";
 
 import * as Popover from "@radix-ui/react-popover";
-import { Minus, Plus } from "lucide-react";
+import { Minus, PhoneOff, Plus } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import Link from "next/link";
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Panel } from "@/components/ui/Panel";
@@ -15,6 +16,7 @@ import {
   DEFAULT_CONSTANTS,
   type EngineConstants,
   type MentalState,
+  rel,
   type ScreenIntensity,
 } from "@/lib/engine/engine";
 import {
@@ -48,6 +50,10 @@ interface TodaySentencePanelProps {
   unfilledFields?: ("screen" | "screenOff" | "mental")[];
   onPatch: (patch: Partial<DailyLogRecord>) => void;
   onJournalChange: (text: string) => void;
+  includeJournalInAi?: boolean;
+  sendingJournalToAi?: boolean;
+  rateLimitSeconds?: number;
+  onSendJournalToAi?: () => void;
   onOpenFullSheet: () => void;
 }
 
@@ -73,6 +79,10 @@ export function TodaySentencePanel({
   unfilledFields = [],
   onPatch,
   onJournalChange,
+  includeJournalInAi = false,
+  sendingJournalToAi = false,
+  rateLimitSeconds = 0,
+  onSendJournalToAi,
   onOpenFullSheet,
 }: TodaySentencePanelProps) {
   const reduced = useReducedMotion();
@@ -83,6 +93,13 @@ export function TodaySentencePanel({
 
   const napEntry = findActivityEntry(log.recovery_entries, "nap");
   const walkEntry = findActivityEntry(log.recovery_entries, "walk");
+
+  // P1-2: Peringatan jeda layar bila HP mati < 1 jam sebelum target tidur (tanpa mengubah rumus)
+  const awakeSpanH = rel(log.target_bedtime, log.wake_hour) || 24;
+  const screenOffRelH = rel(log.screen_off_time, log.wake_hour) || 24;
+  const screenGapMin = Math.round(Math.max(0, awakeSpanH - screenOffRelH) * 60);
+  const showScreenGapWarning =
+    !unfilledFields.includes("screenOff") && screenGapMin < 60;
 
   const handleAddActivity = (kind: ActivityKind) => {
     const time = defaultActivityClock(kind, log.wake_hour, log.target_bedtime);
@@ -747,6 +764,29 @@ export function TodaySentencePanel({
 
         {/* Baris nilai bawaan (hilang halus setelah satu nilai diubah — FRONTEND 8.1 & 9.2) */}
         <AnimatePresence initial={false}>
+          {showScreenGapWarning ? (
+            <motion.p
+              key="screen-gap-warn"
+              initial={reduced ? false : { opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: "auto" }}
+              exit={reduced ? undefined : { opacity: 0, height: 0 }}
+              transition={reduced ? { duration: 0.01 } : { duration: 0.2, ease: EASE_OUT }}
+              className="flex items-start gap-2 rounded-[4px] border border-border bg-band/70 px-3 py-2 text-[14px] text-ink leading-[1.45] overflow-hidden"
+            >
+              <PhoneOff
+                size={15}
+                strokeWidth={1.75}
+                absoluteStrokeWidth
+                aria-hidden="true"
+                className="shrink-0 mt-0.5 text-accent-text"
+              />
+              <span>
+                {screenGapMin <= 0
+                  ? "HP mati tepat saat jam tidur. Idealnya 1 jam sebelumnya."
+                  : `HP mati ${screenGapMin} menit sebelum tidur. Idealnya 1 jam.`}
+              </span>
+            </motion.p>
+          ) : null}
           {showDefaultHint ? (
             <motion.p
               key="default-hint"
@@ -803,12 +843,59 @@ export function TodaySentencePanel({
                   maxLength={280}
                   value={log.journal_text ?? ""}
                   onChange={(e) => onJournalChange(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (
+                      (e.ctrlKey || e.metaKey) &&
+                      e.key === "Enter" &&
+                      includeJournalInAi &&
+                      (log.journal_text ?? "").trim().length > 0 &&
+                      !sendingJournalToAi &&
+                      rateLimitSeconds === 0 &&
+                      onSendJournalToAi
+                    ) {
+                      e.preventDefault();
+                      onSendJournalToAi();
+                    }
+                  }}
                   placeholder="Tulis singkat hal yang memengaruhi energimu hari ini…"
-                  className="w-full rounded-[4px] border border-border bg-surface px-3.5 py-2.5 text-[15px] text-ink resize-none"
+                  className="w-full rounded-[4px] border border-border bg-surface px-3.5 py-2.5 text-[16px] sm:text-[15px] text-ink resize-none"
                 />
-                <p className="text-[14px] text-ink-2">
-                  Hanya dikirim ke AI jika kamu mengizinkan di Pengaturan.
-                </p>
+                {includeJournalInAi ? (
+                  <div className="flex flex-wrap items-center justify-between gap-2.5 pt-0.5">
+                    <p className="text-[14px] text-ink-2">
+                      Izin aktif — catatan ini ikut dikirim saat meminta saran AI.
+                    </p>
+                    {onSendJournalToAi ? (
+                      <Button
+                        variant="secondary"
+                        disabled={
+                          (log.journal_text ?? "").trim().length === 0 ||
+                          sendingJournalToAi ||
+                          rateLimitSeconds > 0
+                        }
+                        onClick={onSendJournalToAi}
+                        className="!h-10 !px-3.5 text-[14px] shrink-0"
+                      >
+                        {rateLimitSeconds > 0
+                          ? `Coba lagi (${rateLimitSeconds}d)`
+                          : sendingJournalToAi
+                            ? "Mengirim…"
+                            : "Kirim ke saran AI"}
+                      </Button>
+                    ) : null}
+                  </div>
+                ) : (
+                  <p className="text-[14px] text-ink-2">
+                    Hanya dikirim ke AI jika kamu mengizinkan di{" "}
+                    <Link
+                      href="/settings#ai-privasi"
+                      className="text-ink link-clean"
+                    >
+                      Pengaturan
+                    </Link>
+                    .
+                  </p>
+                )}
               </div>
             </motion.div>
           ) : null}

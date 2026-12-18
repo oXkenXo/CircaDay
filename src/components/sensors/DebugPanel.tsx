@@ -26,7 +26,7 @@ export function DebugPanel() {
   return (
     <aside
       aria-label="Panel debug kalibrasi"
-      className="fixed bottom-20 md:bottom-4 right-4 z-50 rounded-[4px] bg-surface border border-border shadow-float p-3 text-[14px] text-ink mono-slashed max-w-[260px]"
+      className="fixed bottom-[calc(16px+var(--bottom-nav-offset,0px)+env(safe-area-inset-bottom))] md:bottom-4 right-4 z-50 rounded-[4px] bg-surface border border-border shadow-float p-3 text-[14px] text-ink mono-slashed max-w-[260px]"
     >
       <p className="font-medium mb-1.5 text-ink">Debug kalibrasi</p>
       <dl className="grid grid-cols-2 gap-x-3 gap-y-1 text-ink-2">
@@ -45,6 +45,12 @@ export function DebugPanel() {
         <dt>eyeBlink</dt>
         <dd className="text-right text-ink">
           {debug.lastBlinkAvg !== null ? debug.lastBlinkAvg.toFixed(2) : "—"}
+        </dd>
+        <dt>eyeLookUp</dt>
+        <dd className="text-right text-ink">
+          {debug.lastEyeLookUpAvg !== null
+            ? debug.lastEyeLookUpAvg.toFixed(2)
+            : "—"}
         </dd>
         <dt>fps</dt>
         <dd className="text-right text-ink">

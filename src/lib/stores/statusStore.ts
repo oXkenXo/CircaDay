@@ -28,6 +28,7 @@ export interface DebugTelemetry {
   lastYawDeg: number | null;
   lastPitchDeg: number | null;
   lastBlinkAvg: number | null;
+  lastEyeLookUpAvg: number | null;
   fps: number | null;
 }
 
@@ -74,6 +75,7 @@ export const useStatusStore = create<StatusState>()(
         lastYawDeg: null,
         lastPitchDeg: null,
         lastBlinkAvg: null,
+        lastEyeLookUpAvg: null,
         fps: null,
       },
       setAiSource: (aiSource) => set({ aiSource }),

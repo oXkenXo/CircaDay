@@ -1,19 +1,24 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { todayIsoWib } from "@/lib/format";
+import { activeDayIsoWib, todayIsoWib } from "@/lib/format";
+import { useDayStore } from "@/lib/stores/dayStore";
 
 const FALLBACK_SSR_DATE = "2026-12-14";
 
-let currentDateSnapshot = FALLBACK_SSR_DATE;
+let currentMinuteBucket = 0;
 const listeners = new Set<() => void>();
 let intervalId: ReturnType<typeof setInterval> | null = null;
 let visibilityBound = false;
 
-function refreshTodaySnapshot() {
-  const next = todayIsoWib();
-  if (next !== currentDateSnapshot) {
-    currentDateSnapshot = next;
+function computeMinuteBucket(): number {
+  return Math.floor(Date.now() / 30_000);
+}
+
+function refreshClockSnapshot() {
+  const next = computeMinuteBucket();
+  if (next !== currentMinuteBucket) {
+    currentMinuteBucket = next;
     for (const listener of listeners) {
       listener();
     }
@@ -22,17 +27,17 @@ function refreshTodaySnapshot() {
 
 function handleVisibilityChange() {
   if (typeof document !== "undefined" && document.visibilityState === "visible") {
-    refreshTodaySnapshot();
+    refreshClockSnapshot();
   }
 }
 
-function subscribeTodayWib(listener: () => void): () => void {
+function subscribeClockWib(listener: () => void): () => void {
   if (typeof window === "undefined") return () => {};
-  currentDateSnapshot = todayIsoWib();
+  currentMinuteBucket = computeMinuteBucket();
   listeners.add(listener);
 
   if (intervalId === null) {
-    intervalId = setInterval(refreshTodaySnapshot, 30_000);
+    intervalId = setInterval(refreshClockSnapshot, 30_000);
   }
   if (!visibilityBound && typeof document !== "undefined") {
     document.addEventListener("visibilitychange", handleVisibilityChange);
@@ -54,23 +59,39 @@ function subscribeTodayWib(listener: () => void): () => void {
   };
 }
 
-function getClientTodaySnapshot(): string {
-  const fresh = todayIsoWib();
-  if (fresh !== currentDateSnapshot) {
-    currentDateSnapshot = fresh;
+function getClientClockBucket(): number {
+  const fresh = computeMinuteBucket();
+  if (fresh !== currentMinuteBucket) {
+    currentMinuteBucket = fresh;
   }
-  return currentDateSnapshot;
+  return currentMinuteBucket;
 }
 
 /**
- * Mengembalikan tanggal hari ini (YYYY-MM-DD WIB) secara aman terhadap prerender
- * Next.js 16 Cache Components tanpa memanggil `new Date()` saat SSR, dan otomatis
- * berganti saat melewati 00.00 WIB atau saat tab kembali terlihat.
+ * Mengembalikan tanggal kalender hari ini (YYYY-MM-DD WIB) secara aman terhadap prerender
+ * Next.js 16 Cache Components tanpa memanggil `new Date()` saat SSR.
  */
 export function useTodayIsoWib(): string {
-  return useSyncExternalStore(
-    subscribeTodayWib,
-    getClientTodaySnapshot,
-    () => FALLBACK_SSR_DATE,
+  const bucket = useSyncExternalStore(
+    subscribeClockWib,
+    getClientClockBucket,
+    () => 0,
   );
+  if (bucket === 0) return FALLBACK_SSR_DATE;
+  return todayIsoWib(new Date(bucket * 30_000));
+}
+
+/**
+ * Mengembalikan "hari aktif" pengguna (YYYY-MM-DD WIB) yang tidak terputus tepat pukul 00.00
+ * saat pengguna belum tidur — berganti saat jam bangun log terakhir dilewati (atau paling cepat 04.00 WIB).
+ */
+export function useActiveDayIsoWib(): string {
+  const bucket = useSyncExternalStore(
+    subscribeClockWib,
+    getClientClockBucket,
+    () => 0,
+  );
+  const logs = useDayStore((s) => s.logs);
+  if (bucket === 0) return FALLBACK_SSR_DATE;
+  return activeDayIsoWib(logs, new Date(bucket * 30_000));
 }

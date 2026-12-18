@@ -259,7 +259,7 @@ export function OnboardingQuestions({
             className="flex flex-col gap-3.5"
             aria-live="polite"
           >
-            <p className="text-[19px] sm:text-[21px] font-medium leading-[1.3] text-on-stage">
+            <p className="text-[18px] sm:text-[20px] font-medium leading-[1.3] text-on-stage">
               {current.question}
             </p>
             {current.body}

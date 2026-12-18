@@ -330,26 +330,26 @@ insert into public.cms_caffeine_presets (name, caffeine_mg, icon_name, sort_orde
 on conflict do nothing;
 
 insert into public.cms_recovery_protocols (title, category, sensor_type, duration_sec, energy_boost, sort_order, steps) values
-  ('Peregangan leher', 'neck', 'camera', 30, 5, 1, '[
+  ('Peregangan leher', 'neck', 'camera', 30, 2, 1, '[
      {"text": "Tengokkan kepala perlahan ke kanan", "check": {"type": "yaw", "min_deg": 20}, "hold_sec": 3},
      {"text": "Tengokkan kepala perlahan ke kiri",  "check": {"type": "yaw", "max_deg": -20}, "hold_sec": 3},
      {"text": "Tundukkan kepala, dagu ke dada",      "check": {"type": "pitch", "min_deg": 20}, "hold_sec": 3},
      {"text": "Kembali tegak dan tarik napas",       "check": {"type": "timer"}, "hold_sec": 5}
    ]'::jsonb),
-  ('Senam mata 20-20-20', 'eye', 'camera', 30, 4, 2, '[
-     {"text": "Lirik ke kiri tanpa menggerakkan kepala",  "check": {"type": "blendshape", "name": "eyeLookOut", "min": 0.5}, "hold_sec": 2},
-     {"text": "Lirik ke kanan tanpa menggerakkan kepala", "check": {"type": "blendshape", "name": "eyeLookIn",  "min": 0.5}, "hold_sec": 2},
-     {"text": "Lirik ke atas",                            "check": {"type": "blendshape", "name": "eyeLookUp",  "min": 0.5}, "hold_sec": 2},
-     {"text": "Pejamkan mata dengan rileks",              "check": {"type": "blendshape", "name": "eyeBlink",   "min": 0.7}, "hold_sec": 5},
+  ('Senam mata 20-20-20', 'eye', 'camera', 30, 2, 2, '[
+     {"text": "Lirik ke kiri tanpa menggerakkan kepala",  "check": {"type": "blendshape", "name": "eyeLookOut", "min": 0.38}, "hold_sec": 2},
+     {"text": "Lirik ke kanan tanpa menggerakkan kepala", "check": {"type": "blendshape", "name": "eyeLookIn",  "min": 0.38}, "hold_sec": 2},
+     {"text": "Lirik ke atas",                            "check": {"type": "blendshape", "name": "eyeLookUp",  "min": 0.22}, "hold_sec": 2},
+     {"text": "Pejamkan mata dengan rileks",              "check": {"type": "blendshape", "name": "eyeBlink",   "min": 0.55}, "hold_sec": 5},
      {"text": "Pandang benda sejauh 6 meter",             "check": {"type": "timer"}, "hold_sec": 10}
    ]'::jsonb),
-  ('Napas kotak 4-4-4-4', 'breathing', 'mic', 32, 5, 3, '[
+  ('Napas kotak 4-4-4-4', 'breathing', 'mic', 32, 3, 3, '[
      {"text": "Tarik napas lewat hidung", "check": {"type": "timer"}, "hold_sec": 4},
      {"text": "Tahan",                    "check": {"type": "timer"}, "hold_sec": 4},
      {"text": "Hembuskan ke arah mikrofon", "check": {"type": "mic_exhale", "min_db_above_baseline": 10}, "hold_sec": 4},
      {"text": "Tahan",                    "check": {"type": "timer"}, "hold_sec": 4}
    ]'::jsonb),
-  ('Regangkan badan', 'neck', 'camera_pose', 30, 6, 4, '[
+  ('Regangkan badan', 'neck', 'camera_pose', 30, 3, 4, '[
      {"text": "Rentangkan kedua tangan ke atas",   "check": {"type": "arms_up"}, "hold_sec": 5},
      {"text": "Condongkan badan ke kanan",         "check": {"type": "side_bend", "dir": "right", "min_deg": 15}, "hold_sec": 3},
      {"text": "Condongkan badan ke kiri",          "check": {"type": "side_bend", "dir": "left",  "min_deg": 15}, "hold_sec": 3},

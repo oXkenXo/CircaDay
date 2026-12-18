@@ -8,7 +8,7 @@ import { PrivacyConsentView } from "@/components/sensors/PrivacyModal";
 import { Button } from "@/components/ui/Button";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { Sheet } from "@/components/ui/Sheet";
-import { currentClockWib, todayIsoWib } from "@/lib/format";
+import { activeDayIsoWib, currentClockWib } from "@/lib/format";
 import { EASE_OUT } from "@/lib/motion";
 import {
   createFaceLandmarker,
@@ -200,7 +200,11 @@ export function WorkModeBar() {
       const posture = classifyWorkPosture(postureFrames);
       const fatigue = computeFatigueFromFrames(fatigueFrames, CHECK_DURATION_SEC);
       if (fatigue.valid) {
-        setFatigue(todayIsoWib(), fatigue.score, currentClockWib());
+        setFatigue(
+          activeDayIsoWib(useDayStore.getState().logs),
+          fatigue.score,
+          currentClockWib(),
+        );
       }
 
       const parts: string[] = [];

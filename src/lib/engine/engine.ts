@@ -53,6 +53,7 @@ export interface EngineConstants {
   shift: Record<Chronotype, number>;
   zona_puncak: number; zona_stabil: number; zona_rendah: number;
   kafein_aman_tidur: number; kafein_acuan_cutoff: number;
+  caffeine_min_lead_h: number;
 }
 
 /** Nilai bawaan (PRD Tabel 7). Admin dapat menimpa lewat app_config (FR-38). */
@@ -73,6 +74,7 @@ export const DEFAULT_CONSTANTS: EngineConstants = {
   shift: { morning: -1, normal: 0, night: 2 },
   zona_puncak: 70, zona_stabil: 40, zona_rendah: 25,
   kafein_aman_tidur: 50, kafein_acuan_cutoff: 100,
+  caffeine_min_lead_h: 8,
 };
 
 export interface HourFactors { dasar: number; layar: number; tugas: number; bising: number; lelah: number }
@@ -129,10 +131,16 @@ export function caffeineAt(h: number, entries: [number, number][], halfLife: num
   return c;
 }
 
-/** Rumus (8) PRD: max(0, ...) mencegah minuman <= 50 mg menghasilkan batas setelah jam tidur. */
+/**
+ * Rumus (8) PRD + jeda aman minimum `caffeine_min_lead_h` (8 jam, Drake dkk. 2013):
+ * cutoff = min(hasil waktu paruh, bedTime - 8 jam) untuk dosis > kafein_aman_tidur.
+ */
 export function caffeineCutoff(bedTime: number, halfLifeEff: number, mg: number,
                                K: EngineConstants = DEFAULT_CONSTANTS): number {
-  return mod(bedTime - halfLifeEff * Math.max(0, Math.log2(mg / K.kafein_aman_tidur)), 24);
+  if (mg <= K.kafein_aman_tidur) return mod(bedTime, 24);
+  const halfLifeLead = halfLifeEff * Math.max(0, Math.log2(mg / K.kafein_aman_tidur));
+  const lead = Math.max(halfLifeLead, K.caffeine_min_lead_h);
+  return mod(bedTime - lead, 24);
 }
 
 export function zoneOf(e: number, K: EngineConstants = DEFAULT_CONSTANTS): Zone {

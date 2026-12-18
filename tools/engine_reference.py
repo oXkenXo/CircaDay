@@ -24,6 +24,7 @@ DEFAULTS = dict(
     shift={"morning": -1, "normal": 0, "night": 2},
     zona_puncak=70.0, zona_stabil=40.0, zona_rendah=25.0,
     kafein_aman_tidur=50.0, kafein_acuan_cutoff=100.0,
+    caffeine_min_lead_h=8.0,
 )
 
 
@@ -54,8 +55,12 @@ def caffeine_at(h, entries, H_ef):
 
 
 def t_cut(bed_clock, H_ef, mg, K=DEFAULTS):
-    """Jam terakhir minum `mg` kafein agar sisa saat tidur <= kafein_aman_tidur."""
-    return (bed_clock - H_ef * max(0.0, math.log2(mg / K["kafein_aman_tidur"]))) % 24
+    """Jam terakhir minum `mg` kafein: paling lambat min(hasil waktu paruh, bedTime - caffeine_min_lead_h)."""
+    if mg <= K["kafein_aman_tidur"]:
+        return bed_clock % 24
+    half_life_lead = H_ef * max(0.0, math.log2(mg / K["kafein_aman_tidur"]))
+    lead = max(half_life_lead, K["caffeine_min_lead_h"])
+    return (bed_clock - lead) % 24
 
 
 def zona(e, K=DEFAULTS):

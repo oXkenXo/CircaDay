@@ -61,11 +61,15 @@ describe("aturan PRD v2.1", () => {
     expect(simulate({ ...base, screenOffTime: 21.75 }).screenPenalty).toBe(20);
   });
 
-  it("t_cut minuman <= 50 mg sama dengan jam tidur, tidak melewatinya", () => {
+  it("t_cut minuman <= 50 mg sama dengan jam tidur; > 50 mg paling lambat min(waktu paruh, bedTime - 8 jam)", () => {
     expect(caffeineCutoff(22, 5, 30)).toBe(22);
     expect(caffeineCutoff(22, 5, 50)).toBe(22);
-    expect(caffeineCutoff(22, 5, 100)).toBeCloseTo(17, 12);
-    expect(caffeineCutoff(0, 5, 100)).toBeCloseTo(19, 12);
+    // Waktu paruh 5 jam < 8 jam -> batas minimal 8 jam sebelum tidur
+    expect(caffeineCutoff(22, 5, 100)).toBeCloseTo(14, 12);
+    expect(caffeineCutoff(0, 5, 100)).toBeCloseTo(16, 12);
+    expect(caffeineCutoff(1, 5, 100)).toBeCloseTo(17, 12);
+    // Waktu paruh lebih panjang (sensitivitas tinggi 7 jam, 200 mg -> 14 jam) -> tetap ikut waktu paruh
+    expect(caffeineCutoff(23, 7, 200)).toBeCloseTo(9, 12);
   });
 
   it("target tidur dari profil memengaruhi E0", () => {

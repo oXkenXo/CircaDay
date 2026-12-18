@@ -259,7 +259,7 @@ export function EnergyBalance() {
           <div className="flex items-baseline justify-between gap-3">
             <div className="flex items-baseline gap-2.5">
               <span
-                className={`font-display text-[36px] font-bold leading-none tabular ${
+                className={`font-display text-[32px] font-bold leading-none tabular ${
                   shownZone === "Kritis" ? "text-accent" : "text-on-stage"
                 }`}
               >

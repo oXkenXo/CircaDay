@@ -27,7 +27,7 @@ export const TOUR_STEPS: TourStep[] = [
   {
     id: "halo",
     target: '[aria-label="Panggung baterai energi hari ini"]',
-    title: "Halo, aku Betra!",
+    title: "Halo, aku Betra",
     body: "Aku menghitung energimu jam demi jam selama 24 jam, dari tidur, kopi, dan layarmu.",
     expression: "Segar",
     zone: "Puncak",
@@ -398,7 +398,7 @@ export function BetraTour() {
             {TOUR_STEPS.map((s, i) => (
               <span
                 key={s.id}
-                className={`h-1.5 rounded-full transition-all duration-300 ${
+                className={`h-1.5 rounded-full transition-[width,background-color] duration-300 ${
                   i === index ? "w-5 bg-ink" : "w-1.5 bg-border"
                 }`}
               />

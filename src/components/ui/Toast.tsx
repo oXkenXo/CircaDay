@@ -96,7 +96,7 @@ export function ToastHost() {
     <div
       aria-live="polite"
       aria-atomic="true"
-      className="fixed z-50 inset-x-4 bottom-[calc(16px+var(--workmode-offset,0px)+env(safe-area-inset-bottom))] md:inset-x-auto md:left-6 md:bottom-[calc(24px+var(--workmode-offset,0px))] pointer-events-none flex justify-center md:justify-start"
+      className="fixed z-50 inset-x-4 bottom-[calc(16px+var(--bottom-nav-offset,0px)+var(--workmode-offset,0px)+env(safe-area-inset-bottom))] md:inset-x-auto md:left-6 md:bottom-[calc(24px+var(--workmode-offset,0px))] pointer-events-none flex justify-center md:justify-start"
     >
       <AnimatePresence mode="popLayout">
         {toast ? (

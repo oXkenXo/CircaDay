@@ -13,28 +13,24 @@ import {
 
 /**
  * Interpolasi linear energi pada jam dinding `clock` (0..23.99) dari kurva 25 titik.
- * Titik `rows[i]` berada di jam dinding `rows[i].clock` dengan energi `rows[i].energy`.
+ * Memakai jam relatif terhadap jam bangun (`rel = (clock - wake + 24) % 24`)
+ * sehingga jam lewat tengah malam (mis. 23.50 → 00.10 → 00.30 → 01.00) selalu
+ * berada berurutan di kurva yang sama tanpa melompat ke fase tidur pagi.
  */
 export function energyAtClock(result: EngineResult, clock: number): number {
   const rows = result.rows;
   if (rows.length === 0) return result.E[0] ?? 0;
 
-  // Cari pasangan titik yang mengapit clock (kurva melingkar 24 jam).
-  for (let i = 0; i < rows.length; i++) {
-    const cur = rows[i];
-    const next = rows[(i + 1) % rows.length];
-    const nextClock = i + 1 < rows.length ? next.clock : next.clock + 24;
-    const curClock = cur.clock;
-    let c = clock;
-    // Normalisasi clock ke rentang [curClock, nextClock]
-    while (c < curClock) c += 24;
-    if (c <= nextClock) {
-      const span = nextClock - curClock || 1;
-      const t = Math.min(1, Math.max(0, (c - curClock) / span));
-      return cur.energy + (next.energy - cur.energy) * t;
-    }
-  }
-  return rows[0].energy;
+  const wake = rows[0].clock;
+  const rel = (((clock - wake) % 24) + 24) % 24;
+  const h0 = Math.floor(rel) % rows.length;
+  const frac = rel - Math.floor(rel);
+  const e0 = result.E[h0] ?? rows[h0]?.energy ?? 0;
+  const e1 =
+    result.E[h0 + 1] ??
+    rows[(h0 + 1) % rows.length]?.energy ??
+    e0;
+  return e0 + (e1 - e0) * frac;
 }
 
 /** Zona dari persen energi menggunakan konstanta K (default: DEFAULT_CONSTANTS). */

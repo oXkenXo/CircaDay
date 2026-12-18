@@ -258,7 +258,7 @@ export function NoiseCheckDialog({
             className="flex flex-col gap-4"
           >
             <div className="rounded-[4px] bg-stage text-on-stage border border-stage-line p-6 flex flex-col gap-3">
-              <p className="font-display font-bold text-[36px] leading-tight text-on-stage">
+              <p className="font-display font-bold text-[32px] leading-tight text-on-stage">
                 Ruangan {resultCategory.toLowerCase()}
               </p>
               <p className="text-[16px] text-on-stage-2">

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { toEngineInput, type UserBioProfile } from "@/lib/adapters/toEngineInput";
 import { DEFAULT_CONSTANTS, simulate, withConstants } from "@/lib/engine/engine";
-import { todayIsoWib } from "@/lib/format";
+import { activeDayIsoWib, todayIsoWib } from "@/lib/format";
 import { selectTodaySimulation } from "@/lib/hooks/useTodaySimulation";
 import { zoneAtEnergy } from "@/lib/liveEnergy";
 import type { DailyLogRecord } from "@/lib/schemas/dailyLog";
@@ -124,9 +124,28 @@ describe("Konsistensi angka energi lintas halaman (/hari-ini, /recovery, /histor
   });
 
   it("pergantian hari 23.59 -> 00.01 WIB dan jadwal tidur tepi (00.00-02.00, bangun 04.00, tidur 20.00) bebas NaN/negatif/sel kosong", () => {
-    // 23.59 WIB = 16.59 UTC tanggal sama; 00.01 WIB = 17.01 UTC -> tanggal WIB esoknya
+    // 23.59 WIB = 16.59 UTC tanggal sama; 00.01 WIB = 17.01 UTC -> tanggal kalender WIB esoknya
     expect(todayIsoWib(new Date("2026-12-17T16:59:00.000Z"))).toBe("2026-12-17");
     expect(todayIsoWib(new Date("2026-12-17T17:01:00.000Z"))).toBe("2026-12-18");
+
+    // P0-1: Hari aktif tidak berganti tepat 00.00 saat pengguna belum tidur
+    const logsWithPrevDay = {
+      "2026-12-17": { ...createDefaultDailyLog("2026-12-17"), wake_hour: 7.5, target_bedtime: 1 },
+    };
+    // 23.50 WIB (16.50 UTC) -> 2026-12-17
+    expect(activeDayIsoWib(logsWithPrevDay, new Date("2026-12-17T16:50:00.000Z"))).toBe("2026-12-17");
+    // 00.10 WIB (17.10 UTC) -> tetap 2026-12-17
+    expect(activeDayIsoWib(logsWithPrevDay, new Date("2026-12-17T17:10:00.000Z"))).toBe("2026-12-17");
+    // 01.00 WIB (18.00 UTC) -> tetap 2026-12-17
+    expect(activeDayIsoWib(logsWithPrevDay, new Date("2026-12-17T18:00:00.000Z"))).toBe("2026-12-17");
+    // 07.29 WIB (00.29 UTC) -> tetap 2026-12-17 sebelum jam bangun
+    expect(activeDayIsoWib(logsWithPrevDay, new Date("2026-12-18T00:29:00.000Z"))).toBe("2026-12-17");
+    // 07.30 WIB (00.30 UTC) -> melewati jam bangun -> berganti ke 2026-12-18
+    expect(activeDayIsoWib(logsWithPrevDay, new Date("2026-12-18T00:30:00.000Z"))).toBe("2026-12-18");
+
+    // Tanpa log kemarin: berganti paling cepat 04.00 WIB
+    expect(activeDayIsoWib({}, new Date("2026-12-17T20:59:00.000Z"))).toBe("2026-12-17"); // 03.59 WIB
+    expect(activeDayIsoWib({}, new Date("2026-12-17T21:00:00.000Z"))).toBe("2026-12-18"); // 04.00 WIB
 
     const edgeCases: Array<{ wake: number; bed: number; off: number }> = [
       { wake: 7, bed: 0, off: 23.5 },

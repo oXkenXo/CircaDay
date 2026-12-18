@@ -178,7 +178,7 @@ function TwoProcessCurve() {
           </span>
           <span className="text-on-stage-2">
             C{" "}
-            <strong className="font-medium text-stage-cukup">{cPct}%</strong>
+            <strong className="font-medium text-stage-segar">{cPct}%</strong>
           </span>
         </div>
       </div>

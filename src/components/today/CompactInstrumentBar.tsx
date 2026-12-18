@@ -161,7 +161,7 @@ export function CompactInstrumentBar({
                         Sekarang
                       </span>
                       <span
-                        className={`font-display font-bold text-[19px] sm:text-[21px] leading-none tracking-[-0.02em] ${barNowColorClass(nowZone)}`}
+                        className={`font-display font-bold text-[18px] sm:text-[20px] leading-none tracking-[-0.02em] ${barNowColorClass(nowZone)}`}
                       >
                         <RollingNumber
                           value={String(roundedNow)}
@@ -185,7 +185,7 @@ export function CompactInstrumentBar({
                     <span className="min-[390px]:hidden">Tidur</span>
                   </span>
                   <span
-                    className={`font-display font-bold text-[19px] sm:text-[21px] leading-none tracking-[-0.02em] shrink-0 ${
+                    className={`font-display font-bold text-[18px] sm:text-[20px] leading-none tracking-[-0.02em] shrink-0 ${
                       isCritical ? "text-accent" : "text-on-stage"
                     }`}
                   >
@@ -203,9 +203,9 @@ export function CompactInstrumentBar({
                   ·
                 </span>
                 <span className="hidden lg:inline text-[14px] text-on-stage-2 whitespace-nowrap">
-                  Kesiapan tidur{" "}
+                  Siap tidur nyenyak:{" "}
                   <strong className="font-medium text-on-stage">
-                    {sleepReadiness}
+                    {sleepReadiness}/100
                   </strong>
                 </span>
                 <ArrowUp

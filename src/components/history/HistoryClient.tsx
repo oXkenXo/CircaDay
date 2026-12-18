@@ -14,6 +14,7 @@ import { Battery24, MiniBattery } from "@/components/battery/Battery24";
 import { Character } from "@/components/battery/Character";
 import type { TrendPoint } from "@/components/history/TrendChart";
 import { Button } from "@/components/ui/Button";
+import { EnergySplash } from "@/components/ui/EnergySplash";
 import { Panel } from "@/components/ui/Panel";
 import { RollingNumber } from "@/components/ui/RollingNumber";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
@@ -41,7 +42,7 @@ import {
   topRowDrains,
   ZONE_LABEL,
 } from "@/lib/format";
-import { useTodayIsoWib } from "@/lib/hooks/useClientClock";
+import { useActiveDayIsoWib } from "@/lib/hooks/useClientClock";
 import { EASE_OUT } from "@/lib/motion";
 import type { DailyLogRecord } from "@/lib/schemas/dailyLog";
 import { useCmsStore } from "@/lib/stores/cmsStore";
@@ -135,7 +136,7 @@ export function HistoryClient() {
     [cms.engineConstants],
   );
 
-  const today = useTodayIsoWib();
+  const today = useActiveDayIsoWib();
   const minDate = useMemo(
     () => shiftIsoDate(today, -(rangeDays - 1)),
     [today, rangeDays],
@@ -207,7 +208,7 @@ export function HistoryClient() {
       factorAgg.bising += f.bising;
       factorAgg.lelah += f.lelah;
       factorAgg.tidur +=
-        Math.max(0, profile.targetSleepHours - log.sleep_hours) * 10;
+        Math.max(0, targetSleepHours - log.sleep_hours) * 10;
     }
 
     const dominantMap: [string, number][] = [
@@ -219,16 +220,29 @@ export function HistoryClient() {
     ];
     dominantMap.sort((a, b) => b[1] - a[1]);
 
+    const totalSleepDebt = entries.reduce(
+      (s, e) => s + Math.max(0, targetSleepHours - e.log.sleep_hours),
+      0,
+    );
+    const totalSleepDebt7d = entries
+      .slice(-7)
+      .reduce(
+        (s, e) => s + Math.max(0, targetSleepHours - e.log.sleep_hours),
+        0,
+      );
+
     return {
       avgE,
       avgSleep,
       avgScreen,
       totalRecovery,
+      totalSleepDebt,
+      totalSleepDebt7d,
       highest,
       lowest,
       dominantLabel: dominantMap[0][0],
     };
-  }, [entries, profile.targetSleepHours]);
+  }, [entries, targetSleepHours]);
 
   // Panggil AI Pola Mingguan saat >= 7 hari tersedia (FR-27)
   const lastSeven = useMemo(() => entries.slice(-7), [entries]);
@@ -340,8 +354,14 @@ export function HistoryClient() {
   if (entries.length === 0) {
     const emptyDays = ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"];
     return (
-      <div className="relative overflow-x-clip">
-        <div className="mx-auto w-full max-w-[1200px] px-4 md:px-6 lg:px-8 pt-6 lg:pt-10 pb-16 flex flex-col gap-8">
+      <div className="relative overflow-hidden">
+        {/* Percikan energi (DESIGN 4.9): satu percikan zona lelah di ruang kosong belakang ilustrasi kosong */}
+        <EnergySplash
+          zone="lelah"
+          seed={37}
+          className="absolute top-28 -right-8 md:-top-4 md:right-6 lg:right-12 w-[50vw] max-w-[195px] md:max-w-none md:w-[300px] lg:w-[340px] z-0"
+        />
+        <div className="relative z-10 mx-auto w-full max-w-[1200px] px-4 md:px-6 lg:px-8 pt-6 lg:pt-10 pb-16 flex flex-col gap-8">
           <div className="flex flex-col gap-1">
             <h1 className="text-page-title text-ink">
               Riwayat <span className="font-normal text-ink-2">energi</span>
@@ -493,9 +513,11 @@ export function HistoryClient() {
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
               <div className="flex flex-col gap-1">
                 <h2 className="text-section-title text-on-stage">
-                  Peta energi{" "}
+                  {lastSeven.length < 3 ? "Catatan energi" : "Peta energi"}{" "}
                   <span className="font-normal text-on-stage-2">
-                    7 hari terakhir
+                    {lastSeven.length < 3
+                      ? `${lastSeven.length} hari tercatat`
+                      : "7 hari terakhir"}
                   </span>
                 </h2>
                 {stats ? (
@@ -699,6 +721,40 @@ export function HistoryClient() {
                     </div>
                   );
                 })}
+
+                {/* P2: Saat data < 3 hari, tampilkan bayangan tipis hari berikutnya + pesan ramah (bukan peta 7 hari kosong besar) */}
+                {lastSeven.length < 3 ? (
+                  <>
+                    {Array.from(
+                      { length: Math.min(2, 3 - lastSeven.length) },
+                      (_, ghostIdx) => (
+                        <div
+                          key={`ghost-day-${ghostIdx}`}
+                          aria-hidden="true"
+                          className="flex items-center gap-2 sm:gap-3 py-0.5 opacity-45"
+                        >
+                          <span className="w-9 sm:w-12 text-left text-[14px] text-on-stage-2 shrink-0">
+                            {ghostIdx === 0 ? "Besok" : "Lusa"}
+                          </span>
+                          <div className="flex-1 grid grid-cols-24 gap-[1px] sm:gap-[3px]">
+                            {Array.from({ length: 24 }, (_, colIdx) => (
+                              <span
+                                key={colIdx}
+                                className="h-5 sm:h-7 rounded-[2px] border border-dashed border-stage-line bg-stage-well/40"
+                              />
+                            ))}
+                          </div>
+                        </div>
+                      ),
+                    )}
+                    <div className="mt-2 rounded-[4px] border border-stage-line bg-stage-well px-4 py-3 text-[14px] text-on-stage-2 leading-[1.5]">
+                      <strong className="font-medium text-on-stage">
+                        Riwayatmu terisi setiap hari.
+                      </strong>{" "}
+                      Kembali besok untuk melihat polanya.
+                    </div>
+                  </>
+                ) : null}
               </div>
             </div>
 
@@ -746,7 +802,13 @@ export function HistoryClient() {
                   </span>
                 </h2>
 
-                <LazyTrendChart data={trendData} />
+                {entries.length >= 2 ? (
+                  <LazyTrendChart data={trendData} />
+                ) : (
+                  <p className="text-[15px] text-ink-2 leading-[1.6] py-6">
+                    Grafik tren muncul otomatis setelah ada minimal 2 hari catatan.
+                  </p>
+                )}
 
                 {stats ? (
                   <p className="text-[15px] text-ink-2 tabular pt-3 border-t border-border">
@@ -781,7 +843,7 @@ export function HistoryClient() {
                       <dt className="text-[14px] text-ink-2">
                         Rata-rata energi
                       </dt>
-                      <dd className="font-display font-bold text-[34px] leading-tight text-ink">
+                      <dd className="font-display font-bold text-[32px] leading-tight text-ink">
                         <RollingNumber
                           value={String(Math.round(stats.avgE))}
                           unit="%"
@@ -792,7 +854,7 @@ export function HistoryClient() {
                       <dt className="text-[14px] text-ink-2">
                         Tidur rata-rata
                       </dt>
-                      <dd className="font-display font-bold text-[34px] leading-tight text-ink flex items-baseline gap-1.5">
+                      <dd className="font-display font-bold text-[32px] leading-tight text-ink flex items-baseline gap-1.5">
                         <RollingNumber
                           value={formatNumberId(stats.avgSleep)}
                         />
@@ -800,12 +862,17 @@ export function HistoryClient() {
                           jam
                         </span>
                       </dd>
+                      {stats.totalSleepDebt7d >= 1 ? (
+                        <p className="text-[14px] text-accent-text pt-0.5">
+                          Utang tidur 7 hari: {formatNumberId(stats.totalSleepDebt7d)} jam
+                        </p>
+                      ) : null}
                     </div>
                     <div className="py-3 flex flex-col gap-0.5 pr-3 lg:pr-0">
                       <dt className="text-[14px] text-ink-2">
                         Layar rata-rata
                       </dt>
-                      <dd className="font-display font-bold text-[34px] leading-tight text-ink flex items-baseline gap-1.5">
+                      <dd className="font-display font-bold text-[32px] leading-tight text-ink flex items-baseline gap-1.5">
                         <RollingNumber
                           value={formatNumberId(stats.avgScreen)}
                         />
@@ -818,7 +885,7 @@ export function HistoryClient() {
                       <dt className="text-[14px] text-ink-2">
                         Sesi pemulihan
                       </dt>
-                      <dd className="font-display font-bold text-[34px] leading-tight text-ink">
+                      <dd className="font-display font-bold text-[32px] leading-tight text-ink">
                         <RollingNumber value={String(stats.totalRecovery)} />
                       </dd>
                     </div>
@@ -1033,8 +1100,8 @@ function DayArchiveDetail({
         {formatNumberId(log.sleep_hours)} jam, layar{" "}
         {formatNumberId(log.screen_hours)} jam, HP off{" "}
         {formatHour(log.screen_off_time)}. Rata-rata energi{" "}
-        {formatPct(sim.avgEnergy)}, kesiapan tidur{" "}
-        {Math.round(sim.sleepReadiness)}.
+        {formatPct(sim.avgEnergy)}, siap tidur nyenyak{" "}
+        {Math.round(sim.sleepReadiness)}/100.
       </p>
 
       {log.caffeine_entries.length > 0 ? (

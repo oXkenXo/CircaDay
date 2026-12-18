@@ -13,7 +13,6 @@ import { LandingTrust } from "@/components/landing/LandingTrust";
 import { OneDayScroll } from "@/components/landing/OneDayScroll";
 import { SensorFlowStage } from "@/components/landing/SensorFlowStage";
 import { PageTransition } from "@/components/shell/PageTransition";
-import { AccentVector } from "@/components/ui/AccentVector";
 import { Stage } from "@/components/ui/Stage";
 
 export const metadata: Metadata = {
@@ -39,7 +38,7 @@ export const metadata: Metadata = {
 export default function LandingPage() {
   return (
     <PageTransition>
-      <div className="min-h-screen flex flex-col bg-bg text-ink">
+      <div className="min-h-[100svh] flex flex-col bg-bg text-ink">
         <a
           href="#isi"
           className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-full focus:bg-ink focus:text-on-ink focus:px-4 focus:py-2 focus:text-[15px] focus:font-medium"
@@ -124,12 +123,6 @@ export default function LandingPage() {
             aria-labelledby="sec-sensor"
             className="relative overflow-hidden bg-bg py-16 lg:py-24"
           >
-            {/* Vektor berjangkar 2/2 (DESIGN 4.9 revisi 15 Des): gelombang-suara mengalir dari tepi kiri layar tepat ke tepi kiri panggung sensor */}
-            <AccentVector
-              variant="gelombang-suara"
-              layout="bleed-right"
-              className="hidden xl:block absolute left-0 top-[34%] w-[max(0px,calc(50vw-600px+32px))] overflow-hidden z-0"
-            />
             <div className="relative z-10 mx-auto w-full max-w-[1200px] px-4 md:px-6 lg:px-8">
               <div className="grid grid-cols-4 md:grid-cols-8 lg:grid-cols-12 gap-8 items-center">
                 <div className="col-span-4 md:col-span-8 lg:col-span-7 min-w-0 order-2 lg:order-1">

@@ -396,7 +396,7 @@ export function TaskListPanel({
                   if (titleError) setTitleError(null);
                 }}
                 placeholder="Tambah tugas, tekan Enter…"
-                className="h-11 w-full rounded-[4px] border border-border bg-surface pl-9 pr-3 text-[15px] text-ink transition-colors hover:border-ink-2"
+                className="h-11 w-full rounded-[4px] border border-border bg-surface pl-9 pr-3 text-[16px] sm:text-[15px] text-ink transition-colors hover:border-ink-2"
               />
             </div>
             <AnimatePresence>
@@ -491,7 +491,7 @@ export function TaskListPanel({
                         id="new-task-hour"
                         value={hourStr}
                         onChange={(e) => setHourStr(e.target.value)}
-                        className="h-11 w-full appearance-none rounded-[4px] border border-border bg-surface pl-3.5 pr-10 text-[15px] text-ink tabular cursor-pointer transition-colors hover:border-ink-2"
+                        className="h-11 w-full appearance-none rounded-[4px] border border-border bg-surface pl-3.5 pr-10 text-[16px] sm:text-[15px] text-ink tabular cursor-pointer transition-colors hover:border-ink-2"
                       >
                         <option value="">Belum ditentukan</option>
                         {Array.from({ length: 24 }, (_, h) => (

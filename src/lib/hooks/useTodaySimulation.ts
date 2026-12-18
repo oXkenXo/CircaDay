@@ -15,7 +15,7 @@ import {
   type Zone,
   zoneOf,
 } from "@/lib/engine/engine";
-import { useTodayIsoWib } from "@/lib/hooks/useClientClock";
+import { useActiveDayIsoWib } from "@/lib/hooks/useClientClock";
 import type { DailyLogRecord } from "@/lib/schemas/dailyLog";
 import type { TaskRecord } from "@/lib/schemas/task";
 import { useCmsStore } from "@/lib/stores/cmsStore";
@@ -93,7 +93,7 @@ export function selectTodaySimulation({
 export function useTodaySimulation(
   overrideLog?: Partial<DailyLogRecord> | null,
 ): TodaySimulationOutput & { hydrated: boolean } {
-  const today = useTodayIsoWib();
+  const today = useActiveDayIsoWib();
   const hydrated = useDayStore((s) => s.hydrated);
   const logs = useDayStore((s) => s.logs);
   const tasks = useTaskStore((s) => s.tasks);

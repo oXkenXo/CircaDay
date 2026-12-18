@@ -194,7 +194,7 @@ export function CaffeineSection({
                           value={query}
                           onChange={(e) => setQuery(e.target.value)}
                           placeholder="Contoh: kopi susu"
-                          className="h-11 rounded-[4px] border border-border bg-surface px-3 text-[15px] text-ink"
+                          className="h-11 rounded-[4px] border border-border bg-surface px-3 text-[16px] sm:text-[15px] text-ink"
                         />
                       </div>
                       <div
@@ -247,7 +247,7 @@ export function CaffeineSection({
                           maxLength={80}
                           value={customName}
                           onChange={(e) => setCustomName(e.target.value)}
-                          className="h-11 rounded-[4px] border border-border bg-surface px-3 text-[15px] text-ink"
+                          className="h-11 rounded-[4px] border border-border bg-surface px-3 text-[16px] sm:text-[15px] text-ink"
                         />
                       </div>
                       <div className="flex flex-col gap-1">
@@ -264,7 +264,7 @@ export function CaffeineSection({
                           max={500}
                           value={customMg}
                           onChange={(e) => setCustomMg(Number(e.target.value))}
-                          className="h-11 rounded-[4px] border border-border bg-surface px-3 text-[15px] text-ink tabular"
+                          className="h-11 rounded-[4px] border border-border bg-surface px-3 text-[16px] sm:text-[15px] text-ink tabular"
                         />
                       </div>
                       <Button type="submit" variant="primary" className="w-full">

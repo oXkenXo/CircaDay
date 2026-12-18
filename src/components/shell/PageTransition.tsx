@@ -1,4 +1,7 @@
+"use client";
+
 import { type ReactNode, ViewTransition } from "react";
+import { useDisablePageViewTransition } from "@/lib/hooks/useDisablePageViewTransition";
 
 interface PageTransitionProps {
   children: ReactNode;
@@ -6,10 +9,14 @@ interface PageTransitionProps {
 
 /**
  * Pembungkus transisi halaman bawaan React 19.3 / Next.js 16 (`<ViewTransition>`).
- * Harus berada sebagai elemen terluar di tiap `page.tsx` (bukan di `layout.tsx`)
- * agar animasi enter/exit berarah (`maju` / `mundur`) dan `page-fade` aktif.
+ * Aktif di desktop pointer halus; di mobile (< 768px), pointer coarse, atau reduced motion
+ * dirender polos tanpa ViewTransition (P0-3).
  */
 export function PageTransition({ children }: PageTransitionProps) {
+  const disabled = useDisablePageViewTransition();
+  if (disabled) {
+    return <>{children}</>;
+  }
   return (
     <ViewTransition
       enter={{

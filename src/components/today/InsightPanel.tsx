@@ -15,6 +15,8 @@ interface InsightPanelProps {
   loading: boolean;
   rateLimitSeconds: number;
   embedded?: boolean;
+  detailOpen?: boolean;
+  onDetailOpenChange?: (open: boolean) => void;
   onAction: (action: AiInsightOutput["suggestedAction"]) => void;
   onRefresh: () => void;
 }
@@ -41,11 +43,18 @@ export function InsightPanel({
   loading,
   rateLimitSeconds,
   embedded = false,
+  detailOpen: controlledOpen,
+  onDetailOpenChange,
   onAction,
   onRefresh,
 }: InsightPanelProps) {
   const reduced = useReducedMotion();
-  const [detailOpen, setDetailOpen] = useState(false);
+  const [internalOpen, setInternalOpen] = useState(false);
+  const detailOpen = controlledOpen ?? internalOpen;
+  const setDetailOpen = (next: boolean) => {
+    setInternalOpen(next);
+    onDetailOpenChange?.(next);
+  };
 
   const content = (
     <div id="saran" className="flex flex-col gap-2.5">
@@ -72,7 +81,7 @@ export function InsightPanel({
             <button
               type="button"
               aria-expanded={detailOpen}
-              onClick={() => setDetailOpen((v) => !v)}
+              onClick={() => setDetailOpen(!detailOpen)}
               className="btn-text-clean text-[14px] font-medium text-ink-2 hover:text-ink cursor-pointer whitespace-nowrap shrink-0 py-1"
             >
               {detailOpen ? "Tutup" : "Selengkapnya"}

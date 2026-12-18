@@ -15,35 +15,36 @@
   --surface: #FFFFFF;
   --border: #C3D3CB;
   --ink: #16231F;
-  --ink-2: #445952;
+  --ink-2: #3A5048;
   --on-ink: #FFFFFF;
   --accent: #D9363E;
   --accent-text: #9E1B24;
   --positive-text: #1E6346;
   --focus: #16231F;
 
-  /* Ramp zona terang — permukaan putih, mini baterai, isi tokoh (DESIGN 2.3 + merah pekat) */
-  --cell-segar: #3E9A74;
-  --cell-cukup: #7CC0A0;
+  /* Ramp zona terang — beda luminans tegas & terbaca deuteranopia */
+  --cell-segar: #2A8C65;
+  --cell-cukup: #6BB996;
   --cell-lelah: #C4E3D3;
-  --cell-habis: #DF4A52;
+  --cell-habis: #D9363E;
   --cell-tidur: #DCE5F0;
+  --splash-opacity: 0.12;
 
   /* Permukaan panggung gelap (DESIGN 2.2) */
   --stage: #15201C;
   --stage-well: #0E1613;
   --stage-line: #2E4039;
   --on-stage: #EEF4F1;
-  --on-stage-2: #A9BAB3;
+  --on-stage-2: #B2C2BC;
   --focus-stage: #EEF4F1;
   --sheen: rgba(255, 255, 255, 0.22);
   --stage-edge: inset 0 1px 0 rgba(255, 255, 255, 0.07);
 
-  /* Ramp zona panggung — terang = bertenaga, Kehabisan = accent (DESIGN 2.3) */
-  --stage-segar: #5CCB98;
-  --stage-cukup: #3A8C6B;
-  --stage-lelah: #2B5546;
-  --stage-tidur: #1F2B33;
+  /* Ramp zona panggung — lompatan luminans jelas (Segar 59% > Cukup 20% > Lelah 6%, Kehabisan crimson + pola) */
+  --stage-segar: #68DCA6;
+  --stage-cukup: #318866;
+  --stage-lelah: #1E4C3E;
+  --stage-tidur: #19232C;
 
   /* L4 Mengambang & kedalaman panel tema siang (DESIGN 4.4 & 11) */
   --scrim: rgba(22, 35, 31, 0.46);
@@ -77,32 +78,33 @@
   --border: #2A3438;
   --band: #182023;
   --ink: #E6EDEA;
-  --ink-2: #9AA9A4;
+  --ink-2: #A6B6B0;
   --on-ink: #141A1C;
-  --accent: #DC3C44;
+  --accent: #E03E46;
   --accent-text: #F27278;
-  --positive-text: #5CCB98;
+  --positive-text: #68DCA6;
   --focus: #E6EDEA;
 
-  --cell-segar: #4E9C7C;
-  --cell-cukup: #3B6E5A;
-  --cell-lelah: #2D4A40;
-  --cell-habis: #B82B33;
-  --cell-tidur: #232E3A;
+  --cell-segar: #52B88D;
+  --cell-cukup: #317A5E;
+  --cell-lelah: #22443A;
+  --cell-habis: #C93038;
+  --cell-tidur: #1E2833;
+  --splash-opacity: 0.15;
 
   --stage: #0D1311;
   --stage-well: #090E0C;
   --stage-line: #2C3A35;
   --on-stage: #EEF4F1;
-  --on-stage-2: #A9BAB3;
+  --on-stage-2: #B2C2BC;
   --focus-stage: #EEF4F1;
   --sheen: rgba(255, 255, 255, 0.22);
   --stage-edge: inset 0 1px 0 rgba(255, 255, 255, 0.06);
 
-  --stage-segar: #5CCB98;
-  --stage-cukup: #3A8C6B;
-  --stage-lelah: #2B5546;
-  --stage-tidur: #1F2B33;
+  --stage-segar: #68DCA6;
+  --stage-cukup: #318866;
+  --stage-lelah: #1E4C3E;
+  --stage-tidur: #19232C;
 
   --scrim: rgba(10, 14, 15, 0.6);
   --shadow-panel: none;
@@ -516,6 +518,32 @@
       transparent 90deg 180deg
     );
   background-size: 5px 100%, 100% 5px, 10px 10px;
+}
+
+@media (max-width: 639px) {
+  .cell-sheen::after {
+    background-image:
+      repeating-linear-gradient(
+        to right,
+        transparent 0px,
+        transparent 2.8px,
+        color-mix(in srgb, var(--stage-well) 52%, transparent) 2.8px,
+        color-mix(in srgb, var(--stage-well) 52%, transparent) 4px
+      ),
+      repeating-linear-gradient(
+        to bottom,
+        transparent 0px,
+        transparent 2.8px,
+        color-mix(in srgb, var(--stage-well) 52%, transparent) 2.8px,
+        color-mix(in srgb, var(--stage-well) 52%, transparent) 4px
+      ),
+      repeating-conic-gradient(
+        from 0deg at 50% 50%,
+        color-mix(in srgb, var(--on-stage) 10%, transparent) 0deg 90deg,
+        transparent 90deg 180deg
+      );
+    background-size: 4px 100%, 100% 4px, 8px 8px;
+  }
 }
 
 .cell-glow-segar {
@@ -934,6 +962,43 @@ sup {
   will-change: transform, opacity;
 }
 
+/* Percikan energi (DESIGN 4.9 revisi 17 Des): gerak GPU sangat pelan 14–16 detik, berhenti saat data-paused */
+@keyframes cd-splash-sway {
+  0%,
+  100% {
+    transform: rotate(0deg) scale(1, 1);
+  }
+  33% {
+    transform: rotate(2.4deg) scale(1.03, 0.975);
+  }
+  67% {
+    transform: rotate(-2.2deg) scale(0.98, 1.028);
+  }
+}
+
+@keyframes cd-splash-drop {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, calc(var(--drop-y, 6px) * -1), 0);
+  }
+}
+
+.cd-splash-body {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: cd-splash-sway 15s var(--ease-in-out) infinite;
+  will-change: transform;
+}
+
+.cd-splash-drop {
+  animation: cd-splash-drop 14s var(--ease-in-out) infinite;
+  animation-delay: var(--drop-delay, 0s);
+  will-change: transform;
+}
+
 /* Bar suara latar hidup di AmbientPlayer (A7, GPU transform) */
 @keyframes cd-ambient-bar {
   0%,
@@ -955,11 +1020,20 @@ sup {
   will-change: transform;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .cd-splash-body,
+  .cd-splash-drop {
+    animation: none !important;
+  }
+}
+
 [data-paused="true"] .cd-scan-line,
 [data-paused="true"] .cd-noise-bar,
 [data-paused="true"] .cd-arrow-pulse,
 [data-paused="true"].cd-vector-drift,
 [data-paused="true"] .cd-vector-drift,
+[data-paused="true"] .cd-splash-body,
+[data-paused="true"] .cd-splash-drop,
 [data-paused="true"] .cd-ambient-bar {
   animation-play-state: paused;
 }
@@ -1017,16 +1091,20 @@ html:not([data-vt-theme="1"])::view-transition-new(header) {
   animation: 220ms var(--ease-out) 40ms both cd-vt-fade;
 }
 
-/* Indikator tab aktif unik per breakpoint (mencegah nama ganda pada DOM responsif) */
-@media (min-width: 768px) {
+/* Indikator tab aktif hanya pada desktop >=768px (mobile memakai navigasi polos tanpa ViewTransition, P0-3) */
+@media (min-width: 768px) and (pointer: fine) {
   html:not([data-vt-theme="1"]) .vt-nav-desktop {
     view-transition-name: nav-aktif;
   }
 }
 
-@media (max-width: 767.98px) {
-  html:not([data-vt-theme="1"]) .vt-nav-mobile {
-    view-transition-name: nav-aktif;
+/* P0-3: Matikan seluruh animasi ViewTransition antar halaman pada mobile < 768px, pointer: coarse, atau reduced motion */
+@media (max-width: 767.98px), (pointer: coarse), (prefers-reduced-motion: reduce) {
+  html:not([data-vt-theme="1"])::view-transition-group(*),
+  html:not([data-vt-theme="1"])::view-transition-old(*),
+  html:not([data-vt-theme="1"])::view-transition-new(*) {
+    animation: none !important;
+    animation-duration: 0ms !important;
   }
 }
 

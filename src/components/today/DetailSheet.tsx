@@ -47,9 +47,10 @@ export function DetailSheet({
 
         <dl className="grid grid-cols-2 sm:grid-cols-4 gap-4 pb-4 border-b border-border tabular">
           <div>
-            <dt className="text-[14px] text-ink-2">Kesiapan tidur</dt>
+            <dt className="text-[14px] text-ink-2">Siap tidur nyenyak</dt>
             <dd className="text-[22px] font-display font-bold text-ink">
               {Math.round(result.sleepReadiness)}
+              <span className="text-[14px] font-normal text-ink-2">/100</span>
             </dd>
           </div>
           <div>

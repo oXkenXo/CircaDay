@@ -6,7 +6,7 @@ import { Stage } from "@/components/ui/Stage";
  */
 export function StageLoadingSkeleton() {
   return (
-    <div className="mx-auto w-full max-w-[1200px] px-4 md:px-6 lg:px-8 pt-6 lg:pt-8 pb-16 flex flex-col gap-6">
+    <div className="mx-auto w-full max-w-[1200px] min-h-[82svh] px-4 md:px-6 lg:px-8 pt-6 lg:pt-8 pb-16 flex flex-col gap-6">
       <div className="flex flex-col gap-2">
         <div className="h-9 w-56 rounded-[4px] bg-band" />
         <div className="h-5 w-96 max-w-full rounded-[4px] bg-band" />

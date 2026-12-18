@@ -3,11 +3,12 @@
 import { MoveHorizontal } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
-import { useEffect, useMemo, useState, ViewTransition } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { SafeViewTransition } from "@/components/ui/SafeViewTransition";
 import { Battery24 } from "@/components/battery/Battery24";
 import { Character } from "@/components/battery/Character";
-import { AccentVector } from "@/components/ui/AccentVector";
 import { Button } from "@/components/ui/Button";
+import { EnergySplash } from "@/components/ui/EnergySplash";
 import { RollingNumber } from "@/components/ui/RollingNumber";
 import { Stage } from "@/components/ui/Stage";
 import { DEFAULT_SCENARIOS } from "@/lib/cms/fallback";
@@ -56,11 +57,11 @@ function HeroStage({
 }) {
   const bedZone = zoneOf(activeResult.energyAtBed);
   return (
-    <ViewTransition name="panggung" share="morph" default="none">
+    <SafeViewTransition name="panggung" share="morph" default="none">
       <Stage
         ariaLabel="Simulator baterai contoh di halaman utama"
         offsetBlock
-        className="!p-5 sm:!p-7 lg:!p-8"
+        className="!p-5 sm:!p-6 lg:!p-7"
       >
         <div className="flex flex-col gap-4 sm:gap-5">
           {/* Kepala panggung: Angka panggung + Kata zona + Tokoh */}
@@ -94,9 +95,9 @@ function HeroStage({
 
               <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 text-[14px] sm:text-[15px] text-on-stage-2 tabular pt-0.5">
                 <span className="whitespace-nowrap">
-                  Kesiapan tidur{" "}
+                  Siap tidur nyenyak:{" "}
                   <strong className="font-medium text-on-stage">
-                    {Math.round(activeResult.sleepReadiness)}
+                    {Math.round(activeResult.sleepReadiness)}/100
                   </strong>
                 </span>
                 <AnimatePresence initial={false}>
@@ -127,7 +128,7 @@ function HeroStage({
             </div>
 
             {/* Tokoh baterai reaktif tunggal di panggung (G2 & G7 shared element) */}
-            <ViewTransition name="tokoh" share="morph" default="none">
+            <SafeViewTransition name="tokoh" share="morph" default="none">
               <div className="shrink-0">
                 <Character
                   zone={bedZone}
@@ -138,7 +139,7 @@ function HeroStage({
                   onStage
                 />
               </div>
-            </ViewTransition>
+            </SafeViewTransition>
           </div>
 
           {/* Baterai 24 sel LED + penanda kopi yang bisa diseret langsung (K9) */}
@@ -196,7 +197,7 @@ function HeroStage({
           </div>
         </div>
       </Stage>
-    </ViewTransition>
+    </SafeViewTransition>
   );
 }
 
@@ -263,9 +264,15 @@ export function LandingHero() {
   return (
     <section
       aria-labelledby="landing-h1"
-      className="relative overflow-hidden bg-bg pt-4 pb-6 sm:pt-8 sm:pb-8 lg:min-h-[calc(100svh-80px)] lg:flex lg:items-center lg:py-10"
+      className="relative overflow-hidden bg-bg pt-4 pb-6 sm:pt-6 sm:pb-8 lg:min-h-[calc(100svh-80px)] lg:flex lg:items-center lg:py-6"
     >
-      <div className="relative z-10 mx-auto w-full max-w-[1200px] px-4 md:px-6 lg:px-8 flex flex-col gap-6 lg:gap-8">
+      {/* Percikan energi 1/2 landing (DESIGN 4.9): di ruang kosong kanan atas di luar panggung, tidak di belakang teks */}
+      <EnergySplash
+        zone="segar"
+        seed={11}
+        className="absolute top-[290px] -right-10 md:-top-8 md:-right-6 lg:-top-10 lg:-right-8 xl:right-2 w-[50vw] max-w-[190px] md:max-w-none md:w-[300px] lg:w-[360px] z-0"
+      />
+      <div className="relative z-10 mx-auto w-full max-w-[1200px] px-4 md:px-6 lg:px-8 flex flex-col gap-5 lg:gap-6">
         {/* Satu grid: mobile satu kolom dengan urutan teks → panggung; desktop 5/7 */}
         <div className="grid grid-cols-4 md:grid-cols-8 lg:grid-cols-12 gap-5 lg:gap-8 items-center">
           {/* Kolom teks (mobile order-1, desktop kolom 1–5) */}
@@ -330,54 +337,60 @@ export function LandingHero() {
           </div>
         </div>
 
-        {/* Baris alur KONDISIMU → ENERGIMU → LAKUKAN INI berjangkar pada kurva sirkadian (DESIGN 4.9) */}
+        {/* Baris alur KONDISIMU → ENERGIMU → LAKUKAN INI (garis rambut + 3 titik langkah, tanpa kartu) */}
         <nav
           aria-label="Alur singkat memakai CircaDay"
-          className="relative pt-3 border-t border-border md:border-t-0 md:pt-0"
+          className="relative pt-4 border-t border-border"
         >
-          {/* Kurva sirkadian 24 jam selebar kontainer — 3 titik langkah duduk tepat di atas kurva, label bersih di bawahnya */}
-          <div className="hidden md:block relative h-11 mb-2" aria-hidden="true">
-            <AccentVector
-              variant="sirkadian"
-              layout="flow-track"
-              className="w-full"
-            />
-            <span className="absolute left-[10px] top-[30px] -translate-y-1/2 w-2.5 h-2.5 rounded-full bg-cell-segar ring-4 ring-bg" />
-            <span className="absolute left-[calc(33.333%+14px)] top-[12px] -translate-y-1/2 w-2.5 h-2.5 rounded-full bg-ink ring-4 ring-bg" />
-            <span className="absolute left-[calc(66.666%+16px)] top-[30px] -translate-y-1/2 w-2.5 h-2.5 rounded-full bg-accent ring-4 ring-bg" />
-          </div>
-
           <ol className="grid grid-cols-1 md:grid-cols-3 gap-3 md:gap-6 text-[15px] text-ink-2">
-            <li className="flex flex-col gap-0.5 md:pl-2">
-              <a
-                href="#sensor"
-                className="font-medium text-ink link-clean self-start"
-              >
-                Ceritakan harimu
-              </a>
-              <span className="text-[14px] text-ink-2 leading-[1.45]">
+            <li className="flex flex-col gap-0.5">
+              <div className="flex items-center gap-2">
+                <span
+                  aria-hidden="true"
+                  className="w-2 h-2 rounded-full bg-cell-segar shrink-0"
+                />
+                <a
+                  href="#sensor"
+                  className="font-medium text-ink link-clean"
+                >
+                  Ceritakan harimu
+                </a>
+              </div>
+              <span className="text-[14px] text-ink-2 leading-[1.45] pl-4">
                 Isi rutinitas atau scan wajah 10 detik
               </span>
             </li>
-            <li className="flex flex-col gap-0.5 md:pl-3">
-              <a
-                href="#cara-kerja"
-                className="font-medium text-ink link-clean self-start"
-              >
-                Lihat baterai 24 jam
-              </a>
-              <span className="text-[14px] text-ink-2 leading-[1.45]">
+            <li className="flex flex-col gap-0.5">
+              <div className="flex items-center gap-2">
+                <span
+                  aria-hidden="true"
+                  className="w-2 h-2 rounded-full bg-ink shrink-0"
+                />
+                <a
+                  href="#cara-kerja"
+                  className="font-medium text-ink link-clean"
+                >
+                  Lihat baterai 24 jam
+                </a>
+              </div>
+              <span className="text-[14px] text-ink-2 leading-[1.45] pl-4">
                 Coba ubah jam kopi dan tidurmu
               </span>
             </li>
-            <li className="flex flex-col gap-0.5 md:pl-4">
-              <a
-                href="#dapat"
-                className="font-medium text-ink link-clean self-start"
-              >
-                Lakukan sarannya
-              </a>
-              <span className="text-[14px] text-ink-2 leading-[1.45]">
+            <li className="flex flex-col gap-0.5">
+              <div className="flex items-center gap-2">
+                <span
+                  aria-hidden="true"
+                  className="w-2 h-2 rounded-full bg-accent shrink-0"
+                />
+                <a
+                  href="#dapat"
+                  className="font-medium text-ink link-clean"
+                >
+                  Lakukan sarannya
+                </a>
+              </div>
+              <span className="text-[14px] text-ink-2 leading-[1.45] pl-4">
                 Jadwal AI dan pemulihan 30 detik
               </span>
             </li>

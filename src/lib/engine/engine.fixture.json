@@ -1,4 +1,4 @@
-{
+﻿{
  "begadang": {
   "input": {
    "wakeHour": 7,
@@ -91,7 +91,7 @@
    "caffeineAtBed": 65.80436971578587,
    "sleepReadiness": 70.25868908526424,
    "screenPenalty": 10.0,
-   "caffeineCutoff": 19.0,
+   "caffeineCutoff": 16.0,
    "avgEnergy": 32.270357021791376,
    "drain": [
     3.534090909090909,
@@ -270,7 +270,7 @@
    "caffeineAtBed": 48.968469185406974,
    "sleepReadiness": 85.3094592443779,
    "screenPenalty": 0.0,
-   "caffeineCutoff": 19.0,
+   "caffeineCutoff": 16.0,
    "avgEnergy": 39.91017064945069,
    "drain": [
     3.534090909090909,
@@ -431,7 +431,7 @@
    "caffeineAtBed": 16.493848884661176,
    "sleepReadiness": 95.05184533460165,
    "screenPenalty": 0.0,
-   "caffeineCutoff": 17.0,
+   "caffeineCutoff": 14.0,
    "avgEnergy": 77.59330058163981,
    "drain": [
     2.9,
@@ -618,7 +618,7 @@
    "caffeineAtBed": 59.026745475627884,
    "sleepReadiness": 62.29197635731164,
    "screenPenalty": 20.0,
-   "caffeineCutoff": 18.0,
+   "caffeineCutoff": 15.0,
    "avgEnergy": 49.48496020406964,
    "drain": [
     3.9850746268656714,
@@ -792,7 +792,7 @@
    "caffeineAtBed": 75.58937124413993,
    "sleepReadiness": 57.323188626758025,
    "screenPenalty": 20.0,
-   "caffeineCutoff": 18.0,
+   "caffeineCutoff": 15.0,
    "avgEnergy": 33.71137716329332,
    "drain": [
     3.5625,
@@ -953,7 +953,7 @@
    "caffeineAtBed": 22.73574849765597,
    "sleepReadiness": 93.17927545070322,
    "screenPenalty": 0.0,
-   "caffeineCutoff": 17.0,
+   "caffeineCutoff": 14.0,
    "avgEnergy": 71.71307825517513,
    "drain": [
     2.9,
@@ -1130,7 +1130,7 @@
    "caffeineAtBed": 16.493848884661176,
    "sleepReadiness": 95.05184533460165,
    "screenPenalty": 0.0,
-   "caffeineCutoff": 17.0,
+   "caffeineCutoff": 14.0,
    "avgEnergy": 76.21094764046336,
    "drain": [
     2.9,
@@ -1304,7 +1304,7 @@
    "caffeineAtBed": 98.69185067007943,
    "sleepReadiness": 60.39244479897617,
    "screenPenalty": 10.0,
-   "caffeineCutoff": 17.0,
+   "caffeineCutoff": 16.0,
    "avgEnergy": 45.13178501577967,
    "drain": [
     3.534090909090909,

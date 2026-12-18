@@ -137,6 +137,7 @@ export const engineConstantsSchema = z
     zona_rendah: nonNeg.max(100),
     kafein_aman_tidur: z.number().gt(0).max(500),
     kafein_acuan_cutoff: z.number().gt(0).max(500),
+    caffeine_min_lead_h: nonNeg.max(16).default(8),
   })
   .superRefine((val, ctx) => {
     if (!(val.zona_puncak > val.zona_stabil && val.zona_stabil > val.zona_rendah)) {

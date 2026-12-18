@@ -112,6 +112,39 @@ export function currentClockWib(now: Date = new Date()): number {
 }
 
 /**
+ * Menentukan "hari aktif" (YYYY-MM-DD WIB) agar pergantian hari TIDAK memotong hari
+ * tepat pukul 00.00 saat pengguna belum tidur:
+ * - Jika log hari kalender hari ini sudah ada → pakai hari kalender hari ini.
+ * - Jika log kemarin ada dan jam sekarang belum melewati jam bangun log tersebut
+ *   (minimal 04.00 WIB) → tetap pakai hari kemarin.
+ * - Jika belum ada log keduanya → berganti paling cepat pukul 04.00 WIB.
+ */
+export function activeDayIsoWib(
+  logs: Record<string, { wake_hour?: number } | undefined>,
+  now: Date = new Date(),
+): string {
+  const calToday = todayIsoWib(now);
+  if (logs[calToday]) return calToday;
+
+  const calYesterday = shiftIsoDate(calToday, -1);
+  const clock = currentClockWib(now);
+  const yesterdayLog = logs[calYesterday];
+
+  if (yesterdayLog) {
+    const wakeThreshold = Math.max(
+      4,
+      typeof yesterdayLog.wake_hour === "number" ? yesterdayLog.wake_hour : 4,
+    );
+    if (clock < wakeThreshold) {
+      return calYesterday;
+    }
+    return calToday;
+  }
+
+  return clock < 4 ? calYesterday : calToday;
+}
+
+/**
  * Membangkitkan ringkasan teks satu kalimat dari rentang zona berurutan
  * untuk aksesibilitas Battery24 (FRONTEND.md 9.1).
  */

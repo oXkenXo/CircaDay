@@ -36,37 +36,134 @@ function computeChargeDelays(
 }
 
 /**
- * Hitung pergeseran horizontal (`translateX` dalam %) untuk teks penunjuk di atas baterai
- * agar label selalu tetap di dalam lebar baterai `[0%, 100%]` pada semua ukuran layar (termasuk 375px),
- * sementara garis penunjuknya tetap tepat di jam sebenarnya dan bergerak mulus tanpa lompatan.
+ * Tata letak label penunjuk atas ("Sekarang" & "Tidur") berbasis lebar piksel nyata
+ * agar label selalu di dalam `[0, trackWidth]` dan TIDAK PERNAH saling bertumpuk
+ * pada jam apa pun (00.00–23.59) maupun lebar layar kecil (360px–375px).
  */
-function markerLabelShiftPct(
-  pct: number,
-  edgeSpanPct: number,
-  siblingSide: "left" | "right" | null = null,
-): number {
-  const clampedPct = Math.max(0, Math.min(100, pct));
-  let baseShift = -50;
-  if (clampedPct < edgeSpanPct) {
-    baseShift = -50 * (clampedPct / edgeSpanPct);
-  } else if (clampedPct > 100 - edgeSpanPct) {
-    baseShift = -100 + 50 * ((100 - clampedPct) / edgeSpanPct);
+interface TopMarkerLayout {
+  nowText: string;
+  bedText: string;
+  nowLeftPx: number;
+  bedLeftPx: number;
+  nowElevated: boolean;
+}
+
+function estimateLabelWidthPx(text: string): number {
+  return Math.ceil(text.length * 7.8 + 6);
+}
+
+function layoutTopMarkers(opts: {
+  showNow: boolean;
+  showBed: boolean;
+  nowPct: number;
+  bedPct: number;
+  trackWidth: number;
+  nowLong: string;
+  bedLong: string;
+  compact: boolean;
+}): TopMarkerLayout {
+  const safeW = Math.max(220, opts.trackWidth);
+  const gap = 8;
+
+  let nowText = opts.compact ? opts.nowLong : opts.nowLong;
+  let bedText = opts.compact ? "Tidur" : opts.bedLong;
+
+  const placeSingle = (pct: number, text: string) => {
+    const w = estimateLabelWidthPx(text);
+    const anchor = (Math.max(0, Math.min(100, pct)) / 100) * safeW;
+    return Math.max(0, Math.min(safeW - w, anchor - w / 2));
+  };
+
+  if (!opts.showNow || !opts.showBed) {
+    return {
+      nowText,
+      bedText,
+      nowLeftPx: opts.showNow ? placeSingle(opts.nowPct, nowText) : 0,
+      bedLeftPx: opts.showBed ? placeSingle(opts.bedPct, bedText) : 0,
+      nowElevated: false,
+    };
   }
 
-  const minSafeShift = Math.max(-100, -50 * (clampedPct / edgeSpanPct));
-  const maxSafeShift = Math.min(0, -100 + 50 * ((100 - clampedPct) / edgeSpanPct));
+  const solvePair = (nText: string, bText: string) => {
+    const nowW = estimateLabelWidthPx(nText);
+    const bedW = estimateLabelWidthPx(bText);
+    let nowL = placeSingle(opts.nowPct, nText);
+    let bedL = placeSingle(opts.bedPct, bText);
 
-  let desired = baseShift;
-  if (siblingSide === "right") {
-    desired = baseShift - 56;
-  } else if (siblingSide === "left") {
-    desired = baseShift + 56;
+    const nowIsLeft = opts.nowPct <= opts.bedPct;
+    const leftL = nowIsLeft ? nowL : bedL;
+    const leftW = nowIsLeft ? nowW : bedW;
+    const rightL = nowIsLeft ? bedL : nowL;
+    const rightW = nowIsLeft ? bedW : nowW;
+
+    const overlap = leftL + leftW + gap - rightL;
+    if (overlap <= 0) {
+      return { ok: true, nowL, bedL };
+    }
+
+    // Coba dorong berlawanan arah secara simetris dalam batas [0, safeW]
+    let nextLeft = Math.max(0, leftL - Math.ceil(overlap / 2));
+    let nextRight = Math.min(safeW - rightW, rightL + Math.ceil(overlap / 2));
+
+    // Jika masih kurang, habiskan sisa ruang ke kiri atau ke kanan
+    const rem1 = nextLeft + leftW + gap - nextRight;
+    if (rem1 > 0) {
+      const pullLeft = Math.min(nextLeft, rem1);
+      nextLeft -= pullLeft;
+      const rem2 = rem1 - pullLeft;
+      if (rem2 > 0) {
+        const pushRight = Math.min(safeW - rightW - nextRight, rem2);
+        nextRight += pushRight;
+      }
+    }
+
+    const finalOverlap = nextLeft + leftW + gap - nextRight;
+    nowL = nowIsLeft ? nextLeft : nextRight;
+    bedL = nowIsLeft ? nextRight : nextLeft;
+
+    // Pastikan garis penunjuk tetap terhubung dekat dengan teksnya sendiri (tidak melenceng jauh ke label tetangga)
+    const nowAnchor = (Math.max(0, Math.min(100, opts.nowPct)) / 100) * safeW;
+    const bedAnchor = (Math.max(0, Math.min(100, opts.bedPct)) / 100) * safeW;
+    const nowAligned = nowAnchor >= nowL - 10 && nowAnchor <= nowL + nowW + 10;
+    const bedAligned = bedAnchor >= bedL - 10 && bedAnchor <= bedL + bedW + 10;
+
+    return { ok: finalOverlap <= 0 && nowAligned && bedAligned, nowL, bedL };
+  };
+
+  // Percobaan 1: label penuh (di mobile "Tidur" sudah ringkas)
+  const try1 = solvePair(nowText, bedText);
+  if (try1.ok) {
+    return {
+      nowText,
+      bedText,
+      nowLeftPx: try1.nowL,
+      bedLeftPx: try1.bedL,
+      nowElevated: false,
+    };
   }
 
-  if (minSafeShift > maxSafeShift) {
-    return -clampedPct;
+  // Percobaan 2: ringkas kedua label ("Sekarang" & "Tidur")
+  nowText = "Sekarang";
+  bedText = "Tidur";
+  const try2 = solvePair(nowText, bedText);
+  if (try2.ok) {
+    return {
+      nowText,
+      bedText,
+      nowLeftPx: try2.nowL,
+      bedLeftPx: try2.bedL,
+      nowElevated: false,
+    };
   }
-  return Math.max(minSafeShift, Math.min(maxSafeShift, desired));
+
+  // Percobaan 3: terlalu berdekatan di layar sangat sempit → naikkan "Sekarang" satu tingkat vertikal
+  return {
+    nowText: opts.nowLong,
+    bedText: "Tidur",
+    nowLeftPx: placeSingle(opts.nowPct, opts.nowLong),
+    bedLeftPx: placeSingle(opts.bedPct, "Tidur"),
+    nowElevated: true,
+  };
 }
 
 const ZONE_RANK: Record<Zone, number> = {
@@ -187,15 +284,15 @@ const BatteryCell = memo(function BatteryCell({
 
   const compareOutlineCls = improved
     ? onStage
-      ? "outline-2 outline-dashed outline-on-stage -outline-offset-2"
-      : "border-2 border-dashed border-ink"
+      ? "border border-dashed border-on-stage/90 sm:border-0 sm:outline-2 sm:outline-dashed sm:outline-on-stage sm:-outline-offset-2"
+      : "border border-dashed border-ink sm:border-2"
     : worsened
-      ? "outline-2 outline-dashed outline-accent -outline-offset-2"
+      ? "border border-dashed border-accent sm:border-0 sm:outline-2 sm:outline-dashed sm:outline-accent sm:-outline-offset-2"
       : "";
 
   const dimmedCls = dimmed ? "opacity-[0.2] saturate-50" : "opacity-100";
 
-  const commonClass = `relative flex-1 min-w-0 h-full rounded-[6px] ${
+  const commonClass = `relative flex-1 min-w-0 h-full rounded-[3px] sm:rounded-[6px] ${
     readOnly ? "cursor-default" : "cursor-pointer"
   } flex items-center justify-center overflow-hidden ${fillCls} ${dimmedCls} ${
     isDragging
@@ -228,7 +325,7 @@ const BatteryCell = memo(function BatteryCell({
       {isCurrentHour ? (
         <span
           aria-hidden="true"
-          className={`absolute top-0 inset-x-0 h-[3px] rounded-t-[6px] z-10 ${
+          className={`absolute top-0 inset-x-0 h-[3px] rounded-t-[3px] sm:rounded-t-[6px] z-10 ${
             onStage ? "bg-on-stage" : "bg-ink"
           }`}
         />
@@ -263,14 +360,14 @@ const BatteryCell = memo(function BatteryCell({
       {activeRow.phase === "awake" && activeRow.zone === "Kritis" ? (
         <span
           aria-hidden="true"
-          className={`pointer-events-none absolute bottom-1.5 left-1/2 -translate-x-1/2 z-10 w-[5px] h-[5px] rotate-45 ${
+          className={`pointer-events-none absolute bottom-1 sm:bottom-1.5 left-1/2 -translate-x-1/2 z-10 w-[4px] h-[4px] sm:w-[5px] sm:h-[5px] rotate-45 ${
             onStage ? "bg-on-stage/90" : "bg-on-ink/90"
           }`}
         />
       ) : activeRow.phase === "awake" && activeRow.zone === "Rendah" ? (
         <span
           aria-hidden="true"
-          className={`pointer-events-none absolute bottom-1.5 left-1/2 -translate-x-1/2 z-10 w-2.5 h-[2px] rounded-full ${
+          className={`pointer-events-none absolute bottom-1 sm:bottom-1.5 left-1/2 -translate-x-1/2 z-10 w-[5px] sm:w-2.5 h-[2px] rounded-full ${
             onStage ? "bg-on-stage-2/80" : "bg-ink-2/70"
           }`}
         />
@@ -287,7 +384,7 @@ const BatteryCell = memo(function BatteryCell({
           initial={reduced ? false : { opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ duration: 0.24, ease: EASE_OUT }}
-          className="pointer-events-none absolute inset-0 translate-y-[3px] rounded-[6px] border border-stage-line"
+          className="pointer-events-none absolute inset-0 translate-y-[3px] rounded-[3px] sm:rounded-[6px] border border-stage-line"
         />
       ) : null}
 
@@ -451,23 +548,45 @@ export function Battery24({
   const [focusedIndex, setFocusedIndex] = useState<number>(0);
   const [internalDragging, setInternalDragging] = useState(false);
   const [inViewport, setInViewport] = useState(true);
+  const [batteryWidth, setBatteryWidth] = useState(320);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const cellRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
   // G6: Jeda gelombang LED ketika baterai berada di luar viewport agar 60fps tetap mulus
   useEffect(() => {
-    if (typeof IntersectionObserver === "undefined") return;
     const el = containerRef.current;
     if (!el) return;
-    const obs = new IntersectionObserver(
-      (entries) => {
-        const entry = entries[0];
-        if (entry) setInViewport(entry.isIntersecting);
-      },
-      { rootMargin: "160px 0px" },
-    );
-    obs.observe(el);
-    return () => obs.disconnect();
+
+    const cleanups: (() => void)[] = [];
+    if (typeof IntersectionObserver !== "undefined") {
+      const obs = new IntersectionObserver(
+        (entries) => {
+          const entry = entries[0];
+          if (entry) setInViewport(entry.isIntersecting);
+        },
+        { rootMargin: "160px 0px" },
+      );
+      obs.observe(el);
+      cleanups.push(() => obs.disconnect());
+    }
+
+    if (typeof ResizeObserver !== "undefined") {
+      const measure = () => {
+        const w = el.getBoundingClientRect().width;
+        if (w > 0) setBatteryWidth(Math.max(220, w - 10));
+      };
+      measure();
+      const ro = new ResizeObserver((entries) => {
+        const w = entries[0]?.contentRect.width;
+        if (w && w > 0) setBatteryWidth(Math.max(220, w - 10));
+      });
+      ro.observe(el);
+      cleanups.push(() => ro.disconnect());
+    }
+
+    return () => {
+      for (const fn of cleanups) fn();
+    };
   }, []);
 
   const isStage = variant !== "static";
@@ -573,8 +692,8 @@ export function Battery24({
       ? Math.max(12, Math.min(88, ((activeIndex + 0.5) / 24) * 100))
       : 50;
 
-  // Tinggi bodi baterai resmi DESIGN 7: 112px desktop / 80px mobile
-  const heightCls = "h-[80px] md:h-[112px]";
+  // Tinggi bodi baterai resmi DESIGN 7: 112px desktop / 76px–80px mobile
+  const heightCls = "h-[74px] sm:h-[84px] md:h-[112px]";
 
   const interactiveCoffee =
     Boolean(onCoffeeChange) &&
@@ -604,16 +723,31 @@ export function Battery24({
   const showNowMarker = currentIdx >= 0;
   const showBedMarker = isFull && bedIdx >= 0;
   const markersSameCell = showNowMarker && showBedMarker && currentIdx === bedIdx;
-  const markersClose =
-    showNowMarker &&
-    showBedMarker &&
-    !markersSameCell &&
-    Math.abs(currentIdx - bedIdx) <= 3;
-  const markersVeryClose =
-    showNowMarker &&
-    showBedMarker &&
-    !markersSameCell &&
-    Math.abs(currentIdx - bedIdx) <= 2;
+  const nowPct = showNowMarker ? ((currentIdx + 0.5) / 24) * 100 : 0;
+  const bedPct = showBedMarker ? ((bedIdx + 0.5) / 24) * 100 : 0;
+  const topMarkersLayout = useMemo(
+    () =>
+      layoutTopMarkers({
+        showNow: showNowMarker && !markersSameCell,
+        showBed: showBedMarker && !markersSameCell,
+        nowPct,
+        bedPct,
+        trackWidth: batteryWidth,
+        nowLong: `Sekarang ${currentClock !== null ? formatHour(currentClock) : ""}`.trim(),
+        bedLong: `Tidur ${formatHour(bedTime)}`,
+        compact: batteryWidth < 460,
+      }),
+    [
+      showNowMarker,
+      showBedMarker,
+      markersSameCell,
+      nowPct,
+      bedPct,
+      batteryWidth,
+      currentClock,
+      bedTime,
+    ],
+  );
 
   const instanceId = useId();
   const redSpan = useMemo(() => {
@@ -674,42 +808,97 @@ export function Battery24({
         </div>
       ) : null}
 
+      {/* Tooltip instan L4: di luar wadah penunjuk atas agar penunjuk "Sekarang"/"Tidur" tidak terlepas dari bodi baterai saat sel diketuk di mobile */}
+      <AnimatePresence>
+        {tooltipRow ? (
+          <motion.div
+            key="cell-tooltip"
+            role="status"
+            initial={reduced ? false : { opacity: 0, y: 4, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={reduced ? undefined : { opacity: 0, y: 2, scale: 0.98 }}
+            transition={reduced ? { duration: 0.01 } : { duration: 0.16, ease: EASE_OUT }}
+            style={{ left: `${tooltipPercentLeft}%` }}
+            className="sm:absolute sm:top-0 sm:-translate-y-full sm:-translate-x-1/2 sm:w-max sm:max-w-[300px] z-30 rounded-[4px] bg-surface text-ink border border-border shadow-float px-3.5 py-2.5 pointer-events-none"
+          >
+            <p className="text-[15px] font-medium text-ink tabular">
+              {formatHour(tooltipRow.clock)} · {formatPct(tooltipRow.energy)} ·{" "}
+              {tooltipRow.phase === "sleep"
+                ? "Tidur"
+                : ZONE_LABEL[tooltipRow.zone]}
+            </p>
+            <p className="text-[14px] text-ink-2 mt-0.5 hyphen-narrow tabular">
+              {tooltipBaseRow ? (
+                <>
+                  Jadi {formatPct(tooltipRow.energy)} (sebelumnya{" "}
+                  {formatPct(tooltipBaseRow.energy)}).{" "}
+                </>
+              ) : null}
+              {tooltipRow.phase === "sleep"
+                ? `Pengisian tidur +${Math.round(tooltipRow.boost)}%`
+                : (() => {
+                    const drains = topRowDrains(tooltipRow);
+                    const drainStr = drains
+                      .map((d) => `${d.label} −${Math.round(d.value)}`)
+                      .join(" · ");
+                    const boostStr =
+                      tooltipRow.boost >= 0.5
+                        ? ` · Dorongan +${Math.round(tooltipRow.boost)}`
+                        : "";
+                    return `${drainStr || "Pengurasan ringan"}${boostStr}`;
+                  })()}
+            </p>
+            <span
+              aria-hidden="true"
+              className="hidden sm:block absolute left-1/2 -bottom-[5px] -translate-x-1/2 w-2.5 h-2.5 rotate-45 bg-surface border-r border-b border-border"
+            />
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
+
       <div
         className={`relative ${
-          showNowMarker || showBedMarker ? "pt-10" : "pt-1"
+          showNowMarker || showBedMarker
+            ? topMarkersLayout.nowElevated
+              ? "pt-14"
+              : "pt-10"
+            : "pt-1"
         } overflow-visible`}
       >
-        {/* ④ Penunjuk atas "Sekarang" & "Tidur": garis tepat di sumbu jam, teks dijepit di dalam lebar baterai */}
+        {/* ④ Penunjuk atas "Sekarang" & "Tidur": garis tepat di sumbu jam, label dijamin tidak saling menumpuk */}
         {showNowMarker || showBedMarker ? (
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute top-0 left-0 right-2.5 h-10 z-20"
+            className={`pointer-events-none absolute top-0 left-0 right-2 sm:right-2.5 ${
+              topMarkersLayout.nowElevated ? "h-14" : "h-10"
+            } z-20`}
           >
             {(() => {
               const markerMotionCls =
                 reduced || effectiveDragging
                   ? ""
                   : "transition-[left,transform] duration-[var(--dur-base)] ease-[var(--ease-out)]";
-              const nowPct = showNowMarker ? ((currentIdx + 0.5) / 24) * 100 : 0;
-              const bedPct = showBedMarker ? ((bedIdx + 0.5) / 24) * 100 : 0;
+              const safeW = Math.max(220, batteryWidth);
 
               if (markersSameCell) {
-                const sameShift = markerLabelShiftPct(nowPct, 32);
+                const sameText = `Sekarang · Tidur ${formatHour(bedTime)}`;
+                const w = estimateLabelWidthPx(sameText);
+                const anchor = (Math.max(0, Math.min(100, nowPct)) / 100) * safeW;
+                const leftPx = Math.max(0, Math.min(safeW - w, anchor - w / 2));
+                const leftPct = (leftPx / safeW) * 100;
                 return (
                   <>
                     <span
                       data-marker-label="now-bed"
-                      style={{
-                        left: `${nowPct}%`,
-                        transform: `translateX(${sameShift.toFixed(2)}%)`,
-                      }}
+                      style={{ left: `${leftPct.toFixed(2)}%` }}
                       className={`absolute bottom-[22px] text-[14px] font-medium leading-none whitespace-nowrap tabular ${markerMotionCls} ${
                         isStage ? "text-on-stage" : "text-ink"
                       }`}
                     >
-                      Sekarang · Tidur {formatHour(bedTime)}
+                      {sameText}
                     </span>
                     <div
+                      data-marker-stem="now-bed"
                       style={{ left: `${nowPct}%` }}
                       className={`absolute bottom-0 -translate-x-1/2 flex flex-col items-center ${markerMotionCls}`}
                     >
@@ -733,28 +922,8 @@ export function Battery24({
                 );
               }
 
-              const nowShift = showNowMarker
-                ? markerLabelShiftPct(
-                    nowPct,
-                    24,
-                    markersVeryClose
-                      ? currentIdx < bedIdx
-                        ? "right"
-                        : "left"
-                      : null,
-                  )
-                : -50;
-              const bedShift = showBedMarker
-                ? markerLabelShiftPct(
-                    bedPct,
-                    24,
-                    markersVeryClose
-                      ? bedIdx < currentIdx
-                        ? "right"
-                        : "left"
-                      : null,
-                  )
-                : -50;
+              const nowLeftPct = (topMarkersLayout.nowLeftPx / safeW) * 100;
+              const bedLeftPct = (topMarkersLayout.bedLeftPx / safeW) * 100;
 
               return (
                 <>
@@ -762,17 +931,16 @@ export function Battery24({
                     <>
                       <span
                         data-marker-label="now"
-                        style={{
-                          left: `${nowPct}%`,
-                          transform: `translateX(${nowShift.toFixed(2)}%)`,
-                        }}
-                        className={`absolute bottom-[22px] text-[14px] font-medium leading-none whitespace-nowrap tabular ${markerMotionCls} ${
+                        style={{ left: `${nowLeftPct.toFixed(2)}%` }}
+                        className={`absolute ${
+                          topMarkersLayout.nowElevated
+                            ? "bottom-[38px]"
+                            : "bottom-[22px]"
+                        } text-[14px] font-medium leading-none whitespace-nowrap tabular ${markerMotionCls} ${
                           isStage ? "text-on-stage-2" : "text-ink"
                         }`}
                       >
-                        {markersClose
-                          ? "Sekarang"
-                          : `Sekarang ${currentClock !== null ? formatHour(currentClock) : ""}`}
+                        {topMarkersLayout.nowText}
                       </span>
                       <div
                         data-marker-stem="now"
@@ -792,7 +960,9 @@ export function Battery24({
                           />
                         </svg>
                         <span
-                          className={`w-[2px] h-3 ${isStage ? "bg-on-stage" : "bg-ink"}`}
+                          className={`w-[2px] ${
+                            topMarkersLayout.nowElevated ? "h-7" : "h-3"
+                          } ${isStage ? "bg-on-stage" : "bg-ink"}`}
                         />
                       </div>
                     </>
@@ -802,18 +972,12 @@ export function Battery24({
                     <>
                       <span
                         data-marker-label="bed"
-                        style={{
-                          left: `${bedPct}%`,
-                          transform: `translateX(${bedShift.toFixed(2)}%)`,
-                        }}
+                        style={{ left: `${bedLeftPct.toFixed(2)}%` }}
                         className={`absolute bottom-[20px] text-[14px] font-medium leading-none whitespace-nowrap tabular ${markerMotionCls} ${
                           isStage ? "text-on-stage-2" : "text-ink-2"
                         }`}
                       >
-                        <span className="sm:hidden">Tidur</span>
-                        <span className="hidden sm:inline">
-                          {markersClose ? "Tidur" : `Tidur ${formatHour(bedTime)}`}
-                        </span>
+                        {topMarkersLayout.bedText}
                       </span>
                       <div
                         data-marker-stem="bed"
@@ -832,61 +996,13 @@ export function Battery24({
           </div>
         ) : null}
 
-        {/* Tooltip instan L4 (DESIGN 11: surface + bayangan + panah 8px, masuk/keluar mulus) */}
-        <AnimatePresence>
-          {tooltipRow ? (
-            <motion.div
-              key="cell-tooltip"
-              role="status"
-              initial={reduced ? false : { opacity: 0, y: 4, scale: 0.98 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={reduced ? undefined : { opacity: 0, y: 2, scale: 0.98 }}
-              transition={reduced ? { duration: 0.01 } : { duration: 0.16, ease: EASE_OUT }}
-              style={{ left: `${tooltipPercentLeft}%` }}
-              className="sm:absolute sm:-top-2 sm:-translate-y-full sm:-translate-x-1/2 sm:w-max sm:max-w-[300px] mb-2 sm:mb-0 z-30 rounded-[4px] bg-surface text-ink border border-border shadow-float px-3.5 py-2.5 pointer-events-none"
-            >
-              <p className="text-[15px] font-medium text-ink tabular">
-                {formatHour(tooltipRow.clock)} · {formatPct(tooltipRow.energy)} ·{" "}
-                {tooltipRow.phase === "sleep"
-                  ? "Tidur"
-                  : ZONE_LABEL[tooltipRow.zone]}
-              </p>
-              <p className="text-[14px] text-ink-2 mt-0.5 hyphen-narrow tabular">
-                {tooltipBaseRow ? (
-                  <>
-                    Jadi {formatPct(tooltipRow.energy)} (sebelumnya{" "}
-                    {formatPct(tooltipBaseRow.energy)}).{" "}
-                  </>
-                ) : null}
-                {tooltipRow.phase === "sleep"
-                  ? `Pengisian tidur +${Math.round(tooltipRow.boost)}%`
-                  : (() => {
-                      const drains = topRowDrains(tooltipRow);
-                      const drainStr = drains
-                        .map((d) => `${d.label} −${Math.round(d.value)}`)
-                        .join(" · ");
-                      const boostStr =
-                        tooltipRow.boost >= 0.5
-                          ? ` · Dorongan +${Math.round(tooltipRow.boost)}`
-                          : "";
-                      return `${drainStr || "Pengurasan ringan"}${boostStr}`;
-                    })()}
-              </p>
-              <span
-                aria-hidden="true"
-                className="hidden sm:block absolute left-1/2 -bottom-[5px] -translate-x-1/2 w-2.5 h-2.5 rotate-45 bg-surface border-r border-b border-border"
-              />
-            </motion.div>
-          ) : null}
-        </AnimatePresence>
-
-        {/* ⑤ Bodi baterai (112/80px, garis 2px on-stage-2, radius 18px, padding 6px, stage-well) + ⑥ Tutup 10×40px */}
+        {/* ⑤ Bodi baterai (112px desktop / 74px mobile, garis 2px on-stage-2, radius 12/18px, padding 4/6px, stage-well) + ⑥ Tutup */}
         <div className="flex items-center overflow-visible min-w-0 w-full">
           <div
             role="group"
             aria-label="Baterai energi 24 jam"
             data-zone={zoneOf(displayedResult.energyAtBed)}
-            className={`flex-1 min-w-0 ${heightCls} rounded-[18px] p-[6px] flex gap-[2px] sm:gap-1 overflow-visible ${
+            className={`flex-1 min-w-0 ${heightCls} rounded-[12px] sm:rounded-[18px] p-[4px] sm:p-[6px] flex gap-[2px] sm:gap-1 overflow-visible ${
               isStage
                 ? "bg-stage-well border-2 border-on-stage-2 battery-well-stage"
                 : "bg-surface border-[2.5px] border-ink"
@@ -920,7 +1036,7 @@ export function Battery24({
           </div>
           <div
             aria-hidden="true"
-            className={`w-2.5 h-10 rounded-r-[6px] shrink-0 ${
+            className={`w-2 sm:w-2.5 h-8 sm:h-10 rounded-r-[4px] sm:rounded-r-[6px] shrink-0 ${
               isStage ? "bg-on-stage-2" : "bg-ink"
             }`}
           />
@@ -939,7 +1055,7 @@ export function Battery24({
                 transition={
                   reduced ? { duration: 0.01 } : { duration: 0.18, ease: EASE_OUT }
                 }
-                className="mt-1 mr-2.5 px-[6px] grid grid-cols-[repeat(24,minmax(0,1fr))] gap-[2px] sm:gap-1"
+                className="mt-1 mr-2 sm:mr-2.5 px-[4px] sm:px-[6px] grid grid-cols-[repeat(24,minmax(0,1fr))] gap-[2px] sm:gap-1"
               >
                 <motion.div
                   key="red-zone-bracket"

@@ -1353,7 +1353,7 @@ export function AdminClient() {
                         <span className="text-[14px] text-ink-2">
                           Login juri tercatat
                         </span>
-                        <span className="font-display font-bold text-[26px] leading-tight text-ink tabular">
+                        <span className="font-display font-bold text-[28px] leading-tight text-ink tabular">
                           <RollingNumber value={String(activitySummary.judgeLogins)} />
                         </span>
                       </div>
@@ -1361,7 +1361,7 @@ export function AdminClient() {
                         <span className="text-[14px] text-ink-2">
                           Login gagal / ditolak
                         </span>
-                        <span className="font-display font-bold text-[26px] leading-tight text-accent-text tabular">
+                        <span className="font-display font-bold text-[28px] leading-tight text-accent-text tabular">
                           <RollingNumber value={String(activitySummary.failedLogins)} />
                         </span>
                       </div>
@@ -1369,7 +1369,7 @@ export function AdminClient() {
                         <span className="text-[14px] text-ink-2">
                           Aktivitas 24 jam terakhir
                         </span>
-                        <span className="font-display font-bold text-[26px] leading-tight text-ink tabular">
+                        <span className="font-display font-bold text-[28px] leading-tight text-ink tabular">
                           <RollingNumber value={String(activitySummary.events24h)} />
                         </span>
                       </div>

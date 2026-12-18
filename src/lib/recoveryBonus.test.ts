@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { DEFAULT_RECOVERY_PROTOCOLS } from "@/lib/cms/fallback";
 import { DEFAULT_CONSTANTS } from "@/lib/engine/engine";
 import { useDayStore } from "@/lib/stores/dayStore";
 import {
@@ -240,5 +241,15 @@ describe("dayStore.setFatigue() — perata-rataan 30 menit", () => {
     // 45 menit kemudian scan lagi dengan skor 30 -> menimpa langsung jadi 30
     useDayStore.getState().setFatigue("2026-12-17", 30, 11.0);
     expect(useDayStore.getState().logs["2026-12-17"].fatigue_score).toBe(30);
+  });
+
+  it("P1-3: bonus protokol 30 detik realistis 2-3% (< tidur siang 20 menit 8%)", () => {
+    const byId = Object.fromEntries(
+      DEFAULT_RECOVERY_PROTOCOLS.map((p) => [p.id, p.energy_boost]),
+    );
+    expect(byId["rec-1"]).toBe(2);
+    expect(byId["rec-2"]).toBe(2);
+    expect(byId["rec-3"]).toBe(3);
+    expect(byId["rec-4"]).toBe(3);
   });
 });

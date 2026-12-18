@@ -214,8 +214,8 @@ export function SettingsClient() {
         </h1>
         <p className="text-[16px] text-ink-2 max-w-[56ch]">
           Semua perubahan profil dan tampilan tersimpan otomatis di perangkatmu.
-          Ubah profil di bawah dan lihat pratinjau baterai di panel gelap ikut
-          menghitung ulang.
+          Ubah profil di bawah untuk langsung melihat dampaknya pada pratinjau
+          baterai.
         </p>
       </div>
 
@@ -414,6 +414,7 @@ export function SettingsClient() {
 
                   <Switch.Root
                     id="sw-journal-ai"
+                    aria-label="Sertakan catatan harian saat meminta saran AI"
                     checked={profile.includeJournalInAi}
                     onCheckedChange={(checked) => {
                       profile.updateProfile({ includeJournalInAi: checked });
@@ -423,7 +424,7 @@ export function SettingsClient() {
                           : "Catatan harian tetap di perangkatmu saja.",
                       );
                     }}
-                    className="w-12 h-7 rounded-full border border-ink-2/35 bg-band data-[state=checked]:bg-ink data-[state=checked]:border-ink shrink-0 relative cursor-pointer transition-colors"
+                    className="hit w-12 h-7 rounded-full border border-ink-2/35 bg-band data-[state=checked]:bg-ink data-[state=checked]:border-ink shrink-0 relative cursor-pointer transition-colors"
                   >
                     <Switch.Thumb className="block w-5 h-5 rounded-full bg-ink-2 data-[state=checked]:bg-on-ink border border-transparent translate-x-1 data-[state=checked]:translate-x-6 transition-transform" />
                   </Switch.Root>
@@ -667,11 +668,12 @@ export function SettingsClient() {
                 </dd>
               </div>
               <div>
-                <dt className="text-on-stage-2">Kesiapan tidur</dt>
+                <dt className="text-on-stage-2">Siap tidur nyenyak</dt>
                 <dd className="text-[16px] font-medium text-on-stage">
                   <RollingNumber
                     value={String(Math.round(previewSim.sleepReadiness))}
                   />
+                  <span className="text-[14px] text-on-stage-2 font-normal">/100</span>
                 </dd>
               </div>
               <div>
@@ -752,7 +754,7 @@ export function SettingsClient() {
                   setDeleteError(null);
                 }}
                 placeholder="HAPUS"
-                className="h-12 rounded-[4px] border border-border bg-surface px-3.5 text-[15px] text-ink"
+                className="h-12 rounded-[4px] border border-border bg-surface px-3.5 text-[16px] sm:text-[15px] text-ink"
               />
             </div>
           ) : (

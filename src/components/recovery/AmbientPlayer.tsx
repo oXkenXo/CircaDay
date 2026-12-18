@@ -266,7 +266,7 @@ export function AmbientPlayer() {
                 aria-pressed={playingThis}
                 aria-label={`${actionLabel} ${track.label}`}
                 title={`${actionLabel} ${track.label} (${track.tech})`}
-                className={`btn-press inline-flex items-center justify-center gap-1.5 min-h-[38px] px-3.5 rounded-full text-[14px] font-medium whitespace-nowrap cursor-pointer transition-colors shrink-0 ${
+                className={`btn-press inline-flex items-center justify-center gap-1.5 min-h-11 px-4 rounded-full text-[14px] font-medium whitespace-nowrap cursor-pointer transition-colors shrink-0 ${
                   playingThis
                     ? "bg-ink text-on-ink"
                     : "bg-surface text-ink border border-border hover:border-ink-2"

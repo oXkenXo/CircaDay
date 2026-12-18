@@ -158,4 +158,180 @@ describe("recoveryVerify.ts — hembusan berkelanjutan & reset kamera hilang", (
     expect(isStepConditionMet(lookRightStep, gazingLeft, false)).toBe(false);
     expect(isStepConditionMet(lookRightStep, gazingStraight, false)).toBe(false);
   });
+
+  it("kalibrasi eyeLookUp mendeteksi lirik ke atas realistis dan menolak tatapan lurus/bawah/kedip", () => {
+    // Simulasikan step dari DB lama (min: 0.5) maupun seed baru (min: 0.22)
+    const lookUpLegacyStep = {
+      text: "Lirik ke atas",
+      check: { type: "blendshape" as const, name: "eyeLookUp", min: 0.5 },
+      hold_sec: 2,
+    };
+
+    // Lirik ke atas realistis di webcam laptop (skor ~0.24-0.30, jauh di bawah 0.5)
+    expect(
+      isStepConditionMet(
+        lookUpLegacyStep,
+        {
+          faceDetected: true,
+          pitchDeg: 2,
+          blendshapes: {
+            eyeLookUpLeft: 0.26,
+            eyeLookUpRight: 0.23,
+            eyeLookDownLeft: 0.04,
+            eyeLookDownRight: 0.03,
+            eyeBlinkLeft: 0.12,
+            eyeBlinkRight: 0.1,
+          },
+        },
+        false,
+      ),
+    ).toBe(true);
+
+    // Satu mata agak tertutup pantulan kacamata, mata lain jelas melirik ke atas
+    expect(
+      isStepConditionMet(
+        lookUpLegacyStep,
+        {
+          faceDetected: true,
+          blendshapes: {
+            eyeLookUpLeft: 0.3,
+            eyeLookUpRight: 0.17,
+            eyeLookDownLeft: 0.05,
+            eyeLookDownRight: 0.04,
+            eyeBlinkLeft: 0.14,
+            eyeBlinkRight: 0.14,
+          },
+        },
+        false,
+      ),
+    ).toBe(true);
+
+    // Sedikit mendongak (pitch negatif) sembari mata melirik ke atas
+    expect(
+      isStepConditionMet(
+        lookUpLegacyStep,
+        {
+          faceDetected: true,
+          pitchDeg: -12,
+          blendshapes: {
+            eyeLookUpLeft: 0.17,
+            eyeLookUpRight: 0.16,
+            eyeLookDownLeft: 0.03,
+            eyeLookDownRight: 0.02,
+            eyeBlinkLeft: 0.08,
+            eyeBlinkRight: 0.08,
+          },
+        },
+        false,
+      ),
+    ).toBe(true);
+
+    // Tatapan lurus ke layar tidak boleh lolos
+    expect(
+      isStepConditionMet(
+        lookUpLegacyStep,
+        {
+          faceDetected: true,
+          pitchDeg: 4,
+          blendshapes: {
+            eyeLookUpLeft: 0.06,
+            eyeLookUpRight: 0.07,
+            eyeLookDownLeft: 0.18,
+            eyeLookDownRight: 0.2,
+            eyeBlinkLeft: 0.1,
+            eyeBlinkRight: 0.1,
+          },
+        },
+        false,
+      ),
+    ).toBe(false);
+
+    // Mendongak tanpa melirik ke atas juga tidak boleh lolos
+    expect(
+      isStepConditionMet(
+        lookUpLegacyStep,
+        {
+          faceDetected: true,
+          pitchDeg: -14,
+          blendshapes: {
+            eyeLookUpLeft: 0.05,
+            eyeLookUpRight: 0.04,
+            eyeLookDownLeft: 0.02,
+            eyeLookDownRight: 0.02,
+            eyeBlinkLeft: 0.1,
+            eyeBlinkRight: 0.1,
+          },
+        },
+        false,
+      ),
+    ).toBe(false);
+
+    // Melihat ke bawah tidak boleh lolos
+    expect(
+      isStepConditionMet(
+        lookUpLegacyStep,
+        {
+          faceDetected: true,
+          blendshapes: {
+            eyeLookUpLeft: 0.02,
+            eyeLookUpRight: 0.02,
+            eyeLookDownLeft: 0.55,
+            eyeLookDownRight: 0.52,
+            eyeBlinkLeft: 0.15,
+            eyeBlinkRight: 0.15,
+          },
+        },
+        false,
+      ),
+    ).toBe(false);
+
+    // Mata terpejam/berkedip tidak boleh memicu lirik ke atas
+    expect(
+      isStepConditionMet(
+        lookUpLegacyStep,
+        {
+          faceDetected: true,
+          blendshapes: {
+            eyeLookUpLeft: 0.35,
+            eyeLookUpRight: 0.34,
+            eyeLookDownLeft: 0.02,
+            eyeLookDownRight: 0.02,
+            eyeBlinkLeft: 0.78,
+            eyeBlinkRight: 0.74,
+          },
+        },
+        false,
+      ),
+    ).toBe(false);
+  });
+
+  it("kalibrasi eyeBlink menerima pejam kedua mata rileks dan menolak kedip sebelah mata", () => {
+    const blinkStep = {
+      text: "Pejamkan mata dengan rileks",
+      check: { type: "blendshape" as const, name: "eyeBlink", min: 0.7 },
+      hold_sec: 5,
+    };
+
+    expect(
+      isStepConditionMet(
+        blinkStep,
+        {
+          faceDetected: true,
+          blendshapes: { eyeBlinkLeft: 0.6, eyeBlinkRight: 0.58 },
+        },
+        false,
+      ),
+    ).toBe(true);
+
+    expect(
+      isStepConditionMet(
+        blinkStep,
+        {
+          faceDetected: true,
+          blendshapes: { eyeBlinkLeft: 0.85, eyeBlinkRight: 0.12 },
+        },
+        false,
+      ),
+    ).toBe(false);
+  });
 });

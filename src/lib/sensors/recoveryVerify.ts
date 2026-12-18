@@ -10,6 +10,20 @@ export const EXHALE_MIN_SUSTAINED_MS = 1500;
 export const EXHALE_MAX_GAP_MS = 300;
 export const CAMERA_LOST_RESET_MS = 2000;
 
+/**
+ * Kalibrasi ambang lirik mata MediaPipe FaceLandmarker pada webcam laptop/HP:
+ * - `eyeLookUp` secara alami lebih rendah (~0.20–0.42) karena kamera di atas layar
+ *   dan sebagian iris tertutup kelopak atas saat melirik ke atas.
+ * - `eyeLookOut`/`eyeLookIn` dibatasi maks 0.38 agar lirikan samping responsif
+ *   tanpa meloloskan arah berlawanan atau tatapan lurus.
+ * - `eyeBlink` dibatasi maks 0.55 dengan syarat kedua mata tertutup agar pejam rileks terbaca.
+ */
+export const EYE_LOOK_UP_CALIBRATED_MAX_MIN = 0.22;
+export const EYE_LOOK_UP_DOWN_MARGIN = 0.06;
+export const EYE_LOOK_UP_MAX_BLINK = 0.6;
+export const EYE_LOOK_HORIZONTAL_CALIBRATED_MAX_MIN = 0.38;
+export const EYE_BLINK_CALIBRATED_MAX_MIN = 0.55;
+
 export interface ExhaleTrackerState {
   startedAtMs: number | null;
   lastAboveAtMs: number | null;
@@ -201,13 +215,61 @@ export function isStepConditionMet(
       if (!name || !reading.blendshapes) return false;
       const bs = reading.blendshapes;
       const direct = bs[name];
-      if (typeof direct === "number" && direct >= minVal) return true;
+
+      // Kalibrasi khusus lirik ke atas: skor eyeLookUp MediaPipe pada webcam di atas layar
+      // umumnya hanya mencapai 0.20–0.42 (jarang menyentuh 0.50).
+      if (name === "eyeLookUp") {
+        const effectiveMin = Math.min(minVal, EYE_LOOK_UP_CALIBRATED_MAX_MIN);
+        const blinkAvg =
+          ((bs.eyeBlinkLeft ?? 0) + (bs.eyeBlinkRight ?? 0)) / 2;
+        if (blinkAvg >= EYE_LOOK_UP_MAX_BLINK) return false;
+
+        const downAvg =
+          ((bs.eyeLookDownLeft ?? 0) + (bs.eyeLookDownRight ?? 0)) / 2;
+        const left = bs.eyeLookUpLeft;
+        const right = bs.eyeLookUpRight;
+
+        if (typeof left === "number" || typeof right === "number") {
+          const count =
+            (typeof left === "number" ? 1 : 0) +
+            (typeof right === "number" ? 1 : 0);
+          const upAvg = ((left ?? 0) + (right ?? 0)) / count;
+          const upMax = Math.max(left ?? 0, right ?? 0);
+
+          if (upAvg <= downAvg + EYE_LOOK_UP_DOWN_MARGIN) return false;
+          if (upAvg >= effectiveMin) return true;
+          // Satu mata sedikit tertutup pantulan kacamata/sudut kamera
+          if (upMax >= effectiveMin + 0.06 && upAvg >= effectiveMin * 0.75) {
+            return true;
+          }
+          // Dagu ikut sedikit mendongak (pitch negatif) saat melihat ke atas
+          if (
+            typeof reading.pitchDeg === "number" &&
+            reading.pitchDeg <= -10 &&
+            upAvg >= effectiveMin * 0.65 &&
+            downAvg <= 0.08
+          ) {
+            return true;
+          }
+          return false;
+        }
+
+        return (
+          typeof direct === "number" &&
+          direct >= effectiveMin &&
+          direct > downAvg + EYE_LOOK_UP_DOWN_MARGIN
+        );
+      }
 
       // Gerakan lirik horizontal bersifat konjugat berarah (MediaPipe memakai kiri/kanan anatomis
       // pengguna pada frame video mentah sebelum dicerminkan CSS):
       // - eyeLookOut ("Lirik ke kiri"): mata kiri melirik keluar (eyeLookOutLeft) + mata kanan masuk (eyeLookInRight)
       // - eyeLookIn ("Lirik ke kanan"): mata kanan melirik keluar (eyeLookOutRight) + mata kiri masuk (eyeLookInLeft)
       if (name === "eyeLookOut" || name === "eyeLookIn") {
+        const effectiveMin = Math.min(
+          minVal,
+          EYE_LOOK_HORIZONTAL_CALIBRATED_MAX_MIN,
+        );
         const primary = name === "eyeLookOut" ? bs.eyeLookOutLeft : bs.eyeLookOutRight;
         const conjugate = name === "eyeLookOut" ? bs.eyeLookInRight : bs.eyeLookInLeft;
         const oppositePrimary =
@@ -216,7 +278,7 @@ export function isStepConditionMet(
           name === "eyeLookOut" ? bs.eyeLookInLeft : bs.eyeLookInRight;
 
         if (typeof primary !== "number" && typeof conjugate !== "number") {
-          return false;
+          return typeof direct === "number" && direct >= effectiveMin;
         }
         const pairAvg =
           typeof primary === "number" && typeof conjugate === "number"
@@ -224,12 +286,33 @@ export function isStepConditionMet(
             : (primary ?? conjugate ?? 0);
         const bothActive =
           typeof primary === "number" && typeof conjugate === "number"
-            ? primary >= minVal * 0.6 && conjugate >= minVal * 0.6
-            : pairAvg >= minVal;
+            ? primary >= effectiveMin * 0.6 && conjugate >= effectiveMin * 0.6
+            : pairAvg >= effectiveMin;
         const oppositeAvg =
           ((oppositePrimary ?? 0) + (oppositeConjugate ?? 0)) / 2;
-        return bothActive && pairAvg >= minVal && pairAvg > oppositeAvg;
+        return bothActive && pairAvg >= effectiveMin && pairAvg > oppositeAvg;
       }
+
+      // Pejamkan kedua mata dengan rileks: kedua mata harus ikut terpejam (bukan berkedip sebelah)
+      if (name === "eyeBlink") {
+        const effectiveMin = Math.min(minVal, EYE_BLINK_CALIBRATED_MAX_MIN);
+        const left = bs.eyeBlinkLeft;
+        const right = bs.eyeBlinkRight;
+        if (typeof left === "number" && typeof right === "number") {
+          const avg = (left + right) / 2;
+          return (
+            avg >= effectiveMin &&
+            left >= effectiveMin * 0.75 &&
+            right >= effectiveMin * 0.75
+          );
+        }
+        if (typeof left === "number" || typeof right === "number") {
+          return (left ?? right ?? 0) >= effectiveMin;
+        }
+        return typeof direct === "number" && direct >= effectiveMin;
+      }
+
+      if (typeof direct === "number" && direct >= minVal) return true;
 
       const left = bs[`${name}Left`];
       const right = bs[`${name}Right`];

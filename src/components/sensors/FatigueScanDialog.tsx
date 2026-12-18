@@ -515,7 +515,7 @@ export function FatigueScanDialog({
                 <RollingNumber
                   value={String(secondsLeft)}
                   unit="d"
-                  className="font-display font-bold text-[36px] leading-none text-on-stage tabular"
+                  className="font-display font-bold text-[32px] leading-none text-on-stage tabular"
                 />
               </div>
             </div>

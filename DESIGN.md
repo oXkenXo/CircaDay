@@ -231,9 +231,9 @@ yang sama: baterai dan alat ukur. Maks **3 tanda khas per halaman**; tiap tanda 
 | **Blok offset** | Persegi `band` tanpa radius, ukuran sama dengan panggung, digeser 12px ke kanan-bawah di belakangnya | Maks **satu per halaman**, di belakang bintang halaman (≥1024px) | Ini bentuk, bukan bayangan (4.4 tetap berlaku). Malam: `band` malam. |
 | **Tepi berundak** | Tepi atas bagian berlatar `band`/`stage` lebar penuh dibuat 3 anak tangga setinggi 8px, lebar anak tangga = 1 kolom grid | Maks satu per halaman, pada pergantian latar | `clip-path` atau SVG polos satu warna. Tidak di halaman kerja padat (`/admin`). |
 
-**Dilarang:** motif vektor di dalam/di sudut kartu, panel, atau panggung (busur dial, gelombang, grid-corner; vektor kreatif
-hanya di ruang sepi, lihat 4.9), ornamen di tengah garis pemisah, blob,
-lingkaran dekoratif, gradasi bentuk, bentuk yang tidak berasal dari baterai/alat ukur.
+**Dilarang:** motif vektor di dalam/di sudut kartu, panel, atau panggung (busur dial, gelombang, grid-corner; aksen ruang sepi
+hanya di luar wadah, lihat 4.9), ornamen di tengah garis pemisah, blob generik/lingkaran dekoratif tanpa asal-usul,
+gradasi bentuk/pelangi, bentuk yang tidak berasal dari baterai/alat ukur (bentuk cair `percikan-energi` yang berasal dari air baterai Betra diatur ketat di 4.9).
 
 ### 4.8 Pemisah antar bagian
 `SectionDivider` (`ticks`, `wave`, `notch`) **tidak dipakai lagi**. Pemisah memakai salah satu, berurutan menurut prioritas:
@@ -259,8 +259,9 @@ pendek, latar hero di luar panggung, bagian berlatar `band`/`stage` lebar penuh,
 | `orbit` | Lintasan elips tipis dengan dua titik (matahari, bulan) | Pemulihan |
 | `sel-terurai` | 4–6 sel baterai garis tepi yang lepas dan berserakan miring | 404, auth |
 | `jejak-bit` | Titik bit LED membentuk pola gelombang yang memudar | Privasi |
-| `gelombang-suara` | Bar/garis amplitudo vertikal tipis | Bagian sensor landing |
-| `rasi-wajah` | Titik-titik landmark wajah yang dihubungkan garis rambut | Bagian sensor landing |
+| `gelombang-suara` | Bar/garis amplitudo vertikal tipis | Bagian sensor landing (cadangan) |
+| `rasi-wajah` | Titik-titik landmark wajah yang dihubungkan garis rambut | Cadangan |
+| `percikan-energi` | Bentuk organik cair dari air baterai Betra (`splashPath` Catmull-Rom + 1–3 tetes kecil terlepas), isi token zona `--cell-*`, blur `0` | Hero landing (`segar`), band fitur landing (`cukup`), `/history` kosong (`lelah`), `404` (`habis`), `/recovery` selesai (zona energi baru) |
 
 **Aturan penempatan (revisi 15 Des, setelah percobaan pertama terasa "asal tempel"):**
 1. **Wajib berjangkar.** Setiap vektor berawal/berakhir pada elemen nyata (tepi panggung, penanda langkah, tokoh)
@@ -273,14 +274,22 @@ pendek, latar hero di luar panggung, bagian berlatar `band`/`stage` lebar penuh,
 4. **Sejajar grid.** Ujung vektor jatuh di garis kolom atau baseline judul, tidak di koordinat sembarang.
 5. **Tidak menyilang huruf.** Boleh lewat di antara elemen (melalui titik penanda), tidak menembus teks.
 
-**Peta (revisi 15 Des, lebih sedikit dan bermakna):**
-| Halaman | Vektor | Jangkar & makna |
+**Peta (revisi 17 Des — `percikan-energi` menggantikan sebagian vektor garis kaku):**
+| Halaman | Aksen | Penempatan & makna |
 |---|---|---|
-| Landing, baris alur di bawah hero | `sirkadian` | Satu kurva 24 jam bleed selebar layar yang **melewati tiga titik langkah** alur (Ceritakan harimu → Lihat baterai → Lakukan sarannya). Titik langkah duduk di kurva; label di atas/bawah kurva, tidak tertembus. Makna: tiga langkah adalah satu hari yang mengalir. |
-| Landing, bagian sensor | `gelombang-suara` | Bar amplitudo yang mengalir dari **tepi kiri layar** menuju **tepi kiri panggung sensor**, setinggi meter bising di dalamnya, lalu berhenti tepat di tepi panggung. Makna: suara ruangan masuk ke perangkat dan berhenti di sana. |
-| `/auth` | `sel-terurai` | Sel-sel berserakan di area lanskap, seolah jatuh dari bukit ke tepi bawah panel. |
-| 404 / error | `sel-terurai` | 4–6 sel berserakan di sekitar tokoh Malu, seolah tumpah dari badannya. |
-| Halaman lain | **tidak ada** | `/hari-ini`, `/recovery`, `/history`, `/settings`, `/privacy`, `/admin`. |
+| Landing, hero | `percikan-energi` (`segar`) | Di luar panggung, ruang kosong kanan atas (bebas dari teks). Makna: percikan air energi dari baterai Betra saat hari dimulai. |
+| Landing, bagian fitur (`#dapat`, `band`) | `percikan-energi` (`cukup`) | Margin kiri bawah di luar panggung (`≥ 768px` saja agar mobile maks 1). Makna: kesinambungan energi sepanjang aktivitas. |
+| `/history` kosong | `percikan-energi` (`lelah`) | Ruang kosong di belakang ilustrasi kosong (di luar Panggung). |
+| `404` / error | `percikan-energi` (`habis`) | Di belakang tokoh Malu, bebas dari judul dan tombol. |
+| `/recovery` layar selesai | `percikan-energi` (sesuai zona energi baru) | Muncul sekali (`scale 0.9 → 1`, 400ms) lalu bergerak pelan di ruang kosong luar Panggung. |
+| `/auth` | `sel-terurai` | Sel-sel berserakan di puncak bukit lanskap, bebas dari teks. |
+| Halaman lain | **tidak ada** | `/hari-ini`, `/recovery` (awal), `/history` (terisi), `/settings`, `/privacy`, `/admin`. |
+
+**Aturan khusus `percikan-energi` (`EnergySplash`):**
+- **Asal-usul:** bentuk cair berasal dari air di dalam baterai Betra (bukan blob generik atau gradasi pelangi).
+- **Warna & opasitas:** isi memakai token zona (`--cell-segar`, `--cell-cukup`, `--cell-lelah`, `--cell-habis`) tanpa hex; opasitas `--splash-opacity` **0,08–0,14** (Siang, baku 0,12) dan **0,10–0,18** (Malam, baku 0,15); **tanpa blur** (`filter: none` — lembut lewat opasitas, bentuk tetap tegas).
+- **Gerak (9.5):** gerak GPU sangat pelan **12–18 detik** per siklus (rotasi/skala ±2–3°, tetes melayang 4–8px); berhenti otomatis di luar viewport (`IntersectionObserver`), saat tab tersembunyi, dan saat `prefers-reduced-motion` (tampil diam).
+- **Batas jumlah & mobile:** total aksen (`AccentVector` + `EnergySplash`) **maks 2 per halaman** desktop; di `< 768px` **maks 1 per halaman**, lebar **≤ 60% lebar layar**, di dalam wadah ber-`overflow-hidden` (0 scroll horizontal). Dilarang di dalam/sudut kartu, Panel, Panggung, sheet, toast, di belakang teks/data, `/admin`, dan zona padat `/hari-ini`.
 
 Varian `skala-jam`, `orbit`, `jejak-bit`, `rasi-wajah` **tidak dipakai** sampai ada jangkar yang bermakna
 (usulkan dulu di docs/epics/usulan.md). `rasi-wajah` tidak dipakai di landing karena animasi peraga sensor sudah

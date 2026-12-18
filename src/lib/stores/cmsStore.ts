@@ -12,12 +12,12 @@ import { DEFAULT_CONSTANTS, type EngineConstants } from "@/lib/engine/engine";
 
 const CMS_CLIENT_CACHE_MS = 60 * 60 * 1000; // 1 jam (FRONTEND.md 10.1)
 
-/** Nilai lama seed pra-revisi 17 Des (12/10/12/10) yang perlu diselaraskan bila DB belum dimigrasi. */
-const LEGACY_BOOST_BY_TITLE: Record<string, { legacy: number; next: number }> = {
-  "peregangan leher": { legacy: 12, next: 5 },
-  "senam mata 20-20-20": { legacy: 10, next: 4 },
-  "napas kotak 4-4-4-4": { legacy: 12, next: 5 },
-  "regangkan badan": { legacy: 10, next: 6 },
+/** Nilai lama seed (12/10/12/10 & 5/4/5/6) yang diselaraskan ke 2–3% realistis (P1-3) bila DB belum dimigrasi. */
+const LEGACY_BOOST_BY_TITLE: Record<string, { legacy: number[]; next: number }> = {
+  "peregangan leher": { legacy: [12, 5], next: 2 },
+  "senam mata 20-20-20": { legacy: [10, 4], next: 2 },
+  "napas kotak 4-4-4-4": { legacy: [12, 5], next: 3 },
+  "regangkan badan": { legacy: [10, 6], next: 3 },
 };
 
 /**
@@ -46,7 +46,7 @@ function normalizeRecoveryProtocols(
       };
     }
     const legacyBoost = LEGACY_BOOST_BY_TITLE[lowerTitle];
-    if (legacyBoost && p.energy_boost === legacyBoost.legacy) {
+    if (legacyBoost && legacyBoost.legacy.includes(p.energy_boost)) {
       return { ...p, energy_boost: legacyBoost.next };
     }
     return p;

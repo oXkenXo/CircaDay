@@ -264,7 +264,7 @@ export function CharacterPlayground({
             </AnimatePresence>
           </div>
 
-          <p className="text-[14px] text-on-stage-2/90">
+          <p className="text-[14px] text-on-stage-2">
             Ketuk badannya agar air bit bergoyang, atau geser level energi di
             bawah.
           </p>

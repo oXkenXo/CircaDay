@@ -51,6 +51,40 @@ describe("FR-48: energi sekarang (interpolasi kurva)", () => {
     expect(v).toBeGreaterThan(50);
   });
 
+  it("P0-1: bangun 07.30, tidur 5 jam, target tidur 01.00 — 23.50 → 00.10 → 00.30 → 01.00 turun monoton tanpa melompat ke 77%", () => {
+    const lateBed = simulate({
+      wakeHour: 7.5,
+      bedTime: 1,
+      sleepHours: 5,
+      targetSleepHours: 8,
+      chronotype: "normal",
+      caffeineSensitivity: "normal",
+      mentalState: "biasa",
+      screenHours: 8,
+      screenIntensity: "sedang",
+      screenOffTime: 0.5,
+      caffeine: [],
+      tasks: [],
+      recovery: [],
+      noise: null,
+      fatigue: null,
+    });
+
+    const e2350 = energyAtClock(lateBed, 23 + 50 / 60);
+    const e0010 = energyAtClock(lateBed, 10 / 60);
+    const e0030 = energyAtClock(lateBed, 0.5);
+    const e0100 = energyAtClock(lateBed, 1.0);
+
+    // Tidak melompat ke energi pagi (~77% Segar) saat 23.50
+    expect(e2350).toBeLessThan(60);
+    // Menurun monoton melewati tengah malam hingga jam tidur 01.00
+    expect(e2350).toBeGreaterThanOrEqual(e0010);
+    expect(e0010).toBeGreaterThanOrEqual(e0030);
+    expect(e0030).toBeGreaterThanOrEqual(e0100);
+    // Selisih 23.50 ke 01.00 wajar (< 15 poin), bukan anjlok > 40 poin
+    expect(e2350 - e0100).toBeLessThan(15);
+  });
+
   it("zona sesuai batas bawaan", () => {
     expect(zoneAtEnergy(85)).toBe("Puncak");
     expect(zoneAtEnergy(55)).toBe("Stabil");
