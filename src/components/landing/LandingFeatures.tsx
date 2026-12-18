@@ -4,7 +4,6 @@ import { CalendarClock, ScanFace, Wind } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { EnergySplash } from "@/components/ui/EnergySplash";
 import { Stage } from "@/components/ui/Stage";
 import { fallbackSchedule } from "@/lib/ai/fallback/schedule";
 import { DEFAULT_RECOVERY_PROTOCOLS } from "@/lib/cms/fallback";
@@ -162,12 +161,6 @@ export function LandingFeatures() {
       aria-labelledby="sec-dapat"
       className="relative overflow-hidden bg-band border-y border-border py-16 lg:py-24"
     >
-      {/* Percikan energi 2/2 landing (DESIGN 4.9): margin kiri bawah di luar panggung, disembunyikan < 768px (maks 1 di mobile) */}
-      <EnergySplash
-        zone="cukup"
-        seed={23}
-        className="hidden md:block absolute bottom-2 -left-16 lg:-left-12 xl:-left-4 w-[300px] lg:w-[360px] z-0"
-      />
       <div className="relative z-10 mx-auto w-full max-w-[1200px] px-4 md:px-6 lg:px-8">
         <div className="grid grid-cols-4 md:grid-cols-8 lg:grid-cols-12 gap-8 items-start">
           {/* Kiri 7 kolom: panggung utama berisi 3 pratinjau fitur hidup */}

@@ -241,11 +241,11 @@ describe("Komponen UI: AmbientPlayer (A7)", () => {
 });
 
 describe("Komponen UI: HistoryClient (LANGKAH C)", () => {
-  it("keadaan kosong merender tokoh Malu di panggung + percikan energi lelah + ajakan Isi hari ini", () => {
+  it("keadaan kosong merender tokoh Malu di panggung tanpa splash blob + ajakan Isi hari ini", () => {
     const { container } = render(<HistoryClient />);
 
     expect(container.querySelector('[data-accent-vector]')).toBeNull();
-    expect(container.querySelector('[data-energy-splash="lelah"]')).toBeTruthy();
+    expect(container.querySelector('[data-energy-splash]')).toBeNull();
     expect(container.querySelector("clipPath")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Isi hari ini" })).toBeTruthy();
   });

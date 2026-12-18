@@ -9,7 +9,6 @@ import { SafeViewTransition } from "@/components/ui/SafeViewTransition";
 import { Battery24 } from "@/components/battery/Battery24";
 import { Character } from "@/components/battery/Character";
 import { Button } from "@/components/ui/Button";
-import { EnergySplash } from "@/components/ui/EnergySplash";
 import { RollingNumber } from "@/components/ui/RollingNumber";
 import { Stage } from "@/components/ui/Stage";
 import { DEFAULT_SCENARIOS } from "@/lib/cms/fallback";
@@ -267,17 +266,16 @@ export function LandingHero() {
       aria-labelledby="landing-h1"
       className="relative overflow-hidden bg-bg pt-4 pb-6 sm:pt-6 sm:pb-8 lg:min-h-[calc(100svh-80px)] lg:flex lg:items-center lg:py-6"
     >
-      {/* Aksen ruang kosong 1/2 landing (DESIGN 4.9 & 4.10): percikan energi + rasi bit mengambang di atasnya */}
+      {/* Rasi sirkadian tipis di ruang kosong kanan atas luar panggung (tanpa splash blob) */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute top-[290px] -right-10 md:-top-8 md:-right-6 lg:-top-10 lg:-right-8 xl:right-2 w-[50vw] max-w-[190px] md:max-w-none md:w-[300px] lg:w-[360px] z-0"
       >
-        <EnergySplash zone="segar" seed={11} className="w-full" />
         <BitConstellation
           zone="segar"
           seed={11}
-          count={26}
-          className="absolute inset-0 flex items-center"
+          count={16}
+          className="w-full"
         />
       </div>
       <div className="relative z-10 mx-auto w-full max-w-[1200px] px-4 md:px-6 lg:px-8 flex flex-col gap-5 lg:gap-6">

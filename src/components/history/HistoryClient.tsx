@@ -16,7 +16,6 @@ import { Battery24, MiniBattery } from "@/components/battery/Battery24";
 import { Character } from "@/components/battery/Character";
 import type { TrendPoint } from "@/components/history/TrendChart";
 import { Button } from "@/components/ui/Button";
-import { EnergySplash } from "@/components/ui/EnergySplash";
 import { Panel } from "@/components/ui/Panel";
 import { RollingNumber } from "@/components/ui/RollingNumber";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
@@ -368,17 +367,16 @@ export function HistoryClient() {
     const emptyDays = ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"];
     return (
       <div className="relative overflow-hidden">
-        {/* Aksen ruang kosong (DESIGN 4.9 & 4.10): percikan energi + rasi bit mengambang di atasnya */}
+        {/* Rasi sirkadian tipis di ruang kosong kanan atas (tanpa splash blob) */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute top-28 -right-8 md:-top-4 md:right-6 lg:right-12 w-[50vw] max-w-[195px] md:max-w-none md:w-[300px] lg:w-[340px] z-0"
         >
-          <EnergySplash zone="lelah" seed={37} className="w-full" />
           <BitConstellation
             zone="lelah"
             seed={37}
-            count={24}
-            className="absolute inset-0 flex items-center"
+            count={16}
+            className="w-full"
           />
         </div>
         <div className="relative z-10 mx-auto w-full max-w-[1200px] px-4 md:px-6 lg:px-8 pt-6 lg:pt-10 pb-16 flex flex-col gap-8">

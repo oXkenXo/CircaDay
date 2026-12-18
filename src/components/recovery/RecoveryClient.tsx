@@ -24,7 +24,6 @@ import { Character } from "@/components/battery/Character";
 import { AmbientPlayer } from "@/components/recovery/AmbientPlayer";
 import { PrivacyConsentView } from "@/components/sensors/PrivacyModal";
 import { Button } from "@/components/ui/Button";
-import { EnergySplash, type SplashZone } from "@/components/ui/EnergySplash";
 import { Panel } from "@/components/ui/Panel";
 import { RollingNumber } from "@/components/ui/RollingNumber";
 import { Sheet } from "@/components/ui/Sheet";
@@ -35,7 +34,7 @@ import {
   betraRecoveryDoneLine,
 } from "@/lib/betraVoice";
 import type { CmsRecoveryProtocol } from "@/lib/cms/fallback";
-import { type Zone, zoneOf } from "@/lib/engine/engine";
+import { zoneOf } from "@/lib/engine/engine";
 import { currentClockWib, formatHour, ZONE_LABEL } from "@/lib/format";
 import { zoneToAmbientZone } from "@/lib/ambient";
 import { useLiveAmbientZone } from "@/lib/hooks/useLiveAmbientZone";
@@ -1388,24 +1387,8 @@ export function RecoveryClient() {
   // LAYAR AKHIR SESI (M9 — bonus "+X%" melengkung ke tokoh Lega + RollingNumber naik)
   // =========================================================================
   if (phase === "done" && selected) {
-    const doneZone: Zone = zoneOf(doneShownEnergy);
-    const doneSplashZone: SplashZone =
-      doneZone === "Puncak"
-        ? "segar"
-        : doneZone === "Stabil"
-          ? "cukup"
-          : doneZone === "Rendah"
-            ? "lelah"
-            : "habis";
     return (
       <div className="relative overflow-hidden">
-        {/* Percikan energi (DESIGN 4.9): muncul sekali (scale 0.9→1, 400ms) lalu bergerak pelan, sesuai zona energi baru */}
-        <EnergySplash
-          zone={doneSplashZone}
-          seed={53}
-          entrance
-          className="absolute -top-4 -right-6 md:right-6 lg:right-[10%] w-[50vw] max-w-[200px] md:max-w-none md:w-[250px] z-0"
-        />
         <div className="relative z-10 mx-auto max-w-[760px] px-4 md:px-6 py-10 lg:py-16">
         <Stage ariaLabel="Sesi pemulihan selesai" batteryTerminal>
           <div className="flex flex-col items-center text-center gap-6 py-4">
