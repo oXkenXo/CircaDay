@@ -83,7 +83,15 @@ export function AppShell({ children }: { children: ReactNode }) {
   const desktopTabRefs = useRef<(HTMLAnchorElement | null)[]>([]);
   const desktopIndicatorRef = useRef<HTMLSpanElement | null>(null);
   const desktopIndicatorReadyRef = useRef(false);
+  const activeNavIndexRef = useRef(activeNavIndex);
+  const reducedRef = useRef(reduced);
 
+  useEffect(() => {
+    activeNavIndexRef.current = activeNavIndex;
+    reducedRef.current = reduced;
+  }, [activeNavIndex, reduced]);
+
+  // Efek 1: Meluncurkan indikator garis bawah setiap kali tab aktif berubah (hanya sumbu X lokal)
   useEffect(() => {
     const indicator = desktopIndicatorRef.current;
     if (!indicator) {
@@ -91,63 +99,79 @@ export function AppShell({ children }: { children: ReactNode }) {
       return;
     }
 
-    const syncIndicator = (animate: boolean): boolean => {
-      const target =
-        activeNavIndex >= 0 ? desktopTabRefs.current[activeNavIndex] : null;
-      if (!target || target.offsetWidth === 0) {
-        indicator.style.opacity = "0";
-        return false;
-      }
-      indicator.style.transition =
-        !animate || reduced
-          ? "none"
-          : "transform 240ms var(--ease-out), width 240ms var(--ease-out), opacity 160ms var(--ease-out)";
-      indicator.style.transform = `translate3d(${target.offsetLeft}px, 0, 0)`;
-      indicator.style.width = `${target.offsetWidth}px`;
-      indicator.style.opacity = "1";
-      return true;
-    };
-
     if (activeNavIndex < 0) {
+      indicator.style.transition = reduced ? "none" : "opacity 160ms var(--ease-out)";
       indicator.style.opacity = "0";
       desktopIndicatorReadyRef.current = false;
       return;
     }
 
+    const target = desktopTabRefs.current[activeNavIndex];
+    if (!target || target.offsetWidth === 0) {
+      indicator.style.opacity = "0";
+      return;
+    }
+
     const wasReady = desktopIndicatorReadyRef.current;
-    const positioned = syncIndicator(wasReady);
-    if (!wasReady && positioned) {
+    indicator.style.transition =
+      !wasReady || reduced
+        ? "none"
+        : "transform 280ms var(--ease-out), width 280ms var(--ease-out), opacity 160ms var(--ease-out)";
+    indicator.style.transform = `translate3d(${target.offsetLeft}px, 0, 0)`;
+    indicator.style.width = `${target.offsetWidth}px`;
+    indicator.style.opacity = "1";
+
+    if (!wasReady) {
       void indicator.offsetWidth;
       desktopIndicatorReadyRef.current = true;
     }
+  }, [activeNavIndex, reduced, isLandingPage, isAuthPage]);
+
+  // Efek 2: Sinkronkan posisi hanya saat lebar <nav> berubah (resize) atau font selesai dimuat — tidak pernah menimpa animasi klik tab
+  useEffect(() => {
+    if (isLandingPage || isAuthPage) return;
+    const navEl = desktopNavRef.current;
+    if (!navEl) return;
+
+    const snapQuietly = () => {
+      const indicator = desktopIndicatorRef.current;
+      const idx = activeNavIndexRef.current;
+      const target = idx >= 0 ? desktopTabRefs.current[idx] : null;
+      if (!indicator || !target || target.offsetWidth === 0) return;
+      indicator.style.transition = "none";
+      indicator.style.transform = `translate3d(${target.offsetLeft}px, 0, 0)`;
+      indicator.style.width = `${target.offsetWidth}px`;
+      indicator.style.opacity = "1";
+      void indicator.offsetWidth;
+      desktopIndicatorReadyRef.current = true;
+    };
 
     let cancelled = false;
-    if (typeof document !== "undefined" && document.fonts?.ready) {
+    if (typeof document !== "undefined" && document.fonts?.status !== "loaded" && document.fonts?.ready) {
       void document.fonts.ready.then(() => {
-        if (!cancelled && syncIndicator(false)) {
-          desktopIndicatorReadyRef.current = true;
-        }
+        if (!cancelled) snapQuietly();
       });
     }
 
-    const navEl = desktopNavRef.current;
-    if (!navEl || typeof ResizeObserver === "undefined") {
+    if (typeof ResizeObserver === "undefined") {
       return () => {
         cancelled = true;
       };
     }
 
+    let lastNavWidth = navEl.offsetWidth;
     const ro = new ResizeObserver(() => {
-      if (syncIndicator(false)) {
-        desktopIndicatorReadyRef.current = true;
-      }
+      const nextWidth = navEl.offsetWidth;
+      if (nextWidth === lastNavWidth) return;
+      lastNavWidth = nextWidth;
+      snapQuietly();
     });
     ro.observe(navEl);
     return () => {
       cancelled = true;
       ro.disconnect();
     };
-  }, [activeNavIndex, reduced, isLandingPage, isAuthPage]);
+  }, [isLandingPage, isAuthPage]);
 
   const lastTrackedPathRef = useRef<string | null>(null);
   useEffect(() => {
