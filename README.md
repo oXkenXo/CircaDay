@@ -10,7 +10,7 @@ Aplikasi web multimodal untuk memetakan baterai energi harian 0–100% per jam, 
 
 - **Kompetisi**: Techcomfest 2027 · Web Application · *Smart Lifestyle & Digital Wellbeing* (SDG 3)
 - **Demo Produksi**: [https://circaday-sand.vercel.app](https://circaday-sand.vercel.app)
-- **Video Demo**: `<ISI LINK VIDEO>`
+- **Video Demo**: [Tonton Video Demo CircaDay (Google Drive)](https://drive.google.com/file/d/1tKs-czLHjeeBMMIHdvFAaslBFWtcDyLB/view?usp=sharing)
 - **Dokumen PRD v2.1**: [docs/PRD.md](docs/PRD.md)
 
 > **Bukan alat medis.** CircaDay adalah alat bantu refleksi diri dan pengelolaan ritme harian. Kurva energi berasal dari model heuristik berbasis literatur dengan konstanta yang dapat dikalibrasi; pembacaan kamera dan mikrofon menjadi sinyal untuk refleksi, bukan diagnosis klinis.
@@ -345,7 +345,7 @@ Hasil pemeriksaan pada kondisi rilis terbaru:
 | `npx tsc --noEmit` | **0 error** |
 | `npm run lint` | **0 error, 0 warning** |
 | `npm run build` | **27 / 27 rute** terbangun bersih tanpa warning |
-| Lighthouse Mobile (`docs/epics/UIUX-final/README.md`, 4× CPU throttling) | Accessibility **100 / 100**, Best Practices **96 / 100**, FCP **1,08–1,24 dtk**, CLS **0,000–0,0047** *(Performance 51–62 pada simulasi CPU 4× headless akibat hidrasi animasi awal & kanvas Betra 60fps)* |
+| Lighthouse Mobile (audit produksi, 4× CPU throttling) | Accessibility **100 / 100**, Best Practices **96 / 100**, FCP **1,08–1,24 dtk**, CLS **0,000–0,0047** *(Performance 51–62 pada simulasi CPU 4× headless akibat hidrasi animasi awal & kanvas Betra 60fps)* |
 
 ---
 
@@ -362,9 +362,9 @@ Hasil pemeriksaan pada kondisi rilis terbaru:
 ## Tim & Kredit
 
 ### Tim Pengembang
-- `<ISI NAMA ANGGOTA 1>` — `<ISI PERAN>`
-- `<ISI NAMA ANGGOTA 2>` — `<ISI PERAN>`
-- `<ISI NAMA ANGGOTA 3>` — `<ISI PERAN>`
+- **Keanu Flbie Dimasyqi** — Ketua Tim
+- **Salman Muhammad Zumhur** — Anggota Tim
+- **Muhammad Ihsan Abdurrasyid** — Anggota Tim
 
 ### Kredit Pustaka & Sumber Daya
 - Tipografi: **Gabarito** & **Lexend** (Google Fonts via `next/font/google`)
@@ -375,6 +375,4 @@ Hasil pemeriksaan pada kondisi rilis terbaru:
 
 ---
 
-## Lisensi
-
-`<ISI LISENSI>`
+*Dikembangkan oleh Tim CircaDay untuk kompetisi Techcomfest 2027 (Web App — Smart Lifestyle & Digital Wellbeing).*
