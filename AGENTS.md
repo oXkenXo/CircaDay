@@ -11,11 +11,12 @@ Tenggat: 18 Des 2026 20.00 WIB (code freeze 18 Des 12.00 WIB).
 ## Baca sebelum mulai kerja
 1. `docs/PROGRESS.md` — status FR, apa yang sudah/belum, next step. **Ini memori utama proyek.**
 2. `docs/DECISIONS.md` — keputusan teknis yang sudah diambil; jangan diubah tanpa alasan.
-3. `README.md` — PRD v2.1 lengkap. Baca bagian yang relevan dengan FR yang dikerjakan.
+3. `docs/PRD.md` — PRD v2.1 lengkap. Baca bagian yang relevan dengan FR yang dikerjakan.
 4. `BACKEND.md` — wajib jika menyentuh Supabase, `src/app/api/**`, `src/lib/server/**`, `src/lib/ai/**`, `proxy.ts`.
 5. `DESIGN.md` + `FRONTEND.md` — wajib jika menyentuh tampilan: `src/app/**` (selain `api`), `src/components/**`, `globals.css`, store, sensor di klien.
 
-Urutan otoritas: README (PRD) > BACKEND.md / DESIGN.md / FRONTEND.md > skill desain > kode yang ada.
+Urutan otoritas: `docs/PRD.md` > BACKEND.md / DESIGN.md / FRONTEND.md > skill desain > kode yang ada.
+Rujukan lama 'README §x' di kode/dokumen = `docs/PRD.md` §x.
 
 ## Skill desain (wajib untuk pekerjaan UI)
 Sebelum mengerjakan UI, cek apakah skill berikut sudah terpasang di tool-mu. **Kalau belum, pasang dulu.
@@ -34,7 +35,7 @@ Kalau pemasangan gagal atau tool-mu tidak mendukung skill, berhenti dan beri tah
 - Pekerjaan UI wajib mengikuti **alur epic & gerbang G0–G4** di FRONTEND.md bagian 20 (brief dulu, screenshot, tabel bukti, minimal dua putaran). Jangan mengerjakan semua halaman sekaligus.
 
 ## Lakukan di akhir setiap sesi kerja
-- Update `docs/PROGRESS.md`: centang FR yang lulus kriteria README bagian 7; tambah entri log harian
+- Update `docs/PROGRESS.md`: centang FR yang lulus kriteria `docs/PRD.md` bagian 7; tambah entri log harian
   (tanggal, siapa/AI apa, yang dikerjakan, file utama, masalah, next step).
 - Keputusan teknis baru (library, struktur, kompromi, penyimpangan dari PRD) → tambahkan ke `docs/DECISIONS.md`.
 
@@ -60,7 +61,7 @@ Kalau pemasangan gagal atau tool-mu tidak mendukung skill, berhenti dan beri tah
   - **Poles, slop, dan mikrointeraksi**: setiap halaman lolos FRONTEND §3 (20 indikator slop), §5.1 (17 poles), dan §2.2 (11 mikrointeraksi: yang "Ada" dicek, yang "P2" hanya jika sempat).
   - **Transisi antar halaman** wajib `<ViewTransition>` bawaan React/Next 16 dengan elemen bersama dan arah navigasi (DESIGN 9.6).
   - Transisi tema Siang ↔ Malam wajib memakai **GPU Radial Clip-Path View Transition** (`applyThemeToDocument` dengan `startViewTransition` + `flushSync`, **bukan** `html * { transition }` yang lag).
-- Ikuti prioritas P0 → P1 → P2 dan aturan pemotongan README 13.1. Jangan menambah fitur di luar PRD tanpa mencatatnya di DECISIONS.
+- Ikuti prioritas P0 → P1 → P2 dan aturan pemotongan `docs/PRD.md` 13.1. Jangan menambah fitur di luar PRD tanpa mencatatnya di DECISIONS.
 
 ## Perintah
 - Test: `npx vitest run`

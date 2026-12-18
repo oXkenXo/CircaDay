@@ -116,6 +116,13 @@ Diperbarui di akhir setiap sesi kerja (manusia atau AI). Urutan: status ringkas 
 
 ## Log harian
 
+### 2026-12-18 (H5) — Dokumen pengumpulan Techcomfest 2027 (`docs/PRD.md`, `README.md` juri, `docs/media/`, `docs/VIDEO-SCRIPT.md`) (Antigravity / Gemini)
+- **Dikerjakan**:
+  - **A) Pindahkan PRD**: Memindahkan seluruh isi PRD v2.1 dari `README.md` ke `docs/PRD.md` tanpa mengubah isi (9 tautan relatif diperbarui) dan memperbarui rujukan di `AGENTS.md`, `FRONTEND.md`, `BACKEND.md`, dan `DESIGN.md` (+ catatan `Rujukan lama 'README §x' = docs/PRD.md §x` di `AGENTS.md`).
+  - **B) `README.md` baru untuk juri**: Ditulis berdasarkan eksplorasi aplikasi aktual (`npm run dev` & `next start`), berisi 16 bagian lengkap (badge, pratinjau 5 screenshot desktop & HP di `docs/media/`, panduan mulai 1 menit, skenario uji 3–4 menit tanpa fitur yang dicabut, masalah bersumber, tabel fitur aktual, 2 diagram Mermaid, ringkasan rumus & konstanta + dasar ilmiah, Hybrid AI, privasi & keamanan, stack, cara menjalankan lokal, struktur folder, hasil tes/Lighthouse nyata, keterbatasan, tim & kredit, lisensi).
+  - **C) `docs/VIDEO-SCRIPT.md`**: Naskah video demo 3 menit 45 detik per adegan + daftar persiapan rekam, shot list B-roll, musik/subtitle/gaya teks layar, dan checklist akhir.
+- **Verifikasi**: Seluruh tautan internal `README.md` / `docs/PRD.md` / `docs/VIDEO-SCRIPT.md` lulus (`ALL_LINKS_OK`), pemindaian secret & kredensial asli 0 temuan, 5 gambar `docs/media/` terverifikasi bersih, `npx vitest run` (**244/244 lulus**, 25 file), `npm run build` (**27/27 rute**). Belum di-commit/push.
+
 ### 2026-12-18 (H5) — Fix UX pemilih jam bangun cepat & kotak durasi tidur tidak bergeser (`OnboardingQuestions`, `TodaySentencePanel`) (Antigravity / Gemini)
 - **Dikerjakan**:
   - **Pemilih jam bangun (`OnboardingQuestions.tsx`)**: menambah 8 pil cepat 1-ketuk (`05.00`–`09.00`) dalam `grid-cols-4` tetap + dropdown pilih jam langsung (`00.00–23.30`) dan tombol `−`/`+` untuk geser 30 menit agar tidak perlu klik berkali-kali.

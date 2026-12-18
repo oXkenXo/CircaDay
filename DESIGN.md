@@ -8,7 +8,7 @@ Perilaku teknis dan desain per halaman ada di [FRONTEND.md](FRONTEND.md). Jika k
 > data energi tampil di panggung gelap seperti alat ukur yang presisi.
 > **Target:** juara 1 Techcomfest 2027, termasuk penghargaan Best Visual Aesthetics. Setiap halaman harus terlihat seperti
 > buatan desainer frontend profesional, bukan template.
-> **Urutan otoritas:** README (PRD) > DESIGN.md / FRONTEND.md > skill desain > hasil Stitch > selera AI.
+> **Urutan otoritas:** `docs/PRD.md` > DESIGN.md / FRONTEND.md > skill desain > hasil Stitch > selera AI.
 
 ---
 

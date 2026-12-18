@@ -4,7 +4,7 @@ Panduan untuk siapa pun (manusia atau AI) yang membangun tampilan CircaDay.
 **Tampilan** (warna, font, bentuk, tokoh, istilah) ada di [DESIGN.md](DESIGN.md). Dokumen ini berisi **aturan perilaku,
 desain tiap halaman, dan cara membangunnya**.
 
-> Urutan otoritas: README (PRD) > DESIGN.md / FRONTEND.md > skill desain > hasil Stitch > selera AI.
+> Urutan otoritas: `docs/PRD.md` > DESIGN.md / FRONTEND.md > skill desain > hasil Stitch > selera AI.
 > Backend sudah jadi (lihat [BACKEND.md](BACKEND.md)). Frontend **memakai** API dan skema yang ada, tidak mengubahnya.
 
 ---
@@ -38,7 +38,7 @@ desain tiap halaman, dan cara membangunnya**.
 
 ## 0. Sebelum mulai
 
-1. Baca `AGENTS.md`, `docs/PROGRESS.md`, `DESIGN.md`, dan bagian README yang relevan (4 mesin, 5 sensor, 6 FR, 12 rute).
+1. Baca `AGENTS.md`, `docs/PROGRESS.md`, `DESIGN.md`, dan bagian `docs/PRD.md` yang relevan (4 mesin, 5 sensor, 6 FR, 12 rute).
 2. Pastikan skill desain terpasang (daftar & perintah di `AGENTS.md`). **Kalau belum ada, pasang dulu. Kalau gagal, berhenti dan beri tahu pengguna** — jangan lanjut menebak.
 3. Peran skill (tidak saling tumpang tindih):
    | Skill | Dipakai untuk |

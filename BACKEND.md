@@ -1,9 +1,9 @@
 # BACKEND.md — Panduan Pengembangan Backend CircaDay
 
 Panduan teknis untuk peran **BE** (Supabase, API routes, Hybrid AI, admin). Dokumen ini menerjemahkan PRD
-([README.md](README.md) bagian 3, 8, 9, 10, 11) menjadi struktur kode, kontrak, dan urutan kerja.
+([docs/PRD.md](docs/PRD.md) bagian 3, 8, 9, 10, 11) menjadi struktur kode, kontrak, dan urutan kerja.
 
-> **Urutan otoritas:** README (PRD v2.1) > BACKEND.md > kode. Kalau BACKEND.md menambah keputusan yang tidak ada di
+> **Urutan otoritas:** `docs/PRD.md` (PRD v2.1) > BACKEND.md > kode. Kalau BACKEND.md menambah keputusan yang tidak ada di
 > PRD, keputusan itu ditandai **[Keputusan]** dan dicatat di [docs/DECISIONS.md](docs/DECISIONS.md).
 > Status pengerjaan dilacak di [docs/PROGRESS.md](docs/PROGRESS.md).
 
@@ -510,7 +510,7 @@ Jika waktu kurang, ikuti urutan pemotongan PRD 13.1 (FR-38 dipotong pertama dari
 
 ## 17. Checklist sebelum menandai FR selesai
 
-- [ ] Kriteria penerimaan FR di README bagian 7 terpenuhi dan diuji (otomatis atau manual).
+- [ ] Kriteria penerimaan FR di `docs/PRD.md` bagian 7 terpenuhi dan diuji (otomatis atau manual).
 - [ ] Input divalidasi Zod; error memakai format seragam.
 - [ ] Tidak ada teks bebas, IP mentah, atau secret di log maupun respons error.
 - [ ] Endpoint admin: `requireRole` + RLS; `demo_admin` hanya GET.

@@ -5,6 +5,13 @@ Format: tanggal · keputusan · alasan · dampak.
 
 ---
 
+### 2026-12-18 · README menjadi dokumen juri; PRD pindah ke `docs/PRD.md`
+- **Keputusan**: Memindahkan PRD v2.1 dari `README.md` ke `docs/PRD.md` (dengan 9 tautan relatif disesuaikan), memperbarui rujukan di `AGENTS.md`, `FRONTEND.md`, `BACKEND.md`, dan `DESIGN.md` (menambahkan catatan `Rujukan lama 'README §x' di kode/dokumen = docs/PRD.md §x.` di `AGENTS.md`), lalu mengganti `README.md` root menjadi dokumen juri Techcomfest 2027 beserta aset tangkapan layar aktual di `docs/media/` dan naskah video demo di `docs/VIDEO-SCRIPT.md`.
+- **Alasan**: Halaman depan repositori perlu langsung ramah bagi juri kompetisi (ringkas, bisa diuji dalam 1 menit, lengkap dengan diagram alur, bukti uji, dan skenario 3–4 menit sesuai aplikasi nyata pasca-freeze), sementara PRD v2.1 tetap tersimpan utuh sebagai rujukan otoritas di `docs/PRD.md`.
+- **Dampak**: Seluruh dokumen panduan merujuk ke `docs/PRD.md`; komentar lama di kode tidak diubah satu per satu; fitur yang sudah dicabut (Mode kerja, tombol Mode demo di header) tidak ditulis sebagai fitur aktif di `README.md` maupun `docs/VIDEO-SCRIPT.md`.
+
+---
+
 ### 2026-12-18 · Lapisan Bit (`BitField`, `BitDivider`, `ScanSweep`, `BitConstellation`) sebagai bahasa ambient turunan LED
 - **Keputusan**:
   1. Menambah modul tunggal `src/components/ambient/` (`BitField`, `BitDivider`, `ScanSweep`, `BitConstellation`), utilitas murni deterministik `src/lib/ambient.ts` (+ 7 unit test Vitest), dan hook satu sumber zona energi sekarang `src/lib/hooks/useLiveAmbientZone.ts`.
