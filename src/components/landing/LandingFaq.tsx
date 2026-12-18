@@ -3,7 +3,7 @@
 import { ChevronDown } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useState } from "react";
-import { EASE_OUT } from "@/lib/motion";
+import { EASE_OUT, SPRING_SNAP, useCanHover } from "@/lib/motion";
 
 const FAQ = [
   {
@@ -33,6 +33,9 @@ const FAQ = [
  */
 export function LandingFaq() {
   const reduced = useReducedMotion();
+  const canHover = useCanHover();
+  const shouldEnter = !reduced;
+  const shouldHover = !reduced && canHover;
   const [open, setOpen] = useState<number | null>(0);
 
   return (
@@ -40,9 +43,18 @@ export function LandingFaq() {
       {FAQ.map((item, i) => {
         const isOpen = open === i;
         return (
-          <div
+          <motion.div
             key={item.q}
-            className="rounded-[4px] border border-border bg-surface overflow-hidden"
+            initial={shouldEnter ? { opacity: 0, y: 14 } : false}
+            whileInView={shouldEnter ? { opacity: 1, y: 0 } : undefined}
+            viewport={shouldEnter ? { once: true, amount: 0.1 } : undefined}
+            whileHover={shouldHover ? { y: -2 } : undefined}
+            transition={
+              shouldEnter
+                ? { duration: 0.36, delay: i * 0.045, ease: EASE_OUT, y: SPRING_SNAP }
+                : SPRING_SNAP
+            }
+            className="rounded-[4px] border border-border bg-surface overflow-hidden transition-colors duration-200 [@media(hover:hover)_and_(pointer:fine)]:hover:border-ink-2/50"
           >
             <button
               type="button"
@@ -83,7 +95,7 @@ export function LandingFaq() {
                 </motion.div>
               ) : null}
             </AnimatePresence>
-          </div>
+          </motion.div>
         );
       })}
     </div>

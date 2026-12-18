@@ -12,6 +12,16 @@ Format: tanggal · keputusan · alasan · dampak.
 
 ---
 
+### 2026-12-18 · Desain ulang `/auth` beranimasi dengan panggung Betra reaktif (`FRONTEND.md` 8.8)
+- **Keputusan**: Mengubah halaman `/auth` (`src/components/auth/AuthClient.tsx`) menjadi split `6/6` dengan satu panggung gelap (`Stage`) berisi tepat 1 tokoh Betra (`Character` 600-bit) yang bereaksi langsung terhadap interaksi form (`Malu` saat fokus sandi tersembunyi, `Kaget` saat sandi ditampilkan, `Berpikir` saat mengirim, `Lega` saat siap 100%, `Lelah` + goyang halus saat gagal) dilengkapi meter kesiapan 12 sel, bilah fokus GPU pada input, serta indikator kekuatan sandi live 4-bar pada mode Daftar.
+- **Alasan**: Permintaan pengguna untuk memperbagus halaman login/register yang sebelumnya statis dengan animasi interaktif mengikuti referensi split-screen auth modern & momen khas `FRONTEND.md` §8.8, tetap memakai 100% token `DESIGN.md` dan maks 1 tokoh per halaman.
+- **Dampak**: Mengaktifkan kembali tokoh Betra tunggal di `/auth` (menggantikan aturan tanpa-tokoh `/auth` sebelumnya); alur login, daftar, sinkronisasi tamu, dan akses 1-klik "Masuk sebagai juri" tetap utuh.
+
+### 2026-12-18 · Lapisan gerak scroll: GSAP + ScrollTrigger (judul per kata), Lenis smooth scroll, & Motion kartu (60Hz/120Hz/HP)
+- **Keputusan**: Menambahkan `gsap` (dengan `ScrollTrigger`) untuk animasi judul muncul per kata (`ScrollWordReveal`), `lenis` untuk smooth scroll global (`SmoothScrollProvider` disinkronkan ke `gsap.ticker` dengan `lagSmoothing(0)` dan `syncTouch: false`), serta animasi masuk `whileInView` + hover pointer-halus (`useCanHover`) berbasis `motion/react` pada `Panel`, `Stage`, dan kartu FAQ.
+- **Alasan**: Membuat transisi scroll terasa hidup dan responsif baik di laptop 60Hz, layar 120Hz/ProMotion, maupun ponsel sentuh (tanpa lag sentuhan atau sticky hover), sambil tetap menghormati `prefers-reduced-motion` dan penguncian scroll modal/tur.
+- **Dampak**: Ketergantungan baru `gsap` & `lenis` di `package.json`; seluruh judul landing & zona `/hari-ini` tampil per kata saat di-scroll, semua `Panel`/`Stage` meluncur masuk halus saat terlihat.
+
 ### 2026-12-18 · Lapisan Bit (`BitField`, `BitDivider`, `ScanSweep`, `BitConstellation`) sebagai bahasa ambient turunan LED
 - **Keputusan**:
   1. Menambah modul tunggal `src/components/ambient/` (`BitField`, `BitDivider`, `ScanSweep`, `BitConstellation`), utilitas murni deterministik `src/lib/ambient.ts` (+ 7 unit test Vitest), dan hook satu sumber zona energi sekarang `src/lib/hooks/useLiveAmbientZone.ts`.

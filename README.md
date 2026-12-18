@@ -236,7 +236,7 @@ Tiga fitur memakai pipeline Hybrid AI di [src/lib/ai/pipeline.ts](src/lib/ai/pip
 | Lapisan | Teknologi | Alasan |
 |---|---|---|
 | Framework & bahasa | Next.js 16.5 (App Router) + React 19.3 + TypeScript 5.6 | Satu proyek untuk UI, API Routes, dan `proxy.ts`; type-safe dari klien hingga server |
-| Gaya & antarmuka | Tailwind CSS 4.3, Radix UI, Lucide React, Motion 15 | Token desain konsisten tanpa CSS bloating, komponen aksesibel, animasi GPU yang menghormati `prefers-reduced-motion` |
+| Gaya & antarmuka | Tailwind CSS 4.3, Radix UI, Lucide React, Motion 15, GSAP + Lenis | Token desain konsisten, komponen aksesibel, smooth scroll & animasi GPU yang menghormati `prefers-reduced-motion` |
 | Visualisasi data | Komponen baterai 24 sel kustom + Recharts 3 (lazy) | Instrumen LED khas CircaDay untuk kurva utama, Recharts hanya dimuat di `/history` |
 | State & validasi | Zustand 5 (`persist`) + Zod 4 | Mode tamu local-first instan; satu skema Zod dipakai bersama di klien dan server |
 | Edge ML & audio | `@mediapipe/tasks-vision` (WASM + model lokal) + Web Audio API | Deteksi wajah, postur tubuh, kebisingan, hembusan napas, dan suara latar 100% lokal di perangkat |
@@ -340,7 +340,7 @@ Hasil pemeriksaan pada kondisi rilis terbaru:
 
 | Pemeriksaan | Hasil Nyata |
 |---|---|
-| `npx vitest run` | **244 / 244 lulus** (25 file uji: mesin Python↔TS fixture, Zod, fallback AI, pipeline AI, sensor wajah/pose/napas, bonus pemulihan, pengingat, keamanan proxy, dan komponen UI) |
+| `npx vitest run` | **245 / 245 lulus** (25 file uji: mesin Python↔TS fixture, Zod, fallback AI, pipeline AI, sensor wajah/pose/napas, bonus pemulihan, pengingat, keamanan proxy, dan komponen UI termasuk `/auth`) |
 | `npx tsc --noEmit` | **0 error** |
 | `npm run lint` | **0 error, 0 warning** |
 | `npm run build` | **27 / 27 rute** terbangun bersih tanpa warning |

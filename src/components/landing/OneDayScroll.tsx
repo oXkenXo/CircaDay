@@ -14,6 +14,7 @@ import {
   type CharacterExpression,
 } from "@/components/battery/Character";
 import { LandingCtaButton } from "@/components/landing/LandingCtaButton";
+import { ScrollWordReveal } from "@/components/motion/ScrollWordReveal";
 import { RollingNumber } from "@/components/ui/RollingNumber";
 import { Stage } from "@/components/ui/Stage";
 import { DEFAULT_SCENARIOS } from "@/lib/cms/fallback";
@@ -325,10 +326,11 @@ function OneDayScrollInteractive({ sim }: { sim: ReturnType<typeof simulate> }) 
           <div className="grid grid-cols-4 md:grid-cols-8 lg:grid-cols-12 gap-5 lg:gap-8 items-center">
             {/* Sisi kiri (desktop) / di atas panel (mobile): judul + cerita langkah aktif */}
             <div className="col-span-4 md:col-span-8 lg:col-span-5 flex flex-col gap-3 lg:gap-5 min-w-0">
-              <h2 id="sec-scroll" className="text-page-title text-ink">
-                Satu hari,{" "}
-                <span className="font-normal text-ink-2">satu scroll</span>
-              </h2>
+              <ScrollWordReveal
+                id="sec-scroll"
+                primary="Satu hari,"
+                secondary="satu scroll"
+              />
 
               {/* Cerita langkah aktif — crossfade + slide halus (hanya transform & opacity) */}
               <div className="min-h-[112px] sm:min-h-[132px] lg:min-h-[176px] flex flex-col justify-center">

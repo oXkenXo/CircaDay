@@ -3,6 +3,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Battery24 } from "@/components/battery/Battery24";
+import { AuthClient } from "@/components/auth/AuthClient";
 import { Character, type CharacterExpression } from "@/components/battery/Character";
 import { CharacterPlayground } from "@/components/battery/CharacterPlayground";
 import { HistoryClient } from "@/components/history/HistoryClient";
@@ -884,5 +885,46 @@ describe("Komponen UI: Catatan AI di TodaySentencePanel", () => {
     expect(activeBtn.disabled).toBe(false);
     fireEvent.click(activeBtn);
     expect(onSend).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("Komponen UI: AuthClient beranimasi interaktif (FRONTEND.md 8.8)", () => {
+  it("merender tepat 1 tokoh Betra yang berganti ekspresi tiap pindah kolom (Email→Berpikir/Kaget, Sandi→Malu/Kaget, Lengkap→Lega)", () => {
+    const { container } = render(<AuthClient />);
+
+    const charWrap = () =>
+      container.querySelector("[data-auth-character]") as HTMLElement;
+    expect(container.querySelectorAll("[data-auth-character]").length).toBe(1);
+    expect(charWrap().getAttribute("data-auth-character")).toBe("Segar");
+
+    const emailInput = screen.getByLabelText("Email");
+    const pwInput = screen.getByLabelText("Kata sandi");
+
+    // Fokus email → Berpikir, ketik '@' → Kaget (mulut menganga)
+    fireEvent.focus(emailInput);
+    expect(charWrap().getAttribute("data-auth-character")).toBe("Berpikir");
+    fireEvent.change(emailInput, { target: { value: "raka@" } });
+    expect(charWrap().getAttribute("data-auth-character")).toBe("Kaget");
+    fireEvent.change(emailInput, { target: { value: "raka@circaday.app" } });
+    expect(charWrap().getAttribute("data-auth-character")).toBe("Lega");
+
+    // Pindah fokus ke kata sandi → Malu (menutup mata), klik mata → Kaget (menganga)
+    fireEvent.focus(pwInput);
+    expect(charWrap().getAttribute("data-auth-character")).toBe("Malu");
+    fireEvent.click(screen.getByRole("button", { name: "Tampilkan sandi" }));
+    expect(charWrap().getAttribute("data-auth-character")).toBe("Kaget");
+
+    fireEvent.blur(pwInput);
+    fireEvent.change(pwInput, { target: { value: "rahasia123" } });
+    expect(charWrap().getAttribute("data-auth-character")).toBe("Lega");
+    expect(screen.getByText("100%")).toBeTruthy();
+
+    // Pindah ke tab Daftar & fokus Nama panggilan → Kaget (menganga)
+    fireEvent.click(screen.getByRole("radio", { name: "Daftar" }));
+    fireEvent.focus(screen.getByLabelText("Nama panggilan"));
+    expect(charWrap().getAttribute("data-auth-character")).toBe("Kaget");
+    expect(
+      screen.getByRole("button", { name: "Masuk sebagai juri" }),
+    ).toBeTruthy();
   });
 });

@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Gabarito, Lexend } from "next/font/google";
 import { AppShell } from "@/components/shell/AppShell";
+import { SmoothScrollProvider } from "@/components/shell/SmoothScrollProvider";
 import "./globals.css";
 
 const gabarito = Gabarito({
@@ -63,6 +64,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <script src="/theme-init.js" />
       </head>
       <body>
+        <SmoothScrollProvider />
         <AppShell>{children}</AppShell>
       </body>
     </html>

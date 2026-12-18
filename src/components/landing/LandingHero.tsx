@@ -10,6 +10,7 @@ import { Battery24 } from "@/components/battery/Battery24";
 import { Character } from "@/components/battery/Character";
 import { Button } from "@/components/ui/Button";
 import { EnergySplash } from "@/components/ui/EnergySplash";
+import { ScrollWordReveal } from "@/components/motion/ScrollWordReveal";
 import { RollingNumber } from "@/components/ui/RollingNumber";
 import { Stage } from "@/components/ui/Stage";
 import { DEFAULT_SCENARIOS } from "@/lib/cms/fallback";
@@ -285,15 +286,15 @@ export function LandingHero() {
         <div className="grid grid-cols-4 md:grid-cols-8 lg:grid-cols-12 gap-5 lg:gap-8 items-center">
           {/* Kolom teks (mobile order-1, desktop kolom 1–5) */}
           <div className="col-span-4 md:col-span-3 lg:col-span-5 order-1 flex flex-col gap-4 lg:gap-5">
-            <h1
+            <ScrollWordReveal
+              as="h1"
               id="landing-h1"
+              immediate
+              primary="Atur jadwal kuliah dan kerjamu"
+              secondary="sesuai energi, bukan sebaliknya"
               className="font-display font-bold text-[clamp(2.15rem,1.4rem+2.1vw,3.4rem)] leading-[1.08] tracking-[-0.03em] text-ink text-balance"
-            >
-              Atur jadwal kuliah dan kerjamu{" "}
-              <span className="font-normal text-ink-2">
-                sesuai energi, bukan sebaliknya
-              </span>
-            </h1>
+              secondaryClassName="font-normal text-ink-2"
+            />
 
             {/* Sub-judul satu kalimat: isi apa, scan wajah 10 detik, dapat apa (A6) */}
             <p className="text-[16px] md:text-[17px] leading-[1.6] text-ink-2 max-w-[52ch]">

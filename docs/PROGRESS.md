@@ -121,7 +121,28 @@ Diperbarui di akhir setiap sesi kerja (manusia atau AI). Urutan: status ringkas 
   - **A) Pindahkan PRD**: Memindahkan seluruh isi PRD v2.1 dari `README.md` ke `docs/PRD.md` tanpa mengubah isi (9 tautan relatif diperbarui) dan memperbarui rujukan di `AGENTS.md`, `FRONTEND.md`, `BACKEND.md`, dan `DESIGN.md` (+ catatan `Rujukan lama 'README §x' = docs/PRD.md §x` di `AGENTS.md`).
   - **B) `README.md` baru untuk juri**: Ditulis berdasarkan eksplorasi aplikasi aktual (`npm run dev` & `next start`), berisi 16 bagian lengkap (badge, pratinjau 5 screenshot desktop & HP di `docs/media/`, panduan mulai 1 menit, skenario uji 3–4 menit tanpa fitur yang dicabut, masalah bersumber, tabel fitur aktual, 2 diagram Mermaid, ringkasan rumus & konstanta + dasar ilmiah, Hybrid AI, privasi & keamanan, stack, cara menjalankan lokal, struktur folder, hasil tes/Lighthouse nyata, keterbatasan, tim & kredit, lisensi).
   - **C) `docs/VIDEO-SCRIPT.md`**: Naskah video demo 3 menit 45 detik per adegan + daftar persiapan rekam, shot list B-roll, musik/subtitle/gaya teks layar, dan checklist akhir.
-- **Verifikasi**: Seluruh tautan internal `README.md` / `docs/PRD.md` / `docs/VIDEO-SCRIPT.md` lulus (`ALL_LINKS_OK`), pemindaian secret & kredensial asli 0 temuan, 5 gambar `docs/media/` terverifikasi bersih, `npx vitest run` (**244/244 lulus**, 25 file), `npm run build` (**27/27 rute**). Belum di-commit/push.
+- **Verifikasi**: Seluruh tautan internal `README.md` / `docs/PRD.md` / `docs/VIDEO-SCRIPT.md` lulus (`ALL_LINKS_OK`), pemindaian secret & kredensial asli 0 temuan, 5 gambar `docs/media/` terverifikasi bersih, `npx vitest run` (**245/245 lulus**, 25 file setelah merge `fix/admin-tab-dan-mobile-360`), `npm run build` (**27/27 rute**).
+
+### 2026-12-18 (H5) — GSAP + ScrollTrigger + Lenis (60/120Hz/HP), fix hydration & sticky `/hari-ini`, & redesign `/auth` beranimasi (Antigravity / Gemini)
+- **Dikerjakan**:
+  - Memasang `gsap` + `ScrollTrigger` (`ScrollWordReveal` judul muncul per kata di seluruh landing & zona `/hari-ini`), `lenis` (`SmoothScrollProvider` tersinkron ke `gsap.ticker` dengan `lagSmoothing(0)`, `syncTouch: false` untuk mobile, jeda otomatis saat modal/tur mengunci scroll), serta animasi masuk `whileInView` + hover pointer-halus (`useCanHover` + CSS media query agar bebas hydration mismatch) di `Panel`, `Stage`, dan `LandingFaq`.
+  - Melepas `md:sticky md:top-[140px]` pada kolom kiri `TodayClient.tsx` agar kartu kiri tidak meloncat saat dropdown `Ingatkan aku` dibuka, serta menghapus garis atas ganda di dalam `ReminderRow.tsx`.
+  - Merancang ulang `src/components/auth/AuthClient.tsx` agar ringkas minim teks dengan tepat 1 tokoh Betra besar (`168px`, tanpa remount SVG) yang berganti ekspresi tiap pindah kolom (`Berpikir`, `Kaget` mulut menganga, `Malu`, `Lega`, `Habis`), meter kesiapan 12 sel, bilah fokus input GPU, dan indikator kekuatan sandi live 4-bar (+ unit test `AuthClient` di `components.test.tsx`).
+- **File utama**: `package.json`, `src/app/{layout,page,globals}.css`, `src/components/shell/SmoothScrollProvider.tsx`, `src/components/motion/ScrollWordReveal.tsx`, `src/components/ui/{Panel,Stage,Sheet}.tsx`, `src/components/landing/{LandingHero,LandingFeatures,LandingTrust,OneDayScroll,LandingFaq}.tsx`, `src/components/today/{TodayClient,ReminderRow}.tsx`, `src/components/auth/AuthClient.tsx`, `src/components/components.test.tsx`, `docs/DECISIONS.md`.
+- **Hasil uji**: `npx tsc --noEmit` (0 error), `npm run lint` (0 error/warning), `npx vitest run` (**245/245 lulus** di 25 file tes), 0 hex mentah / 0 `dangerouslySetInnerHTML` pada file baru.
+- **Masalah**: –
+- **Next step**: Merge PR `fix/admin-tab-dan-mobile-360` ke `fe/auto-malam` & perbarui env Gemini di Vercel lalu redeploy.
+
+### 2026-12-18 (H5) — Fix sub-tab Admin, alignment `ActNowCard`, audit & perbaikan responsif HP 360px, & diagnosis AI (Antigravity / Gemini)
+- **Dikerjakan**:
+  - Memperbaiki bug `.tab-stable` (`inline-grid`) pada sub-tab CMS (`Kartu saran` dkk.) dan tab horizontal mobile di `AdminClient.tsx` agar indikator aktif `layoutId` tidak geser/tumpang tindih.
+  - Memperbaiki lebar baris sorotan teratas `ActNowCard.tsx` (`w-[calc(100%+16px)] -mx-2`) agar rata penuh sampai garis kanan.
+  - Memperbaiki layout responsif 360px: baris `Jam lain` + `−`/`+` dan pil jam cepat di `OnboardingQuestions.tsx`, tombol mobile `Simulasi` di `CompactInstrumentBar.tsx`, `flex-wrap` tambah cepat kafein di `CaffeineSection.tsx`, `max-w-full` & padding ringkas di `SegmentedControl.tsx`, serta `max-w-[calc(100vw-24px)]` + `collisionPadding={12}` pada popover `TodaySentencePanel.tsx`, `SettingsClient.tsx`, `WhyButton.tsx`, dan `CaffeineSection.tsx`.
+  - Mendiagnosis `FALLBACK_LOCAL` pada AI live: `GEMINI_MODEL` di Vercel terisi `gemini-3.5-flash-lite` (tidak ada) dan key Vertex AI `AQ.` kena `403 SERVICE_DISABLED` karena `aiplatform.googleapis.com` belum diaktifkan di project GCP `499953539851`.
+- **File utama**: `src/components/admin/AdminClient.tsx`, `src/components/today/{ActNowCard,CaffeineSection,CompactInstrumentBar,OnboardingQuestions,TodaySentencePanel}.tsx`, `src/components/settings/SettingsClient.tsx`, `src/components/ui/{SegmentedControl,WhyButton}.tsx`.
+- **Hasil uji**: `npx tsc --noEmit` (0 error), `npm run lint` (0 error/warning), `npx vitest run` (**244/244 lulus** di 25 file tes).
+- **Masalah**: Chrome remote debugging belum aktif sehingga audit visual otomatis browser belum berjalan; perbaikan Gemini AI menunggu aktivasi `aiplatform.googleapis.com` atau ganti key AI Studio (`AIza...`) + `GEMINI_MODEL=gemini-2.5-flash-lite` di Vercel.
+- **Next step**: Merge PR `fix/admin-tab-dan-mobile-360` ke `fe/auto-malam`, perbarui env Gemini di Vercel & redeploy sebelum pengumpulan.
 
 ### 2026-12-18 (H5) — Fix UX pemilih jam bangun cepat & kotak durasi tidur tidak bergeser (`OnboardingQuestions`, `TodaySentencePanel`) (Antigravity / Gemini)
 - **Dikerjakan**:

@@ -481,7 +481,7 @@ export function ReminderRow({
 
   return (
     <div
-      className="pt-5 border-t border-border flex flex-col gap-3"
+      className="flex flex-col gap-3"
       data-reminder-row="true"
     >
       <button

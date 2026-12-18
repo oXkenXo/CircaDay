@@ -1,5 +1,9 @@
+"use client";
+
+import { motion, useReducedMotion } from "motion/react";
 import type { ReactNode } from "react";
 import { ScanSweep } from "@/components/ambient/ScanSweep";
+import { EASE_OUT } from "@/lib/motion";
 
 interface StageProps {
   id?: string;
@@ -14,6 +18,8 @@ interface StageProps {
   batteryTerminal?: boolean;
   /** Kilau pindai tipis 1px tiap ~9 detik di Panggung gelap (DESIGN 4.10). Default aktif. */
   scanSweep?: boolean;
+  /** Aktifkan animasi masuk halus saat muncul di viewport. Default true. */
+  animate?: boolean;
   children: ReactNode;
 }
 
@@ -32,13 +38,21 @@ export function Stage({
   offsetBlock = false,
   batteryTerminal = false,
   scanSweep = true,
+  animate = true,
   children,
 }: StageProps) {
+  const reduced = useReducedMotion();
+  const shouldEnter = animate && !reduced;
+
   return (
-    <section
+    <motion.section
       id={id}
       aria-label={ariaLabel}
       aria-labelledby={ariaLabelledBy}
+      initial={shouldEnter ? { opacity: 0, y: 18 } : false}
+      whileInView={shouldEnter ? { opacity: 1, y: 0 } : undefined}
+      viewport={shouldEnter ? { once: true, amount: 0.06 } : undefined}
+      transition={{ duration: 0.48, ease: EASE_OUT }}
       className="relative stage-surface"
     >
       {/* Blok offset band 12px kanan-bawah (DESIGN 4.7, hanya >=1024px) */}
@@ -79,6 +93,6 @@ export function Stage({
       >
         {children}
       </div>
-    </section>
+    </motion.section>
   );
 }

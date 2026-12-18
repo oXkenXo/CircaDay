@@ -157,6 +157,7 @@ export function CaffeineSection({
               <Popover.Content
                 align="end"
                 sideOffset={8}
+                collisionPadding={12}
                 className="z-50 w-[min(360px,calc(100vw-32px))] rounded-[4px] bg-surface border border-border shadow-float p-4 flex flex-col gap-4"
               >
                   <SegmentedControl<"catalog" | "custom">
@@ -379,13 +380,13 @@ export function CaffeineSection({
         <div className="flex flex-col gap-3 pt-3 border-t border-border">
           <div className="flex flex-col gap-2">
             <span className="text-[14px] text-ink-2">Tambah cepat</span>
-            <div className="grid grid-cols-3 gap-2">
+            <div className="flex flex-wrap gap-2">
               {quickPresets.map((p) => (
                 <button
                   key={p.id}
                   type="button"
                   onClick={() => handleQuickAdd(p)}
-                  className="hit btn-press h-10 px-2.5 rounded-full border border-border bg-surface hover:border-ink-2 text-[14px] font-medium text-ink inline-flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap transition-colors"
+                  className="hit btn-press h-10 px-3 rounded-full border border-border bg-surface hover:border-ink-2 text-[14px] font-medium text-ink inline-flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap transition-colors"
                 >
                   <Plus
                     size={14}
