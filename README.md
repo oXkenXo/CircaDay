@@ -38,11 +38,13 @@ Aplikasi web multimodal untuk memetakan baterai energi harian 0–100% per jam, 
 2. Pada kunjungan pertama `/hari-ini`, jawab **3 pertanyaan singkat** (*Jam berapa kamu bangun tadi?*, *Semalam tidur berapa jam?*, *Sudah ngopi hari ini?*) atau klik **Lewati** untuk memuat data contoh berlabel **Data contoh**.
 3. Semua fitur pengguna berjalan penuh tanpa mendaftar; data tersimpan di browser (`localStorage`).
 
-### 2. Akses Panel Admin (Akun Juri)
-1. Buka halaman [https://circaday-sand.vercel.app/auth](https://circaday-sand.vercel.app/auth) (atau lewat ikon akun kanan atas → **Masuk / Daftar**).
-2. Masuk menggunakan kredensial akun juri (`demo_admin`, hanya-baca) yang dilampirkan pada formulir pengumpulan — setelah login berhasil, aplikasi langsung mengarahkan ke `/admin`:
-   - Email: `<diisi di formulir pengumpulan>`
-   - Kata sandi: `<diisi di formulir pengumpulan>`
+### 2. Akses Akun Juri (Panel Admin & Pengguna)
+Buka [https://circaday-sand.vercel.app/auth](https://circaday-sand.vercel.app/auth) (atau lewat ikon akun kanan atas → **Masuk / Daftar**), lalu masuk menggunakan salah satu akun uji juri berikut:
+
+| Peran | Email | Kata Sandi | Kegunaan Pengujian |
+|---|---|---|---|
+| **Panel Admin — Hanya Baca (`demo_admin`)** | `juri-admin@circaday.com` | `JuriAdmin2027!` | Langsung diarahkan ke `/admin` (hanya-baca: Wellbeing CMS, Konstanta mesin, Log AI, dan Pengguna tersamar; seluruh aksi ubah ditolak `403 READ_ONLY`). |
+| **Pengguna Biasa (`user`)** | `juri@circaday.com` | `JuriCirca2027!` | Uji alur akun penuh: sinkronisasi cloud lintas perangkat, riwayat, pengaturan profil/sandi, dan verifikasi bahwa `/admin` ditolak bagi pengguna biasa. |
 
 ### 3. Perangkat yang disarankan
 - **Browser**: Chrome atau Edge versi terbaru (desktop dan ponsel Android/iOS).
