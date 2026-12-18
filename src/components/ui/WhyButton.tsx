@@ -32,7 +32,8 @@ export function WhyButton({ factor, label }: { factor: FactorId; label?: string 
         <Popover.Content
           align="start"
           sideOffset={8}
-          className="z-50 w-[300px] rounded-[4px] bg-surface border border-border shadow-float p-4 flex flex-col gap-2"
+          collisionPadding={12}
+          className="z-50 w-[300px] max-w-[calc(100vw-24px)] rounded-[4px] bg-surface border border-border shadow-float p-4 flex flex-col gap-2"
         >
           <span className="text-[14px] font-medium text-ink">
             Kenapa? {label ?? FACTOR_LABELS[factor]}

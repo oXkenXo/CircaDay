@@ -116,6 +116,17 @@ Diperbarui di akhir setiap sesi kerja (manusia atau AI). Urutan: status ringkas 
 
 ## Log harian
 
+### 2026-12-18 (H5) — Fix sub-tab Admin, alignment `ActNowCard`, audit & perbaikan responsif HP 360px, & diagnosis AI (Antigravity / Gemini)
+- **Dikerjakan**:
+  - Memperbaiki bug `.tab-stable` (`inline-grid`) pada sub-tab CMS (`Kartu saran` dkk.) dan tab horizontal mobile di `AdminClient.tsx` agar indikator aktif `layoutId` tidak geser/tumpang tindih.
+  - Memperbaiki lebar baris sorotan teratas `ActNowCard.tsx` (`w-[calc(100%+16px)] -mx-2`) agar rata penuh sampai garis kanan.
+  - Memperbaiki layout responsif 360px: baris `Jam lain` + `−`/`+` dan pil jam cepat di `OnboardingQuestions.tsx`, tombol mobile `Simulasi` di `CompactInstrumentBar.tsx`, `flex-wrap` tambah cepat kafein di `CaffeineSection.tsx`, `max-w-full` & padding ringkas di `SegmentedControl.tsx`, serta `max-w-[calc(100vw-24px)]` + `collisionPadding={12}` pada popover `TodaySentencePanel.tsx`, `SettingsClient.tsx`, `WhyButton.tsx`, dan `CaffeineSection.tsx`.
+  - Mendiagnosis `FALLBACK_LOCAL` pada AI live: `GEMINI_MODEL` di Vercel terisi `gemini-3.5-flash-lite` (tidak ada) dan key Vertex AI `AQ.` kena `403 SERVICE_DISABLED` karena `aiplatform.googleapis.com` belum diaktifkan di project GCP `499953539851`.
+- **File utama**: `src/components/admin/AdminClient.tsx`, `src/components/today/{ActNowCard,CaffeineSection,CompactInstrumentBar,OnboardingQuestions,TodaySentencePanel}.tsx`, `src/components/settings/SettingsClient.tsx`, `src/components/ui/{SegmentedControl,WhyButton}.tsx`.
+- **Hasil uji**: `npx tsc --noEmit` (0 error), `npm run lint` (0 error/warning), `npx vitest run` (**244/244 lulus** di 25 file tes).
+- **Masalah**: Chrome remote debugging belum aktif sehingga audit visual otomatis browser belum berjalan; perbaikan Gemini AI menunggu aktivasi `aiplatform.googleapis.com` atau ganti key AI Studio (`AIza...`) + `GEMINI_MODEL=gemini-2.5-flash-lite` di Vercel.
+- **Next step**: Merge PR `fix/admin-tab-dan-mobile-360` ke `fe/auto-malam`, perbarui env Gemini di Vercel & redeploy sebelum pengumpulan.
+
 ### 2026-12-18 (H5) — Fix UX pemilih jam bangun cepat & kotak durasi tidur tidak bergeser (`OnboardingQuestions`, `TodaySentencePanel`) (Antigravity / Gemini)
 - **Dikerjakan**:
   - **Pemilih jam bangun (`OnboardingQuestions.tsx`)**: menambah 8 pil cepat 1-ketuk (`05.00`–`09.00`) dalam `grid-cols-4` tetap + dropdown pilih jam langsung (`00.00–23.30`) dan tombol `−`/`+` untuk geser 30 menit agar tidak perlu klik berkali-kali.

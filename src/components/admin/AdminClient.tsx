@@ -536,9 +536,8 @@ export function AdminClient() {
                 type="button"
                 role="tab"
                 aria-selected={active}
-                data-text={item.label}
                 onClick={() => setTab(item.id)}
-                className={`tab-stable h-10 px-3.5 rounded-full text-[14px] inline-flex items-center gap-2 cursor-pointer whitespace-nowrap shrink-0 transition-colors ${
+                className={`h-10 px-3.5 rounded-full text-[14px] inline-flex items-center gap-2 cursor-pointer whitespace-nowrap shrink-0 transition-colors ${
                   active
                     ? "bg-ink text-on-ink font-medium"
                     : "bg-surface text-ink border border-border"
@@ -550,7 +549,9 @@ export function AdminClient() {
                   absoluteStrokeWidth
                   aria-hidden="true"
                 />
-                <span>{item.label}</span>
+                <span data-text={item.label} className="tab-stable">
+                  <span>{item.label}</span>
+                </span>
               </button>
             );
           })}
@@ -658,11 +659,10 @@ export function AdminClient() {
                             key={sub.id}
                             type="button"
                             aria-pressed={active}
-                            data-text={sub.label}
                             onClick={() => setCmsSub(sub.id)}
-                            className={`tab-stable relative h-10 px-3.5 rounded-[4px] text-[14px] cursor-pointer border transition-colors ${
+                            className={`relative inline-flex items-center justify-center h-10 px-3.5 rounded-[4px] text-[14px] cursor-pointer border transition-colors whitespace-nowrap ${
                               active
-                                ? "bg-band text-ink border-ink font-medium"
+                                ? "text-ink border-transparent font-medium"
                                 : "bg-surface text-ink-2 border-border hover:border-ink-2"
                             }`}
                           >
@@ -677,10 +677,15 @@ export function AdminClient() {
                                     : SPRING_SNAP
                                 }
                                 aria-hidden="true"
-                                className="absolute -inset-px rounded-[4px] border-2 border-ink pointer-events-none"
+                                className="absolute -inset-px rounded-[4px] bg-band border-2 border-ink pointer-events-none"
                               />
                             ) : null}
-                            <span className="relative z-10">{sub.label}</span>
+                            <span
+                              data-text={sub.label}
+                              className="tab-stable relative z-10"
+                            >
+                              <span>{sub.label}</span>
+                            </span>
                           </button>
                         );
                       })}

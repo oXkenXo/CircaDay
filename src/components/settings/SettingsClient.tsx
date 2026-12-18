@@ -278,7 +278,8 @@ export function SettingsClient() {
                           <Popover.Content
                             align="start"
                             sideOffset={8}
-                            className="z-50 w-[300px] rounded-[4px] bg-surface border border-border shadow-float p-4 flex flex-col gap-3"
+                            collisionPadding={12}
+                            className="z-50 w-[300px] max-w-[calc(100vw-24px)] rounded-[4px] bg-surface border border-border shadow-float p-4 flex flex-col gap-3"
                           >
                             <span className="text-[14px] font-medium text-ink">
                               Tipe ritme harian
@@ -318,7 +319,8 @@ export function SettingsClient() {
                           <Popover.Content
                             align="start"
                             sideOffset={8}
-                            className="z-50 w-[300px] rounded-[4px] bg-surface border border-border shadow-float p-4 flex flex-col gap-3"
+                            collisionPadding={12}
+                            className="z-50 w-[300px] max-w-[calc(100vw-24px)] rounded-[4px] bg-surface border border-border shadow-float p-4 flex flex-col gap-3"
                           >
                             <span className="text-[14px] font-medium text-ink">
                               Sensitivitas kafein
@@ -365,7 +367,8 @@ export function SettingsClient() {
                           <Popover.Content
                             align="start"
                             sideOffset={8}
-                            className="z-50 w-[300px] rounded-[4px] bg-surface border border-border shadow-float p-4 flex flex-col gap-3"
+                            collisionPadding={12}
+                            className="z-50 w-[300px] max-w-[calc(100vw-24px)] rounded-[4px] bg-surface border border-border shadow-float p-4 flex flex-col gap-3"
                           >
                             <Slider
                               id="set-target-sleep"

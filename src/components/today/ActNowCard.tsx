@@ -123,7 +123,7 @@ export function ActNowCard({
           );
 
           const rowCls =
-            `${i === 0 ? "bg-band " : ""}group flex items-center justify-between gap-2.5 w-full min-h-[48px] py-2 px-2 -mx-2 rounded-[4px] text-left hover:bg-band transition-colors no-underline cursor-pointer`;
+            `${i === 0 ? "bg-band " : ""}group flex items-center justify-between gap-2.5 w-[calc(100%+16px)] min-h-[48px] py-2 px-2 -mx-2 rounded-[4px] text-left hover:bg-band transition-colors no-underline cursor-pointer`;
 
           return (
             <li key={a.key}>

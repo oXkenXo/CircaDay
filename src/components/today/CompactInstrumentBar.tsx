@@ -226,7 +226,7 @@ export function CompactInstrumentBar({
               onClick={onToggleWhatIf}
               className="!h-10 !px-2.5 sm:!px-4 text-[14px] shrink-0 whitespace-nowrap"
             >
-              <span className="sm:hidden">Ubah kebiasaan</span>
+              <span className="sm:hidden">Simulasi</span>
               <span className="hidden sm:inline">Coba ubah kebiasaan</span>
             </Button>
           </div>

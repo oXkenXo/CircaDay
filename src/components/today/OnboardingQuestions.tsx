@@ -79,7 +79,7 @@ export function OnboardingQuestions({
       body: (
         <div className="flex flex-col gap-3">
           {/* Pil cepat 1-ketuk dalam grid tetap (4 kolom, 0 geser) */}
-          <div className="grid grid-cols-4 gap-2 max-w-[380px]">
+          <div className="grid grid-cols-4 gap-1.5 sm:gap-2 max-w-[380px]">
             {QUICK_WAKE_HOURS.map((h) => {
               const active = wakeHour === h;
               return (
@@ -88,7 +88,7 @@ export function OnboardingQuestions({
                   type="button"
                   aria-pressed={active}
                   onClick={() => setWakeHour(h)}
-                  className={`btn-press h-11 rounded-full text-[15px] tabular cursor-pointer border transition-colors whitespace-nowrap ${
+                  className={`btn-press h-11 px-1 rounded-full text-[14px] sm:text-[15px] tabular cursor-pointer border transition-colors whitespace-nowrap ${
                     active
                       ? "bg-on-stage text-stage border-on-stage font-medium"
                       : "bg-stage-well text-on-stage-2 border-stage-line hover:border-on-stage-2 hover:text-on-stage"
@@ -100,51 +100,53 @@ export function OnboardingQuestions({
             })}
           </div>
 
-          {/* Pilih langsung jam lain (tanpa perlu pencet +/- berkali-kali) */}
-          <div className="flex items-center gap-2 max-w-[380px]">
+          {/* Pilih langsung jam lain (tanpa perlu pencet +/- berkali-kali); fleksibel di layar 360px */}
+          <div className="flex flex-wrap items-center gap-2 max-w-[380px]">
             <label
               htmlFor="onb-wake-select"
               className="text-[14px] text-on-stage-2 shrink-0"
             >
               Jam lain
             </label>
-            <div className="relative flex-1 min-w-[120px]">
-              <select
-                id="onb-wake-select"
-                value={wakeHour}
-                onChange={(e) => setWakeHour(Number(e.target.value))}
-                className="h-11 w-full appearance-none rounded-[4px] border border-stage-line bg-stage-well pl-3.5 pr-9 text-[16px] sm:text-[15px] text-on-stage tabular cursor-pointer transition-colors hover:border-on-stage-2"
+            <div className="flex items-center gap-2 flex-1 min-w-[180px]">
+              <div className="relative flex-1 min-w-0">
+                <select
+                  id="onb-wake-select"
+                  value={wakeHour}
+                  onChange={(e) => setWakeHour(Number(e.target.value))}
+                  className="h-11 w-full appearance-none rounded-[4px] border border-stage-line bg-stage-well pl-3 pr-8 text-[16px] sm:text-[15px] text-on-stage tabular cursor-pointer transition-colors hover:border-on-stage-2"
+                >
+                  {HALF_HOUR_OPTIONS.map((opt) => (
+                    <option key={opt} value={opt} className="bg-stage text-on-stage">
+                      {formatHour(opt)}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown
+                  size={16}
+                  strokeWidth={1.75}
+                  absoluteStrokeWidth
+                  aria-hidden="true"
+                  className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-on-stage-2"
+                />
+              </div>
+              <button
+                type="button"
+                aria-label="Kurangi setengah jam"
+                onClick={() => setWakeHour((h) => (h - 0.5 + 24) % 24)}
+                className="btn-press inline-flex items-center justify-center w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-stage-well border border-stage-line text-on-stage text-[18px] cursor-pointer shrink-0 hover:border-on-stage-2"
               >
-                {HALF_HOUR_OPTIONS.map((opt) => (
-                  <option key={opt} value={opt} className="bg-stage text-on-stage">
-                    {formatHour(opt)}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown
-                size={16}
-                strokeWidth={1.75}
-                absoluteStrokeWidth
-                aria-hidden="true"
-                className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-on-stage-2"
-              />
+                −
+              </button>
+              <button
+                type="button"
+                aria-label="Tambah setengah jam"
+                onClick={() => setWakeHour((h) => (h + 0.5) % 24)}
+                className="btn-press inline-flex items-center justify-center w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-stage-well border border-stage-line text-on-stage text-[18px] cursor-pointer shrink-0 hover:border-on-stage-2"
+              >
+                +
+              </button>
             </div>
-            <button
-              type="button"
-              aria-label="Kurangi setengah jam"
-              onClick={() => setWakeHour((h) => (h - 0.5 + 24) % 24)}
-              className="btn-press inline-flex items-center justify-center w-11 h-11 rounded-full bg-stage-well border border-stage-line text-on-stage text-[18px] cursor-pointer shrink-0 hover:border-on-stage-2"
-            >
-              −
-            </button>
-            <button
-              type="button"
-              aria-label="Tambah setengah jam"
-              onClick={() => setWakeHour((h) => (h + 0.5) % 24)}
-              className="btn-press inline-flex items-center justify-center w-11 h-11 rounded-full bg-stage-well border border-stage-line text-on-stage text-[18px] cursor-pointer shrink-0 hover:border-on-stage-2"
-            >
-              +
-            </button>
           </div>
         </div>
       ),

@@ -206,7 +206,8 @@ export function TodaySentencePanel({
                 <Popover.Content
                   align="start"
                   sideOffset={8}
-                  className="z-50 w-[280px] rounded-[4px] bg-surface border border-border shadow-float p-4 flex flex-col gap-3"
+                  collisionPadding={12}
+                  className="z-50 w-[280px] max-w-[calc(100vw-24px)] rounded-[4px] bg-surface border border-border shadow-float p-4 flex flex-col gap-3"
                 >
                   <div className="grid grid-cols-4 gap-1.5">
                     {[5.5, 6, 7, 8].map((h) => {
@@ -256,7 +257,8 @@ export function TodaySentencePanel({
                 <Popover.Content
                   align="start"
                   sideOffset={8}
-                  className="z-50 w-[290px] rounded-[4px] bg-surface border border-border shadow-float p-4 flex flex-col gap-3"
+                  collisionPadding={12}
+                  className="z-50 w-[290px] max-w-[calc(100vw-24px)] rounded-[4px] bg-surface border border-border shadow-float p-4 flex flex-col gap-3"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-[15px] font-medium text-ink">
@@ -334,7 +336,8 @@ export function TodaySentencePanel({
                 <Popover.Content
                   align="start"
                   sideOffset={8}
-                  className="z-50 w-[310px] rounded-[4px] bg-surface border border-border shadow-float p-4 flex flex-col gap-4"
+                  collisionPadding={12}
+                  className="z-50 w-[310px] max-w-[calc(100vw-24px)] rounded-[4px] bg-surface border border-border shadow-float p-4 flex flex-col gap-4"
                 >
                   <Slider
                     id="tok-screen-hours"
@@ -388,7 +391,8 @@ export function TodaySentencePanel({
                 <Popover.Content
                   align="start"
                   sideOffset={8}
-                  className="z-50 w-[260px] rounded-[4px] bg-surface border border-border shadow-float p-4 flex flex-col gap-3"
+                  collisionPadding={12}
+                  className="z-50 w-[260px] max-w-[calc(100vw-24px)] rounded-[4px] bg-surface border border-border shadow-float p-4 flex flex-col gap-3"
                 >
                   <TimeInput
                     id="tok-screen-off"
@@ -427,6 +431,7 @@ export function TodaySentencePanel({
                 <Popover.Content
                   align="start"
                   sideOffset={8}
+                  collisionPadding={12}
                   className="z-50 w-[min(340px,calc(100vw-32px))] rounded-[4px] bg-surface border border-border shadow-float p-4 flex flex-col gap-2"
                 >
                   <span className="text-[14px] font-medium text-ink">
@@ -491,6 +496,7 @@ export function TodaySentencePanel({
                     <Popover.Content
                       align="start"
                       sideOffset={8}
+                      collisionPadding={12}
                       className="z-50 w-[min(340px,calc(100vw-32px))] rounded-[4px] bg-surface border border-border shadow-float p-4 flex flex-col gap-3.5"
                     >
                       <div className="flex items-center justify-between gap-2">
@@ -624,6 +630,7 @@ export function TodaySentencePanel({
                     <Popover.Content
                       align="start"
                       sideOffset={8}
+                      collisionPadding={12}
                       className="z-50 w-[min(340px,calc(100vw-32px))] rounded-[4px] bg-surface border border-border shadow-float p-4 flex flex-col gap-3.5"
                     >
                       <div className="flex items-center justify-between gap-2">
